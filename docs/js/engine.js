@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { rad, deg, clamp } from './util.js';
 import { createPost } from './post.js';
+import { createPace } from './pace.js';
 
 // What is drawn when. WORLD is painted and mirrored in the river, SURFACE is painted but not
 // mirrored, OVER goes on top of the finished picture: words, and the phone, which nobody painted.
@@ -192,10 +193,11 @@ export function createEngine(canvas) {
     if (slow >= 2 && quality > 0.5) { quality *= 0.8; slow = 0; renderer.setPixelRatio(pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight, false); fit(); }
   }
 
-  let last = performance.now();
-  let manual = false;
+  let last = performance.now(), idle = true;
+  let manual = false; const pace = createPace();
   renderer.setAnimationLoop((time, frame) => {
     const now = time || performance.now();
+    if (!session && !pace(now, idle ? 24 : 13)) return;
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (manual) return;
@@ -222,6 +224,7 @@ export function createEngine(canvas) {
     onResize: (fn) => resizeFns.push(fn),
     refit: fit, sticks, enterXR, exitXR, supports, haptic, snapTurn, fitFov, naturalFov, step, prewarm,
     setManual: (on) => { manual = on; },
+    setIdle: (on) => { idle = on; },
     setSnap: (on) => { snapEnabled = on; },
     inXR: () => !!session,
     isAR: () => mode === 'immersive-ar',

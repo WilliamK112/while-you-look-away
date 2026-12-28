@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { WALK, RIVER } from './config.js';
 import { mid, half, heading, groundAt, inWall } from './land.js';
+import { steady } from './mouse.js';
 import { clamp, rad, deg, damp, angleDiff, lerp, TOUCH } from './util.js';
 
 export function createWalk(engine, land, town) {
@@ -11,12 +12,22 @@ export function createWalk(engine, land, town) {
   let on = false, locked = false, drag = null, stick = null, ride = null, script = null, wantLock = false, bobOn = true, lift = 0;
   const keys = new Set(), clicks = [], steps = [], lockFns = [];
   const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
-  const turn = (dx, dy, k) => { if (script) return; me.yaw += dx * k; me.pitch = clamp(me.pitch - dy * k, -80, 80); };
+  let owedX = 0, owedY = 0;                           // turned by the hand, not yet by the view: it follows within a tenth of a second
+  const turn = (dx, dy, k) => { if (script) return; owedX += dx * k; owedY += dy * k; };
+  const follow = (dt) => { const g = 1 - Math.exp(-36 * dt); me.yaw += owedX * g; me.pitch = clamp(me.pitch - owedY * g, -80, 80); owedX -= owedX * g; owedY -= owedY * g; };
 
   // ---- mouse: captured while you walk; if the browser won't allow that, drag instead ----
-  document.addEventListener('mousemove', (e) => { if (on && locked) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), 0.1 * (camera.fov / 60)); });
-  document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (was !== locked) lockFns.forEach((fn) => fn(locked)); });
-  function lock() { wantLock = true; if (TOUCH || engine.inXR() || locked || !canvas.requestPointerLock) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* drag works too */ } }
+  // raw: the mouse's own movement. Chrome then leaves the hidden cursor alone, so the view can't leap.
+  let parts = null, since = 0, raw = false;
+  document.addEventListener('pointermove', (e) => { parts = locked && e.getCoalescedEvents ? e.getCoalescedEvents() : null; }, true);
+  document.addEventListener('mousemove', (e) => { const p = parts; parts = null; if (!on || !locked || performance.now() - since < 120) return; const [dx, dy] = raw ? [e.movementX, e.movementY] : steady(e.movementX, e.movementY, p); turn(clamp(dx, -400, 400), clamp(dy, -400, 400), 0.1 * (camera.fov / 60)); });
+  document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; since = performance.now(); if (was !== locked) lockFns.forEach((fn) => fn(locked)); });
+  const ask = (o) => { try { return canvas.requestPointerLock(o) || null; } catch { return null; } };   // refused? dragging works too
+  function lock() {
+    wantLock = true; if (TOUCH || engine.inXR() || locked || !canvas.requestPointerLock) return;
+    raw = true; const p = ask({ unadjustedMovement: true }); if (!p) { raw = false; return; }             // an older browser ignores the wish
+    p.catch((e) => { raw = false; if (e && e.name === 'NotSupportedError') ask()?.catch(() => {}); });
+  }
   function unlock() { wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
   canvas.addEventListener('pointerdown', (e) => {
     if (!on) return;
@@ -62,7 +73,7 @@ export function createWalk(engine, land, town) {
   const f = new THREE.Vector3(), l = new THREE.Vector3();
   function update(dt) {
     const xr = engine.inXR(); let mx = 0, my = 0, run = 1;
-    if (script) { me.yaw = damp(me.yaw, script.yaw, script.rate, dt); me.pitch = damp(me.pitch, script.pitch, script.rate, dt); }
+    if (script) { owedX = owedY = 0; me.yaw = damp(me.yaw, script.yaw, script.rate, dt); me.pitch = damp(me.pitch, script.pitch, script.rate, dt); } else follow(dt);
     let head = rad(me.yaw);
     if (xr) { camera.getWorldDirection(f); head = Math.atan2(f.x, -f.z); }
     if (on && !ride) {
@@ -110,7 +121,7 @@ export function createWalk(engine, land, town) {
     // The river takes you along at v metres a second, no further than max.
     ride: (v, max = 9999) => { ride = v ? { v: Math.max(me.speed, 1), to: v, max, off: clamp(me.x - mid(me.s), -5, 5) } : null; if (!v) me.vx = me.vz = 0; },
     glide: (y, p, rate = 1.4) => { script = y === null ? null : { yaw: me.yaw + angleDiff(y, me.yaw), pitch: p, rate }; },
-    look: (y, p) => { me.yaw = y; me.pitch = p; },
+    look: (y, p) => { me.yaw = y; me.pitch = p; owedX = owedY = 0; },
     setBob: (v) => { bobOn = v; },
     onClick: (fn) => clicks.push(fn), onStep: (fn) => steps.push(fn), onLock: (fn) => lockFns.push(fn),
   };

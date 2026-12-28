@@ -48,7 +48,7 @@ export function createJourney(G) {
 
   // ---- in ----
   J.begin = (o = {}) => {
-    G.free = !!o.free; J.state = 'enter'; J.t = 0; J.xr = engine.inXR(); sound.init(); sound.setAge(0); sound.setMusic(0.0); setTimeout(() => sound.enter(), 60);
+    G.free = !!o.free; J.state = 'enter'; J.t = 0; engine.setIdle(false); J.xr = engine.inXR(); sound.init(); sound.setAge(0); sound.setMusic(0.0); setTimeout(() => sound.enter(), 60);
     walk.setPos(0, 0, 0); walk.look(0, 3); me.yawBody = 0; me.pitchBody = 0; walk.setOn(false); walk.setBob(!G.calm); walk.setEdge(G.free ? -24 : -60); walk.setLimit(474);
     J.edge = -9999; J.share = { person: 0, dream: 0, worry: 0, phone: 0, small: 0, world: 0 }; J.done.clear(); J.buzzes = BUZZ.slice(); J.marks = []; J.walkT = 0; J.late = 0; J.night = false;
     G.lights.reset(); G.finds.reset(); G.dream.reset(); G.worry.reset(); G.phone.reset(); G.tree.reset(); G.clock = 0; G.lost = false; G.phoneUp = false; G.edge = -9999; captions.clear();
