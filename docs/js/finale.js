@@ -1,0 +1,81 @@
+// The whole life, unrolled. The same world once more, flat again: painted only where you looked,
+// bare where you didn't.
+import * as THREE from 'three';
+import { RIVER } from './config.js';
+import { mid } from './land.js';
+import { Paint, U } from './paint.js';
+import { END, HAN, NAMES, UI, lang, say } from './text.js';
+import { yearsAt } from './journey.js';
+import { clamp, deg, balance, easeInOut, lerp, smooth, FONTS } from './util.js';
+
+const EL = Math.atan2(0.45, 0.9), SE = Math.sin(EL), CE = Math.cos(EL), S0 = -16, S1 = 452, FAR = 2000;
+const X = (() => { let a = 0; for (let s = 0; s < 420; s += 10) a += mid(s); return a / 42; })();
+
+export function createFinale(G) {
+  const { engine, camera, post, sky, water, land, captions, sound } = G, rig = engine.rig, box = document.getElementById('notes'), F = { on: false, t: 0, notes: [], done: false };
+  // Look at the strip side on: `sc` is the place in the middle, `W` how many metres fit across, and
+  // the painted band lies between y0 and y1 of the window with the river at its foot.
+  function view(sc, W, aspect, y0, y1, low = -15) {
+    const H = W / aspect, band = (y1 - y0) * H, vy = low + band / 2 - ((y0 + y1) / 2 - 0.5) * H; rig.position.set(0, 0, 0); rig.rotation.set(0, 0, 0); camera.view && camera.clearViewOffset();
+    camera.position.set(X - SE * vy + CE * FAR, CE * vy + SE * FAR, -sc); camera.up.set(0, 1, 0); camera.lookAt(X - SE * vy, CE * vy, -sc); camera.aspect = aspect; camera.fov = deg(2 * Math.atan(H / 2 / FAR)); camera.near = FAR - 0.894 * 80; camera.far = FAR + 420; camera.updateProjectionMatrix(); rig.updateMatrixWorld(true);
+    F.sc = sc; F.W = W;
+  }
+  function scene(on) {
+    sky.mesh.visible = !on; G.roll.root.visible = false; engine.renderer.setClearColor(U.uPaper.value, 0); land.near.children.forEach((o) => { if (['peaks', 'city', 'screen'].includes(o.name)) o.layers.set(on ? 9 : 0); }); for (const k of ['petals', 'leaves', 'snow', 'rain', 'fireflies']) G.air[k].set(0);
+    for (const o of [G.companion.root, G.dream.group, G.phone.root]) o.visible = false; G.finds.hide(); G.tree.plant(); G.lights.reset(); G.fauna.crows.set(0); G.fauna.cranes.set(0); water.setMirror(!on); post.uni.uZ0.value = FAR - 40; post.uni.uZ1.value = 66; post.uni.uSoft.value = 0; post.uni.uMargin.value = 1; post.uni.uRush.value = post.uni.uDim.value = 0;
+  }
+  const wide = () => innerWidth / innerHeight > 1.15, PAN = () => (wide() ? [0.2, 0.83] : [0.3, 0.72]), LAST = () => (wide() ? [0.665, 0.945] : [0.8, 0.95]), across = () => clamp((innerWidth / innerHeight) * 71, 46, 165);
+
+  function collect() {
+    const J = G.journey, V = G.vars, n = [], C = G.companion, add = (s, x, o = {}) => n.push({ s, text: say(x, { ...V, ...o.v }), ...o });
+    for (const m of J.marks) if (m.kind === 'small') add(m.s, NAMES[m.id], { seal: true });
+    let most = null; for (const m of J.marks) if (m.kind === 'phone' && m.s1 - m.s0 > 5) { if (!most || m.yr > most.yr) most = m; }
+    for (const m of J.marks) if (m.kind === 'phone' && m.s1 - m.s0 > 5) add(m.s, m === most ? END.phone : lang.now === 'zh' ? `手机，${m.yr} 年` : `Phone, ${m.yr} years`, { cls: 'phone', v: { yr: m.yr } });
+    const lost = J.marks.find((m) => m.kind === 'lost'), d = J.marks.find((m) => m.kind === 'dream');
+    if (G.gone) add(300, END.metGone, { cls: 'person' }); else if (lost) add(C.lostAge ? lost.s - 20 : lost.s, END.metLost, { cls: 'person', v: { age: Math.round(C.lostAge || yearsAt(lost.s)) } }); else add(388, C.vit > 0.4 ? END.metNear : END.metFar, { cls: 'person' });
+    if (d) add(d.s, END.dream, { cls: 'dream', v: { age: d.years } }); else add(330, END.noDream, { cls: 'dream' }); if (G.worry.look > 5) add(84, END.worry, { cls: 'worry' }); add(13, END.tree, {});
+    n.sort((a, b) => a.s - b.s); const last = { up: -99, down: -99, up2: -99 }; for (const q of n) { const w = q.seal ? 9 : 24, row = q.s - last.up > w ? 'up' : q.s - last.down > w ? 'down' : 'up2'; q.row = row; last[row] = q.s; } return n;
+  }
+  function label() {
+    box.textContent = ''; F.notes = collect(); for (const q of F.notes) { const e = document.createElement('p'); e.className = `note ${q.row} ${q.cls || ''} ${q.seal ? 'seal' : ''}`; e.textContent = q.text; box.append(e); q.el = e; }
+    [0, ...RIVER.gates].forEach((s, i) => { const e = document.createElement('p'); e.className = 'note age'; e.innerHTML = `<b>${HAN[i]}</b>${20 + i * 20}`; box.append(e); F.notes.push({ s: s + 3, el: e, age: true }); });
+    F.record = F.notes.map((q) => ({ ...q }));
+  }
+  function place(k) { for (const q of F.notes) { const x = ((q.s - F.sc) / F.W + 0.5) * innerWidth, on = q.age || q.stay ? 1 : smooth((innerWidth * 0.9 - x) / (innerWidth * 0.16)) * k; q.el.style.transform = `translate(${x.toFixed(1)}px,0)`; q.el.style.opacity = on.toFixed(3); } }
+
+  F.start = () => {
+    if (engine.inXR()) { captions.center(say(END.head), 6); U.uDraw.value = 1; F.xr = 7; return; }
+    F.on = true; F.t = 0; F.done = false; captions.clear(); document.body.classList.add('scroll'); G.walk.unlock(); Paint.mood(0); Paint.sendMap(); U.uScroll.value = 1; U.uRoll.value = -9999; U.uFront.value = 9999; U.uStain.value = 0; U.uNight.value = 0; U.uDraw.value = 0; U.uAll.value = 0; U.uFog.value = 0.0036; U.uMist.value = 1; scene(true); land.show(-1e9, 1e9); label(); sound.setAge(2); sound.setMusic(0.9);
+  };
+  F.skip = () => { if (F.on && F.t < F.T + 1) F.t = F.T + 1; };
+  F.update = (dt, t) => {
+    if (F.xr) { F.xr -= dt; G.captions.update(dt); if (F.xr <= 0) { F.xr = 0; engine.exitXR().then(() => setTimeout(F.start, 200)); } return; } if (!F.on) return;
+    F.t += dt; F.T = G.quick ? 4 : 24; const a = innerWidth / innerHeight, W = across(), P = PAN(), Q = LAST(), u = easeInOut(clamp((F.t - 0.8) / F.T)), z = easeInOut((F.t - F.T - 1.4) / 2.2), W2 = (S1 - S0) * 1.02;
+    U.uDraw.value = Math.min(1, F.t / 1.6); view(lerp(lerp(S0 + W / 2, S1 - W / 2, u), (S0 + S1) / 2, z), lerp(W, W2, z), a, lerp(P[0], Q[0], z), lerp(P[1], Q[1], z)); post.uni.uFrame.value.set(lerp(-0.1, 0.012, z), lerp(P[0], Q[0], z), lerp(1.1, 0.988, z), lerp(P[1], Q[1], z));
+    document.documentElement.style.setProperty('--top', `${(1 - lerp(P[1], Q[1], z)) * 100}vh`); document.documentElement.style.setProperty('--bot', `${lerp(P[0], Q[0], z) * 100}vh`); place(1 - smooth(z * 3)); const wd = W * 0.75, c = F.sc; if (z <= 0) land.show(c - wd, c + wd); else land.show(-1e9, 1e9);
+    G.town.update(dt, t); G.people.update(dt, t, F.sc - W, F.sc + W); sound.update(dt, { water: 0.4, wind: 0.2, rain: 0, city: 0, cicada: 0, roll: 0, train: 0, birds: 0.3, rush: 0 });
+    if (z >= 1 && !F.done) { F.done = true; G.ui.ending(); F.legend(); }
+  };
+
+  // Under the finished scroll, as many of the notes as there is room for.
+  F.legend = () => {
+    const em = parseFloat(getComputedStyle(document.body).fontSize), y0 = innerHeight * (1 - LAST()[0]) + em * 2.7, room = document.getElementById('end').getBoundingClientRect().top - y0 - em, rowH = em * 3.1, rows = Array(clamp(Math.floor(room / rowH), 0, 3)).fill(-1e9);
+    for (const q of [...F.notes].filter((n) => !n.age).sort((a, b) => a.s - b.s)) {
+      q.stay = true; q.el.className = `note legend ${q.cls || ''} ${q.seal ? 'seal' : ''}`; const w = q.el.offsetWidth, x = ((q.s - F.sc) / F.W + 0.5) * innerWidth, X = Math.min(x, innerWidth - w - em), k = rows.findIndex((v) => X > v + em * 1.2); if (k < 0) { q.el.remove(); q.gone = true; continue; } rows[k] = X + w; q.el.style.top = `${y0 + k * rowH}px`; q.s += (X - x) / innerWidth * F.W;
+    }
+    F.notes = F.notes.filter((q) => !q.gone);
+  };
+
+  // The scroll as a picture you can keep: the same view in tiles, side by side, with the notes under it.
+  F.picture = () => {
+    const r = engine.renderer, pr = r.getPixelRatio(), size = r.getSize(new THREE.Vector2()), tw = 980, n = 5, W = (S1 - S0) / n, H = 66, th = Math.round((tw * H) / W), M = 90, top = 250, foot = 470, c = document.createElement('canvas'), x = c.getContext('2d'), old = post.uni.uFrame.value.clone(), sc = F.sc, sw = F.W, note = F.record;
+    c.width = tw * n + M * 2; c.height = th + top + foot; x.fillStyle = '#f4ebda'; x.fillRect(0, 0, c.width, c.height); land.show(-1e9, 1e9); r.setPixelRatio(1); r.setSize(tw, th, false); post.resize(tw, th, 4); post.uni.uFrame.value.set(-0.3, -0.3, 1.3, 1.3);
+    for (let i = 0; i < n; i++) { view(S0 + (i + 0.5) * W, W, tw / th, 0, 1); engine.draw(); x.drawImage(r.domElement, M + i * tw, top); }
+    r.setPixelRatio(pr); r.setSize(size.x, size.y, false); engine.refit(); post.uni.uFrame.value.copy(old); F.sc = sc; F.W = sw;
+    const zh = lang.now === 'zh', px = (s) => M + ((s - S0) / (S1 - S0)) * tw * n; x.textBaseline = 'middle'; x.fillStyle = '#2c2a2d'; x.textAlign = 'left'; x.font = zh ? `120px ${FONTS.brush}` : `600 104px ${FONTS.serif}`; x.fillText(say(UI.title), M, 130); const w = x.measureText(say(UI.title)).width; x.fillStyle = '#c5301f'; x.fillRect(M + w + 40, 92, 72, 72); x.fillStyle = '#fbf1de'; x.font = `58px ${FONTS.brush}`; x.textAlign = 'center'; x.fillText('见', M + w + 76, 131);
+    x.strokeStyle = 'rgba(44,42,45,0.5)'; x.lineWidth = 1.5; [0, ...RIVER.gates].forEach((s, i) => { x.fillStyle = '#2c2a2d'; x.textAlign = 'left'; x.font = `64px ${FONTS.brush}`; x.fillText(HAN[i], px(s) + 10, top + th + 56); x.font = `600 38px ${FONTS.serif}`; x.fillText(String(20 + i * 20), px(s) + 84, top + th + 60); });
+    const rows = [-1e9, -1e9, -1e9]; x.font = `${zh ? 400 : 500} 44px ${zh ? FONTS.han : FONTS.serif}`; for (const q of note) if (!q.age) { const l = balance(x, q.text, 560).slice(0, 2), wd = Math.max(...l.map((y) => x.measureText(y).width)), X0 = Math.min(px(q.s), c.width - M - wd), k = rows.findIndex((v) => v < X0 - 26); if (k < 0) continue; rows[k] = X0 + wd; const y = top + th + 132 + k * 118; x.fillStyle = { phone: '#54728f', dream: '#a87412', person: '#c5301f' }[q.cls] || '#2c2a2d'; l.forEach((v, j) => x.fillText(v, X0, y + j * 52)); x.beginPath(); x.moveTo(X0 - 10, top + th - 14); x.lineTo(X0 - 10, y + 14); x.stroke(); }
+    x.textAlign = 'right'; x.fillStyle = '#6d655c'; x.font = `italic 46px ${FONTS.serif}`; x.fillText(new Date().toLocaleDateString(zh ? 'zh-CN' : 'en-US', { year: 'numeric', month: 'long', day: 'numeric' }), c.width - M, 134); return c;
+  };
+  return F;
+}

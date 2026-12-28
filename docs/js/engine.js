@@ -1,6 +1,11 @@
-// Renderer, camera rig, WebXR sessions, controllers and the frame loop.
+// Renderer, camera rig, WebXR sessions, controllers, the passes of a frame and the frame loop.
 import * as THREE from 'three';
 import { rad, deg, clamp } from './util.js';
+import { createPost } from './post.js';
+
+// What is drawn when. WORLD is painted and mirrored in the river, SURFACE is painted but not
+// mirrored, OVER goes on top of the finished picture: words, and the phone, which nobody painted.
+export const LAYER = { world: 0, surface: 4, over: 3 };
 
 // On a flat screen the field of view follows the window: about 82 degrees across, so a wide
 // window doesn't shrink everything and a tall phone still sees a useful slice of the room.
@@ -8,30 +13,34 @@ const H_FOV = 82;
 
 export function createEngine(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // How many pixels to paint: the screen's own, up to a limit, and fewer if the machine is slow.
+  let quality = 1;
+  const pixelRatio = () => Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(5.2e6 / (window.innerWidth * window.innerHeight))) * quality;
+  renderer.setPixelRatio(pixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.NeutralToneMapping;
-  renderer.toneMappingExposure = 1.0;
+  renderer.toneMapping = THREE.NoToneMapping;
+  renderer.autoClear = false; renderer.setClearColor(0x000000, 0);
   renderer.xr.enabled = true;
   renderer.xr.setReferenceSpaceType('local-floor');
   if (renderer.xr.setFoveation) renderer.xr.setFoveation(0.4);
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.03, 200);
+  const camera = new THREE.PerspectiveCamera(70, window.innerWidth / window.innerHeight, 0.1, 1500);
   camera.rotation.order = 'YXZ';
   camera.userData.fovMul = 1;
   camera.userData.shiftX = 0;    // slide the picture: +0.2 moves the scene left by a fifth of the window
   camera.userData.shiftY = 0;    // +0.2 moves it up
   function fitFov() {
     const w = window.innerWidth, h = Math.max(1, window.innerHeight), a = w / h;
-    const { fovMul, shiftX, shiftY } = camera.userData;
+    const { fovMul, shiftX, shiftY, fovAbs } = camera.userData;
     camera.aspect = a;
-    camera.fov = clamp(deg(2 * Math.atan(Math.tan(rad(H_FOV / 2)) / a)), 50, 78) * fovMul;
+    camera.fov = fovAbs || clamp(deg(2 * Math.atan(Math.tan(rad(H_FOV / 2)) / a)), 50, 78) * fovMul;
     if (Math.abs(shiftX) + Math.abs(shiftY) > 0.0005) camera.setViewOffset(w, h, shiftX * w, shiftY * h, w, h);
     else if (camera.view) camera.clearViewOffset();
     camera.updateProjectionMatrix();
   }
+  const naturalFov = () => clamp(deg(2 * Math.atan((Math.tan(rad(H_FOV / 2)) * window.innerHeight) / window.innerWidth)), 50, 78);
   fitFov();
   camera.position.set(0, 1.6, 0);
   const rig = new THREE.Group();
@@ -39,13 +48,31 @@ export function createEngine(canvas) {
   rig.add(camera);
   scene.add(rig);
 
+  // ---- a frame: the mirror, the world, the paper, then whatever lies on top ----
+  const post = createPost(renderer), over = new Set();
+  let water = null, session = null;
+  const fit = () => {
+    const p = renderer.getPixelRatio(), w = Math.max(2, Math.round(window.innerWidth * p)), h = Math.max(2, Math.round(window.innerHeight * p));
+    post.resize(w, h, quality < 0.7 ? 2 : 4); if (water) water.resize(w * 0.5, h * 0.5);
+  };
+  fit();
+  function layerOf(obj, layer) { over.add(obj); obj.userData.layer = layer; obj.traverse((o) => o.layers.set(session ? 0 : layer)); return obj; }
+  const relayer = () => over.forEach((o) => { if (o.parent) o.traverse((c) => c.layers.set(session ? 0 : o.userData.layer)); else over.delete(o); });
+  function draw() {
+    if (session) { renderer.clear(); renderer.render(scene, camera); return; }
+    if (water) water.reflect(scene, camera);
+    camera.layers.set(LAYER.world); camera.layers.enable(LAYER.surface);
+    post.render(scene, camera);
+    camera.layers.set(LAYER.over); renderer.clearDepth(); renderer.render(scene, camera);
+    camera.layers.enable(LAYER.world); camera.layers.enable(LAYER.surface);
+  }
+
   const updaters = [];
   const selectHandlers = [];
   const startHandlers = [];
   const endHandlers = [];
   const visHandlers = [];
   const resetHandlers = [];
-  let session = null;
   let mode = null;
   let snapEnabled = false;
   const snapArmed = [true, true];
@@ -72,17 +99,19 @@ export function createEngine(canvas) {
     rig.position.z += tmpA.z - tmpB.z;
   }
 
-  function pollSticks() {
-    if (!session || !snapEnabled) return;
+  // The left stick walks, the right one turns. With one hand, or none, hold the trigger to walk.
+  let squeeze = 0;
+  controllers.forEach((c) => { c.addEventListener('selectstart', () => { squeeze = performance.now(); }); c.addEventListener('selectend', () => { squeeze = 0; }); });
+  function sticks() {
+    const out = { x: 0, y: 0 }; if (!session || !snapEnabled) return out;
     let i = 0;
     for (const src of session.inputSources) {
-      const gp = src.gamepad;
-      if (!gp || gp.axes.length < 2) continue;
-      const x = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0];
-      const k = Math.min(i++, 1);
-      if (snapArmed[k] && Math.abs(x) > 0.7) { snapTurn(x > 0 ? 45 : -45); snapArmed[k] = false; }
-      else if (Math.abs(x) < 0.3) snapArmed[k] = true;
+      const gp = src.gamepad; if (!gp || gp.axes.length < 2) continue;
+      const x = gp.axes.length >= 4 ? gp.axes[2] : gp.axes[0], y = gp.axes.length >= 4 ? gp.axes[3] : gp.axes[1], k = Math.min(i++, 1), dead = (v) => (Math.abs(v) < 0.18 ? 0 : v);
+      if (src.handedness === 'right') { if (snapArmed[k] && Math.abs(x) > 0.7) { snapTurn(x > 0 ? 45 : -45); snapArmed[k] = false; } else if (Math.abs(x) < 0.3) snapArmed[k] = true; if (Math.abs(y) > Math.abs(x)) out.y -= dead(y); } else { out.x += dead(x); out.y -= dead(y); }
     }
+    if (squeeze && performance.now() - squeeze > 350) out.y = 1;
+    return out;
   }
 
   async function supports(m) {
@@ -97,6 +126,7 @@ export function createEngine(canvas) {
     return navigator.xr.requestSession(m, init).then(async (s) => {
       session = s;
       mode = m;
+      relayer(); if (water) water.setMirror(false);
       s.addEventListener('end', onEnd);
       s.addEventListener('visibilitychange', () => visHandlers.forEach((fn) => fn(s.visibilityState)));
       await renderer.xr.setSession(s);
@@ -111,7 +141,7 @@ export function createEngine(canvas) {
     const was = mode;
     session = null;
     mode = null;
-    rig.position.set(0, 0, 0);
+    relayer(); if (water) water.setMirror(true);
     rig.rotation.set(0, 0, 0);
     camera.position.set(0, camera.userData.eye || 1.6, 0);
     endHandlers.forEach((fn) => fn(was));
@@ -136,7 +166,9 @@ export function createEngine(canvas) {
   function resize() {
     if (renderer.xr.isPresenting) return;
     fitFov();
+    renderer.setPixelRatio(pixelRatio());
     renderer.setSize(window.innerWidth, window.innerHeight, false);
+    fit();
     resizeFns.forEach((fn) => fn(window.innerWidth, window.innerHeight));
   }
   window.addEventListener('resize', resize);
@@ -149,6 +181,17 @@ export function createEngine(canvas) {
     return Promise.race([ready, new Promise((r) => setTimeout(r, 5000))]).then(() => { warm = true; });
   }
 
+  // If the picture can't keep up, paint fewer pixels rather than fewer frames.
+  let slow = 0, spent = 0, frames = 0;
+  function watch(dt) {
+    if (session || document.hidden || dt > 0.09) return;
+    spent += dt; frames++;
+    if (spent < 1.5) return;
+    const fps = frames / spent; spent = frames = 0;
+    slow = fps < 40 ? slow + 1 : 0;
+    if (slow >= 2 && quality > 0.5) { quality *= 0.8; slow = 0; renderer.setPixelRatio(pixelRatio()); renderer.setSize(window.innerWidth, window.innerHeight, false); fit(); }
+  }
+
   let last = performance.now();
   let manual = false;
   renderer.setAnimationLoop((time, frame) => {
@@ -156,19 +199,20 @@ export function createEngine(canvas) {
     const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
     last = now;
     if (manual) return;
-    pollSticks();
     for (const fn of updaters) fn(dt, frame);
-    if (warm) renderer.render(scene, camera);
+    if (warm) { draw(); watch(dt); }
   });
   // Debug only: run the world by hand at a fixed step (used to test the piece in a hidden tab).
   function step(dt, render = true) {
     manual = true;
     for (const fn of updaters) fn(dt, null);
-    if (render) renderer.render(scene, camera);
+    if (render) draw();
   }
 
   return {
-    THREE, renderer, scene, camera, rig, controllers,
+    THREE, renderer, scene, camera, rig, controllers, post, draw, layerOf,
+    setWater: (w) => { water = w; fit(); },
+    get quality() { return quality; },
     onUpdate: (fn) => updaters.push(fn),
     onSelect: (fn) => selectHandlers.push(fn),
     onSessionStart: (fn) => startHandlers.push(fn),
@@ -176,7 +220,7 @@ export function createEngine(canvas) {
     onVisibility: (fn) => visHandlers.push(fn),
     onReset: (fn) => resetHandlers.push(fn),
     onResize: (fn) => resizeFns.push(fn),
-    enterXR, exitXR, supports, haptic, snapTurn, fitFov, step, prewarm,
+    refit: fit, sticks, enterXR, exitXR, supports, haptic, snapTurn, fitFov, naturalFov, step, prewarm,
     setManual: (on) => { manual = on; },
     setSnap: (on) => { snapEnabled = on; },
     inXR: () => !!session,

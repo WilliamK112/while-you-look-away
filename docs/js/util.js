@@ -50,7 +50,7 @@ export function bag(rng, items) {
 
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // "{name} is here." with name "someone" gives "Someone is here."; mid-sentence it stays as typed.
-export const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k, at) => { const v = vars[k] ?? ''; return at === 0 || /[.!?]\s$/.test(s.slice(0, at)) ? cap(v) : v; });
+export const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k, at) => { const v = String(vars[k] ?? ''); return at === 0 || /[.!?]\s$/.test(s.slice(0, at)) ? cap(v) : v; });
 
 const CJK = /[　-鿿가-힯＀-￯]/;
 // Word wrap that also breaks between CJK characters.
@@ -74,6 +74,13 @@ export function wrapText(ctx, text, maxWidth) {
   }
   if (line.trim()) lines.push(line.trim());
   return lines.length ? lines : [''];
+}
+
+// The same, but the lines come out about equally long, and Chinese breaks after punctuation if it can.
+export function balance(ctx, text, max) {
+  const n = wrapText(ctx, text, max).length; if (n < 2) return [text];
+  const parts = String(text).match(/[^，。！？；：、]+[，。！？；：、”’]*/g); if (CJK.test(text) && parts && parts.length > 1) { const all = ctx.measureText(text).width; let best = null; for (let i = 1; i < parts.length; i++) { const a = parts.slice(0, i).join(''), b = parts.slice(i).join(''), w = Math.max(ctx.measureText(a).width, ctx.measureText(b).width); if (w <= max && (!best || w < best[0])) best = [w, a, b]; } if (best && best[0] < all * 0.82) return [best[1], best[2]]; }
+  let lo = max * 0.4, hi = max; for (let i = 0; i < 9; i++) { const m = (lo + hi) / 2; if (wrapText(ctx, text, m).length <= n) hi = m; else lo = m; } return wrapText(ctx, text, hi);
 }
 
 // Largest font size (px) at which `text` fits in maxWidth, down to minPx.
@@ -112,7 +119,8 @@ export const FRAMED = (() => { try { return window.self !== window.top; } catch 
 export const TOUCH = matchMedia('(pointer: coarse)').matches;
 
 export const FONTS = {
-  serif: '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, "Noto Serif", serif',
-  hand: '"Segoe Print", "Bradley Hand", "Snell Roundhand", "Dancing Script", "Caveat", cursive',
-  sans: 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif',
+  serif: '"Cormorant Garamond", "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif',
+  han: '"Noto Serif SC", "Songti SC", "STSong", "SimSun", "Noto Serif CJK SC", serif',
+  brush: '"Ma Shan Zheng", "STXingkai", "STKaiti", KaiTi, "Kaiti SC", cursive',
+  sans: 'system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", Roboto, sans-serif',
 };

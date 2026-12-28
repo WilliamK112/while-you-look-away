@@ -1,0 +1,115 @@
+// Walking. You can go anywhere: on the river as if it were a sheet of paper, up the banks, through
+// the village, over the bridges, into the pavilion. Mouse and keys, touch, or a headset's sticks.
+import * as THREE from 'three';
+import { WALK, RIVER } from './config.js';
+import { mid, half, heading, groundAt, inWall } from './land.js';
+import { clamp, rad, deg, damp, angleDiff, lerp, TOUCH } from './util.js';
+
+export function createWalk(engine, land, town) {
+  const { camera, rig } = engine, canvas = engine.renderer.domElement;
+  const me = { x: 0, y: 0, z: 0, s: 0, vx: 0, vz: 0, speed: 0, yaw: 0, pitch: 0, water: true, deck: null, walked: 0, step: 0 };
+  let on = false, locked = false, drag = null, stick = null, ride = null, script = null, wantLock = false, bobOn = true, lift = 0;
+  const keys = new Set(), clicks = [], steps = [], lockFns = [];
+  const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
+  const turn = (dx, dy, k) => { if (script) return; me.yaw += dx * k; me.pitch = clamp(me.pitch - dy * k, -80, 80); };
+
+  // ---- mouse: captured while you walk; if the browser won't allow that, drag instead ----
+  document.addEventListener('mousemove', (e) => { if (on && locked) turn(clamp(e.movementX, -160, 160), clamp(e.movementY, -160, 160), 0.1 * (camera.fov / 60)); });
+  document.addEventListener('pointerlockchange', () => { const was = locked; locked = document.pointerLockElement === canvas; if (was !== locked) lockFns.forEach((fn) => fn(locked)); });
+  function lock() { wantLock = true; if (TOUCH || engine.inXR() || locked || !canvas.requestPointerLock) return; try { const p = canvas.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch { /* drag works too */ } }
+  function unlock() { wantLock = false; if (document.pointerLockElement) document.exitPointerLock(); }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!on) return;
+    if (e.pointerType === 'touch' && !stick && e.clientX < innerWidth * 0.42 && e.clientY > innerHeight * 0.3) { stick = { id: e.pointerId, x: e.clientX, y: e.clientY, dx: 0, dy: 0, moved: 0 }; return; }
+    canvas.setPointerCapture?.(e.pointerId); drag = { id: e.pointerId, x: e.clientX, y: e.clientY, moved: 0 };
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (stick && e.pointerId === stick.id) { stick.dx = clamp((e.clientX - stick.x) / 60, -1, 1); stick.dy = clamp((e.clientY - stick.y) / 60, -1, 1); stick.moved += 1; return; }
+    if (!drag || e.pointerId !== drag.id || locked) return;
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag.x = e.clientX; drag.y = e.clientY; drag.moved += Math.abs(dx) + Math.abs(dy);
+    turn(-dx, -dy, 0.2 * (camera.fov / 60));
+  });
+  const end = (e) => {
+    if (stick && e.pointerId === stick.id) { const tap = stick.moved < 3; stick = null; if (tap && on) clicks.forEach((fn) => fn()); return; }
+    if (!drag || e.pointerId !== drag.id) return; const tap = drag.moved < 7; drag = null;
+    if (tap && on) { if (wantLock && !locked && !TOUCH) lock(); clicks.forEach((fn) => fn()); }
+  };
+  canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
+  // Physical keys, so it also works while a Chinese or French keyboard is on.
+  const USED = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+  addEventListener('keydown', (e) => { if (!on || typing() || e.ctrlKey || e.metaKey || e.altKey) return; if (USED.has(e.code)) { keys.add(e.code); e.preventDefault(); } if (e.code === 'Space' && !e.repeat) { e.preventDefault(); clicks.forEach((fn) => fn()); } });
+  addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
+
+  // ---- where you can stand ----
+  const cells = new Map(), CELL = 8, plots = new Map();
+  for (const w of land.walls) { const r = Math.hypot(w[2], w[3]) + 0.45; for (let i = Math.floor((w[0] - r) / CELL); i <= (w[0] + r) / CELL; i++) for (let j = Math.floor((w[1] - r) / CELL); j <= (w[1] + r) / CELL; j++) { const k = i + ':' + j; if (!plots.has(k)) plots.set(k, []); plots.get(k).push(w); } }
+  for (const c of land.solids) { const r = c[2] + 0.45; for (let i = Math.floor((c[0] - r) / CELL); i <= (c[0] + r) / CELL; i++) for (let j = Math.floor((c[1] - r) / CELL); j <= (c[1] + r) / CELL; j++) { const k = i + ':' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); } }
+  function floorAt(x, z, y) {
+    let best = Math.max(0, groundAt(x, z)), deck = null; const s = -z;
+    for (const f of town.floors) if (Math.abs(s - f.s) < f.r) { const h = f.fn(x, z); if (h !== null && h <= y + 0.85 && h > best) { best = h; deck = f; } }
+    return [best, deck];
+  }
+  let edge = -20, limit = 474;
+  function place(x, z) {
+    const s0 = clamp(-z, edge, limit), o = x - mid(s0), lim = half(s0) + 27; z = -s0; if (Math.abs(o) > lim) x = mid(s0) + Math.sign(o) * lim;
+    const key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL), list = cells.get(key), near = plots.get(key);
+    if (near) for (let i = 0; i < 2; i++) for (const w of near) { if (w[5] !== undefined && me.y > w[5]) continue; const p = inWall(w, x, z); if (p) [x, z] = p; }
+    if (list) for (const [cx, cz, r, h] of list) { if (h !== undefined && me.y > h) continue; const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + 0.42; if (d < R && d > 0.001) { x = cx + (dx / d) * R; z = cz + (dz / d) * R; } }
+    return [x, z];
+  }
+  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; }
+
+  const f = new THREE.Vector3(), l = new THREE.Vector3();
+  function update(dt) {
+    const xr = engine.inXR(); let mx = 0, my = 0, run = 1;
+    if (script) { me.yaw = damp(me.yaw, script.yaw, script.rate, dt); me.pitch = damp(me.pitch, script.pitch, script.rate, dt); }
+    let head = rad(me.yaw);
+    if (xr) { camera.getWorldDirection(f); head = Math.atan2(f.x, -f.z); }
+    if (on && !ride) {
+      const K = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
+      my = K('KeyW', 'ArrowUp') - K('KeyS', 'ArrowDown'); mx = K('KeyD', '') - K('KeyA', '');
+      if (!script) me.yaw += (K('ArrowRight', '') - K('ArrowLeft', '')) * 85 * dt;
+      if (keys.has('ShiftLeft') || keys.has('ShiftRight')) run = WALK.run / WALK.walk;
+      if (stick) { mx += stick.dx; my -= stick.dy; }
+      if (xr) { const q = engine.sticks(dt); mx += q.x; my += q.y; }
+    }
+    const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; }
+    const v = (xr ? WALK.walkXR : WALK.walk) * run * (my < 0 ? 0.75 : 1), c = Math.cos(head), sn = Math.sin(head);
+    const tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v, k = 1 - Math.exp(-7 * dt);
+    me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
+    let x = me.x + me.vx * dt, z = me.z + me.vz * dt;
+    if (ride) {                                       // eyes on the phone: your feet follow the river by themselves
+      const s = Math.min(ride.max, me.s + ride.v * dt); ride.v = damp(ride.v, ride.to, 2.2, dt); z = -s; x = damp(me.x, mid(s) + ride.off, 1.4, dt); if (ride.off === null) ride.off = 0;
+    }
+    if (-z < edge + 5) { const p = (edge + 5 + z) * Math.min(1, dt * 3); z -= p; x = damp(x, mid(-z) + clamp(x - mid(-z), -half(-z) - 8, half(-z) + 8), 1, dt); }
+    [x, z] = place(x, z);
+    const [h, deck] = floorAt(x, z, me.y);
+    if (h < me.y - 1.3 && !ride) { me.vx *= 0.2; me.vz *= 0.2; } else {
+      const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); me.x = x; me.z = z; me.s = -z; me.deck = deck; me.y = damp(me.y, h, h > me.y ? 14 : 9, dt); me.speed = damp(me.speed, d / Math.max(dt, 0.001), 8, dt);
+      me.water = h < 0.03 && !deck; me.step += d; if (!ride) me.walked += d;
+      if (me.step > (me.speed > 5 ? 1.15 : 0.78)) { me.step = 0; lift = -lift || 1; const side = 0.13 * Math.sign(lift); steps.forEach((fn) => fn(me.water ? 'water' : deck ? 'stone' : me.s > 330 ? 'snow' : 'grass', me.x + Math.cos(head) * side, me.z + Math.sin(head) * side, me.speed)); }
+    }
+    apply(xr);
+  }
+  let bobT = 0, bob = 0, lastT = 0;
+  function apply(xr) {
+    if (xr) { rig.position.y = me.y; rig.updateMatrixWorld(true); l.copy(camera.position).applyQuaternion(rig.quaternion); rig.position.x = me.x - l.x; rig.position.z = me.z - l.z; return; }
+    const now = performance.now() / 1000, dt = Math.min(0.1, now - lastT); lastT = now;
+    bobT += me.speed * dt * 4.0; bob = damp(bob, bobOn && !ride ? clamp(me.speed / 3.5) : 0, 6, dt);
+    rig.position.set(me.x, me.y, me.z); rig.rotation.set(0, 0, 0);
+    camera.position.set(Math.cos(rad(me.yaw)) * Math.sin(bobT * 0.5) * 0.014 * bob, (camera.userData.eye || WALK.eye) + Math.abs(Math.sin(bobT * 0.5)) * 0.032 * bob, Math.sin(rad(me.yaw)) * Math.sin(bobT * 0.5) * 0.014 * bob);
+    camera.rotation.set(rad(me.pitch), rad(-me.yaw), 0, 'YXZ');
+  }
+  return {
+    me, update, apply, lock, unlock, setPos, floorAt, keys,
+    get locked() { return locked; }, get on() { return on; }, get riding() { return !!ride; },
+    setOn: (v) => { on = v; if (!v) { keys.clear(); drag = stick = null; me.vx = me.vz = 0; } },
+    setEdge: (v) => { edge = v; }, setLimit: (v) => { limit = v; },
+    // The river takes you along at v metres a second, no further than max.
+    ride: (v, max = 9999) => { ride = v ? { v: Math.max(me.speed, 1), to: v, max, off: clamp(me.x - mid(me.s), -5, 5) } : null; if (!v) me.vx = me.vz = 0; },
+    glide: (y, p, rate = 1.4) => { script = y === null ? null : { yaw: me.yaw + angleDiff(y, me.yaw), pitch: p, rate }; },
+    look: (y, p) => { me.yaw = y; me.pitch = p; },
+    setBob: (v) => { bobOn = v; },
+    onClick: (fn) => clicks.push(fn), onStep: (fn) => steps.push(fn), onLock: (fn) => lockFns.push(fn),
+  };
+}

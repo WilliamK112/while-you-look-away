@@ -1,0 +1,73 @@
+// The one who walks beside you, under a red umbrella. They keep pace while you look at them. When
+// you don't, their colour goes, then their step; and what falls far enough behind is rolled up.
+import * as THREE from 'three';
+import { Build, v3 } from './shape.js';
+import { built } from './town.js';
+import { figure, umbrella } from './people.js';
+import { mid, half, groundAt } from './land.js';
+import { LINES, TALK, TALK_GONE, say } from './text.js';
+import { angleDiff, clamp, damp, deg, lerp, rad, smooth } from './util.js';
+
+const HAIR = 11;
+export function createCompanion(G) {
+  const { scene, walk, sound, captions, water, town, camera, engine } = G, root = new THREE.Group(), body = new THREE.Group();
+  const uVit = { value: 1 }, uGold = { value: 0 }, uAge = { value: 0 }, uMove = { value: 0 }, uFade = { value: 1 };
+  const extra = `
+  if (vP > 10.5 && vP < 11.5) { col = mix(vC, vec3(0.95, 0.94, 0.92), uOld * (0.75 + 0.25 * q.a)); line = smoothstep(0.62, 0.8, nz(vUv * vec2(2.0, 0.6)).a) * 0.4; }
+  if (vP > 7.5 && vP < 8.5) { vec2 fl = abs(fract(vUv * vec2(7.0, 5.0) + vec2(0.0, floor(vUv.x * 7.0) * 0.5)) - 0.5); col = mix(col, vec3(0.96, 0.93, 0.85), smoothstep(0.16, 0.1, length(fl)) * 0.75 * smoothstep(0.75, 0.2, vUv.y)); }
+  if (uGold > 0.01) { float cr = abs(nz(vUv * vec2(0.9, 0.5) + 0.3).r - 0.5) + abs(nz(vUv * vec2(1.9, 1.1)).g - 0.5) * 0.3, sm = smoothstep(0.03, 0.012, cr) * uGold; col = mix(col, vec3(1.0, 0.8, 0.32), sm); glow += vec3(0.5, 0.32, 0.06) * sm; line *= 1.0 - sm; }
+  own = max(wet(vW), uVit); dens = clamp((0.98 - lum(col)) * 1.05, 0.0, 1.0) * 0.8;`;
+  const more = {
+    pop: 0, uniforms: { uVit, uGold, uOld: uAge, uMove }, fhead: 'uniform float uVit, uGold, uOld;', vhead: 'uniform float uMove;',
+    vert: 'if (sway > 7.5 && sway < 8.5) { float h = max(0.0, 1.0 - p.y); p.z += h * h * (0.05 + 0.2 * uMove) + h * h * 0.05 * sin(uTime * 5.0 + p.x * 9.0) * uMove; p.x += h * h * 0.04 * sin(uTime * 3.1 + p.z * 8.0); }',
+  };
+  const mat = built(extra, more), B1 = new Build(), B2 = new Build(), B3 = new Build(); B1.fine = 2.4;
+  figure(B1, { robe: '#2f6690', sash: '#c8402e', collar: '#f6efe0', arms: 'hold', hair: '#26232a', hairPart: HAIR }); umbrella(B2, '#d6301f', 0.72, 1.12); B3.use('#3a2b2b').ball(0, 0.035, -0.03, 0.055, { sz: 1.9, sy: 0.7 });
+  const fig = new THREE.Mesh(B1.geo(), mat), top = new THREE.Mesh(B2.geo(), mat), feet = [0, 1].map(() => new THREE.Mesh(B3.geo(), mat));
+  for (const m of [fig, top, ...feet]) { m.frustumCulled = false; m.name = 'companion'; } body.add(fig, top, ...feet); root.add(body); scene.add(root); root.visible = false;
+
+  const C = { root, vit: 1, x: 1.6, z: -2.4, y: 0, s: 2.4, yaw: 0, v: 0, looked: false, look: 0, dwell: 0, state: 'off', gone: false, ph: 0, said: new Set(), lostAge: null, seams: 0, dist: 0, chest: v3(), over: v3(), told: {}, free: false, share: 0 };
+  C.begin = (gone, free) => { Object.assign(C, { vit: gone ? 0 : 1, state: 'with', gone, free, look: 0, lostAge: null, seams: 0, told: {}, share: 0 }); C.said.clear(); uGold.value = 0; C.x = walk.me.x + 1.7; C.z = walk.me.z - 4.2; C.y = 0; root.visible = true; };
+  C.hide = () => { root.visible = false; C.state = 'off'; };
+  const tell = (k, text, hold = 3.6) => { if (C.told[k]) return; C.told[k] = 1; captions.near(() => C.over, text, hold, { key: 'person', up: 3 }); };
+
+  C.update = (dt, t, age) => {
+    if (C.state === 'off') return;
+    const me = walk.me, dx = C.x - me.x, dz = C.z - me.z, dist = Math.hypot(dx, dz); C.dist = dist; C.s = -C.z;
+    C.chest.set(C.x, C.y + 1.25, C.z); C.over.set(C.x, Math.min(C.y + 2.62 + 0.012 * dist, me.y + 1.62 + dist * 0.33), C.z); const a = G.gazeAngle(C.chest), wide = clamp(deg(Math.atan(0.75 / Math.max(dist, 1))), 5, 22);
+    C.looked = a < wide && !G.phoneUp && dist < 90; C.dwell = C.looked ? C.dwell + dt : 0; if (C.looked) C.look += dt;
+    uAge.value = smooth((age - 1.5) / 1.2);
+    if (C.state === 'with') {
+      if (!C.gone) {
+        const v0 = C.vit; C.vit = clamp(C.vit + (C.looked ? 0.42 : C.free ? 0 : -0.017) * dt);
+        if (C.looked && v0 < 0.42 && C.dwell > 1.1 && (C.away || 0) > 7) { C.vit = Math.max(C.vit, 0.7); C.away = 0; C.seams++; uGold.value = Math.min(1, uGold.value + 0.5); sound.seam(C.chest); captions.near(() => C.over, say(LINES.back, G.vars), 3.6, { key: 'person', up: 3 }); G.onLook('person', C.chest, 1); }
+        if (C.vit < 0.42) C.away = (C.away || 0) + dt; if (C.vit > 0.75) { C.away = 0; C.told.behind = 0; }
+        if (C.vit < 0.34) tell('behind', say(LINES.behind, G.vars));
+      }
+      // Beside you and a little ahead while you care; further and further back when you don't.
+      const near = C.gone ? 1 : smooth(C.vit * 1.5), h = rad(me.yawBody), rain = C.share, side = Math.min(lerp(1.6, 0.82, rain), engine.inXR() ? 9 : Math.tan(rad(camera.fov / 2)) * camera.aspect * 2.1), lead = lerp(-32, lerp(3.7, 1.15, rain), near), idle = me.speed < 0.4 ? 0.84 : 1;
+      let gx = me.x + Math.cos(h) * side + Math.sin(h) * lead * idle, gz = me.z + Math.sin(h) * side - Math.cos(h) * lead * idle;
+      if (near < 0.6) { const s = me.s + lead; gx = lerp(mid(s) + 1.2, gx, near); gz = lerp(-s, gz, near); }
+      const ex = gx - C.x, ez = gz - C.z, d = Math.hypot(ex, ez), vmax = C.gone ? 8 : lerp(0.5, 7.2, smooth(C.vit * 1.25)), kv = near * (d < 14 ? 1 : 0); let wx = me.vx * kv + ex * 1.3, wz = me.vz * kv + ez * 1.3; const w = Math.hypot(wx, wz), cut = d < 0.22 && me.speed < 0.3 ? 0 : Math.min(1, vmax / (w || 1));
+      C.vx = damp(C.vx || 0, wx * cut, 5, dt); C.vz = damp(C.vz || 0, wz * cut, 5, dt); C.v = Math.hypot(C.vx, C.vz); C.x += C.vx * dt; C.z += C.vz * dt;
+      // Don't stand on your toes.
+      const near2 = Math.hypot(C.x - me.x, C.z - me.z); if (near2 < 0.62) { C.x += ((C.x - me.x) / (near2 || 1)) * (0.62 - near2); C.z += ((C.z - me.z) / (near2 || 1)) * (0.62 - near2); }
+      const yaw = C.v > 0.25 ? deg(Math.atan2(C.vx, -C.vz)) : C.looked && dist < 6 ? deg(Math.atan2(-dx, dz)) : me.yawBody; C.yaw += angleDiff(yaw, C.yaw) * (1 - Math.exp(-3.4 * dt));
+      if (!C.gone && !C.free && G.edge > -200 && C.s < G.edge + 7) { C.state = 'taken'; C.lostAge = G.years(); C.t0 = 0; sound.lost(C.chest); captions.center(say(LINES.taken, G.vars), 4.4); G.onLost(); }
+      // What they say, if you give them a moment.
+      const k = Math.min(3, Math.round(age)), pool = C.gone ? TALK_GONE[k] : TALK[k]; if (C.dwell > 1.5 && dist < 9 && !captions.busy && (C.next || 0) < t) { const i = pool.findIndex((_, j) => !C.said.has(k + ':' + j)); if (i >= 0) { C.said.add(k + ':' + i); C.next = t + 9; captions.near(() => C.over, say(pool[i], G.vars), 3.4, { kind: 'talk', key: 'person', up: 3 }); sound.call(C.chest); } }
+    } else if (C.state === 'taken') { C.t0 += dt; C.vit = Math.max(0, C.vit - dt * 0.3); C.v = 0; if (C.t0 > 6) root.visible = false; }
+    // On the ground, over the bridges with you, or on the water.
+    const f = walk.floorAt(C.x, C.z, dist < 6 ? Math.max(C.y, me.y) : C.y); C.y = damp(C.y, f[0], 9, dt);
+    const flat = C.state === 'taken' ? smooth(C.t0 / 3) : 0;
+    root.position.set(C.x, C.y, C.z); root.rotation.set(0, rad(-C.yaw), 0); body.rotation.x = -flat * 1.5; body.scale.z = lerp(1, 0.05, flat);
+    // The walk itself.
+    const pace = clamp(C.v / 2.4, 0, 1.6); uMove.value = damp(uMove.value, pace, 5, dt); const p0 = C.ph; C.ph += C.v * dt * 3.5; const st = Math.sin(C.ph);
+    fig.position.y = Math.abs(Math.cos(C.ph)) * 0.03 * pace - 0.02 * uAge.value; fig.rotation.set(-0.05 * pace - 0.12 * uAge.value, 0.05 * st * pace, 0.025 * st * pace);
+    feet.forEach((m, i) => { const q = Math.sin(C.ph + i * Math.PI); m.position.set(i ? 0.085 : -0.085, Math.max(0, Math.cos(C.ph + i * Math.PI)) * 0.07 * pace, -q * 0.2 * pace); });
+    if (Math.floor(p0 / Math.PI) !== Math.floor(C.ph / Math.PI) && C.v > 0.3 && f[0] < 0.03 && dist < 30) water.ring(C.x, C.z, 0.55);
+    const sh = C.share; top.position.set(lerp(0.13, -0.18, sh), 2.02 + 0.02 * Math.abs(st) * pace + 0.26 * sh, lerp(-0.12, -0.04, sh)); top.rotation.set(lerp(0.3, 0.02, sh) + 0.02 * Math.sin(t * 1.3), 0, lerp(-0.14, 0.12, sh) + 0.02 * Math.sin(t * 1.1)); top.scale.setScalar(lerp(1, 1.45, sh));
+    uVit.value = C.gone ? 0 : damp(uVit.value, clamp(C.vit * 1.25), 3, dt);
+  };
+  return C;
+}

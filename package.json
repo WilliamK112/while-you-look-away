@@ -1,8 +1,8 @@
 {
   "name": "while-you-look-away",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "private": true,
-  "description": "An interactive 3D piece about attention: time only moves for what you're not looking at.",
+  "description": "Walk through one life inside a Chinese ink painting. Colour comes to whatever you look at.",
   "type": "module",
   "scripts": {
     "start": "node server.js",
