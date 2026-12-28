@@ -78,7 +78,7 @@ export const END = {
   phone: T('{yr} years on your phone. Nothing is painted here.', '有 {yr} 年在看手机。这里什么都没画上。'), dream: T('At {age} you reached it: {dream}.', '{age} 岁，你走到了它面前：{dream}。'), noDream: T('{dream}. You never walked up to it.', '{dream}。你一直没走过去。'),
   worry: T('{worry}: you looked, and it grew.', '{worry}：你盯着它，它就长大。'), tree: T('You planted a tree at twenty and mostly forgot it. It did fine.', '二十岁种的那棵树，你几乎忘了它。它自己长得很好。'),
   ask: T('If this were the next ten years, which would you change?', '如果这是接下来的十年，你想改哪一样？'),
-  choose: { person: T('More time with {name}', '多陪{name}'), dream: T('Start: {dream}', '去做：{dream}'), phone: T('Less phone', '少看手机'), worry: T('Let the worry go', '放下担心'), small: T('Notice more', '多看看周围') },
+  choose: { person: T('More time with {name}', '多陪{name}'), personGone: T('Remember {name}', '多想想{name}'), dream: T('Start: {dream}', '去做：{dream}'), phone: T('Less phone', '少看手机'), worry: T('Let the worry go', '放下担心'), small: T('Notice more', '多看看周围') },
   act: {
     person: T('Send {name} one line today. For example:', '今天就给{name}发一句话。比如：'), personMsg: T('I was just thinking of you. How are you?', '刚刚想到你了，最近怎么样？'), personGone: T('Say their name out loud today, to someone who knew them.', '今天，跟一个认识 TA 的人聊聊 TA。'),
     dream: T('Give it ten minutes today. Not to finish it. To start.', '今天给它十分钟。不用做完，先开始。'), phone: T('Tonight, leave your phone in another room.', '今晚，把手机放在另一个房间。'),

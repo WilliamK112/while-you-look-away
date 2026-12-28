@@ -63,8 +63,10 @@ export function createFinale(G) {
     for (const q of [...F.notes].filter((n) => !n.age).sort((a, b) => a.s - b.s)) {
       q.stay = true; q.el.className = `note legend ${q.cls || ''} ${q.seal ? 'seal' : ''}`; const w = q.el.offsetWidth, x = ((q.s - F.sc) / F.W + 0.5) * innerWidth, X = Math.min(x, innerWidth - w - em), k = rows.findIndex((v) => X > v + em * 1.2); if (k < 0) { q.el.remove(); q.gone = true; continue; } rows[k] = X + w; q.el.style.top = `${y0 + k * rowH}px`; q.s += (X - x) / innerWidth * F.W;
     }
-    F.notes = F.notes.filter((q) => !q.gone);
+    F.notes = F.notes.filter((q) => !q.gone); F.trim();
   };
+  // The card grows when you choose something: notes it would cover step aside.
+  F.trim = () => { const y = document.getElementById('end').getBoundingClientRect().top; for (const q of F.notes) if (q.stay) q.el.style.visibility = q.el.getBoundingClientRect().bottom > y ? 'hidden' : 'visible'; };
 
   // The scroll as a picture you can keep: the same view in tiles, side by side, with the notes under it.
   F.picture = () => {

@@ -52,7 +52,7 @@ export function createUI(G) {
   $('#btnUnroll').onclick = () => { show(null); body.classList.remove('halt'); G.sound.suspend(false); G.journey.paused = false; G.journey.finish(); }; $('#btnPause').onclick = pause;
   G.walk.onLock((on) => { if (!on) pause(); }); addEventListener('keydown', (e) => { if (e.code === 'Escape' && !G.walk.locked) pause(); if (e.code === 'KeyM' && body.classList.contains('playing')) $('#btnSound').click(); });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (body.classList.contains('playing')) pause(); else G.sound.suspend(true); } else if (!G.journey.paused) G.sound.suspend(false); });
-  G.engine.onSessionEnd(() => { if (['walk', 'lake'].includes(G.journey.state)) { G.walk.setPos(G.walk.me.x, G.walk.me.z, G.walk.me.y); pause(); G.journey.paused = true; show('paused'); body.classList.add('halt'); } });
+  G.engine.onSessionEnd(() => { if (['walk', 'lake'].includes(G.journey.state)) { G.walk.setPos(G.walk.me.x, G.walk.me.z, G.walk.me.y); G.walk.look(G.yaw, 0); pause(); G.journey.paused = true; show('paused'); body.classList.add('halt'); } });
 
   // ---- where you are: the scroll again, the size of a finger ----
   const hud = $('#hud'), x = hud.getContext('2d'); let hk = 0, hudOn = false, next = 0, pop = 0, W = 0, H = 0;
@@ -75,7 +75,7 @@ export function createUI(G) {
     const S = G.journey.share, sum = Object.values(S).reduce((a, b) => a + b, 0) || 1, rows = Object.entries(S).map(([k, v]) => [k, Math.round((v / sum) * 100)]).filter(([k, v]) => v > 0 || k === 'person' || k === 'phone').sort((a, b) => b[1] - a[1]), max = Math.max(...rows.map((r) => r[1]), 1), box = $('#end'); box.textContent = '';
     const L = el('div', 'half'), R = el('div', 'half'); box.append(L, R); L.append(el('h2', '', T('head'))); const ol = el('ol', 'shares');
     for (const [k, v] of rows) { const li = el('li'), b = el('i'); b.style.width = `${Math.max(1.2, (v / max) * 100)}%`; b.style.background = COLORS[k]; const bar = el('span', 'bar'); bar.append(b); li.append(el('span', 'who', say(END.shares[k], G.vars)), bar, el('span', 'pct', `${v}%`)); ol.append(li); } L.append(ol); if (G.finds.count) L.append(el('p', 'fine', say(LINES.found, { n: G.finds.count, m: G.finds.total })));
-    R.append(el('p', 'q', T('ask'))); const chips = el('div', 'chips'), act = el('div', 'act'); for (const k of ['person', 'dream', 'phone', 'worry', 'small']) chips.append(btn(say(END.choose[k], G.vars), (b) => { chips.querySelectorAll('button').forEach((o) => o.classList.toggle('on', o === b)); deed(act, k); G.sound.select(); }, 'chip')); R.append(chips, act);
+    R.append(el('p', 'q', T('ask'))); const chips = el('div', 'chips'), act = el('div', 'act'); for (const k of ['person', 'dream', 'phone', 'worry', 'small']) chips.append(btn(say(END.choose[k === 'person' && G.gone ? 'personGone' : k], G.vars), (b) => { chips.querySelectorAll('button').forEach((o) => o.classList.toggle('on', o === b)); deed(act, k); G.finale.trim(); G.sound.select(); }, 'chip')); R.append(chips, act);
     const foot = el('div', 'actions'); foot.append(btn(say(END.save), save, 'primary'), btn(say(END.again), leave), btn(say(END.free), () => { sessionStorage.setItem('wylw-free', '1'); leave(); })); R.append(foot, el('p', 'fine', T('final')), el('p', 'fine', T('done'))); show('end'); body.classList.add('ended');
   }
   function deed(box, k) {

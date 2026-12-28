@@ -52,11 +52,11 @@ export function createJourney(G) {
     walk.setPos(0, 0, 0); walk.look(0, 3); me.yawBody = 0; me.pitchBody = 0; walk.setOn(false); walk.setBob(!G.calm); walk.setEdge(G.free ? -24 : -60); walk.setLimit(474);
     J.edge = -9999; J.share = { person: 0, dream: 0, worry: 0, phone: 0, small: 0, world: 0 }; J.done.clear(); J.buzzes = BUZZ.slice(); J.marks = []; J.walkT = 0; J.late = 0; J.night = false;
     G.lights.reset(); G.finds.reset(); G.dream.reset(); G.worry.reset(); G.phone.reset(); G.tree.reset(); G.clock = 0; G.lost = false; G.phoneUp = false; G.edge = -9999; captions.clear();
-    if (J.xr) { firstPerson(); U.uFront.value = -70; U.uPool.value = 0; }
+    if (J.xr) { firstPerson(); U.uFront.value = 24; U.uPool.value = 0; }
   };
   function enter(dt) {
     J.t += dt; const T = J.xr ? 7 : G.calm ? 2.6 : 7.4, u = clamp(J.t / T), e = easeInOut(u); U.uDraw.value = Math.min(1, U.uDraw.value + dt / 1.5);
-    if (J.xr) { U.uFront.value = lerp(-70, 133, e); walk.update(dt); } else if (G.calm) { U.uDraw.value = Math.abs(u * 2 - 1) * 1.4; lens(u < 0.5 ? 0 : 1); } else lens(e, smooth(u * 1.7));
+    if (J.xr) { U.uFront.value = lerp(24, 133, e); walk.update(dt); } else if (G.calm) { U.uDraw.value = Math.abs(u * 2 - 1) * 1.4; lens(u < 0.5 ? 0 : 1); } else lens(e, smooth(u * 1.7));
     U.uEye.value.set(me.x, me.y + 1.62, me.z); U.uPool.value = 1 - smooth((u - 0.45) / 0.55); Paint.dryMap(Math.exp(-dt * 0.17)); Paint.sendMap(); dir.set(0, 0.04, -1).normalize(); Paint.look(dt, dir, smooth((u - 0.35) / 0.4)); Paint.mood(0); weather(0, dt); land.show(-60, 260);
     if (u >= 1) {
       J.state = 'walk'; J.t = 0; Paint.clearMap(); U.uPool.value = 0; U.uDraw.value = 1; firstPerson(); walk.setOn(true); sound.setMusic(1); G.companion.begin(G.gone, G.free); J.edge = -66;

@@ -82,7 +82,14 @@ h2 { font: 600 1.95em/1.12 var(--serif); margin-bottom: 0.55em; } body[data-lang
 .act { min-height: 2.2em; font-size: 1.1em; margin: 0.5em 0; } .act p { margin-bottom: 0.2em; }
 .noscript { position: fixed; inset: auto 0 2em; text-align: center; }
 
-@media (max-height: 660px) and (min-aspect-ratio: 115/100) { :root { --u: clamp(12px, 2.35vh, 15px); } #end { bottom: 0.6vh; max-height: 61vh; gap: 3em; } }
+@media (max-height: 660px) and (min-aspect-ratio: 115/100) { :root { --u: clamp(12px, 2.35vh, 15px); } #end { bottom: 0.6vh; max-height: 58vh; gap: 3em; } .act { min-height: 0; margin: 0.2em 0; } #end .actions { margin: 0.6em 0 0.3em; } .chips { margin: 0.5em 0 0.3em; } #end .act { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 0.7em; align-items: center; } #end .act p { grid-column: 1 / -1; } }
+/* A phone held sideways: the questions move beside the title. */
+@media (max-height: 480px) and (min-aspect-ratio: 115/100) {
+  :root { --u: 12px; }
+  #landing { left: 4vw; width: 92vw; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 0.9fr); column-gap: 5vw; } #landing > * { grid-column: 1; }
+  #landing > .ask { grid-column: 2; grid-row: 1 / span 6; align-self: center; margin: 0; padding: 0.7em 1.2em 1.1em; background: rgba(249, 243, 230, 0.86); border-radius: 3px; }
+  body[data-lang="zh"] h1 { font-size: 3.9em; } h1 { font-size: 2.9em; } #end .half + .half .fine { display: none; } #end textarea { min-height: 0; height: 2.6em; margin: 0.2em 0; }
+}
 @media (max-aspect-ratio: 115/100) {
   :root { --u: clamp(13px, 1.1vw + 0.75vh + 2px, 22px); }
   #landing { left: 50%; top: auto; bottom: 1.5vh; transform: translateX(-50%); width: min(90vw, 34em); max-height: 60vh; overflow: auto; } h1 { font-size: 2.5em; } body[data-lang="zh"] h1 { font-size: 3.2em; } .ask { margin: 0.6em 0 0.7em; }

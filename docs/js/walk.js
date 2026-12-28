@@ -91,9 +91,11 @@ export function createWalk(engine, land, town) {
     }
     apply(xr);
   }
-  let bobT = 0, bob = 0, lastT = 0;
+  let bobT = 0, bob = 0, lastT = 0; const was = new THREE.Vector3(), real = new THREE.Vector3();
   function apply(xr) {
-    if (xr) { rig.position.y = me.y; rig.updateMatrixWorld(true); l.copy(camera.position).applyQuaternion(rig.quaternion); rig.position.x = me.x - l.x; rig.position.z = me.z - l.z; return; }
+    // In a headset the steps you really take, and leaning, move you as well.
+    if (xr) { real.copy(camera.position).sub(was); real.y = 0; was.copy(camera.position); if (real.length() < 0.5) { real.applyQuaternion(rig.quaternion); me.x += real.x; me.z += real.z; me.s = -me.z; }
+      rig.position.y = me.y; rig.updateMatrixWorld(true); l.copy(camera.position).applyQuaternion(rig.quaternion); rig.position.x = me.x - l.x; rig.position.z = me.z - l.z; return; }
     const now = performance.now() / 1000, dt = Math.min(0.1, now - lastT); lastT = now;
     bobT += me.speed * dt * 4.0; bob = damp(bob, bobOn && !ride ? clamp(me.speed / 3.5) : 0, 6, dt);
     rig.position.set(me.x, me.y, me.z); rig.rotation.set(0, 0, 0);

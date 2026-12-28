@@ -125,8 +125,8 @@ export function createTree(G, flora) {
   for (const m of [wood, leaf]) { m.frustumCulled = false; m.name = 'tree'; } g.add(wood, leaf); g.visible = false; scene.add(g);
   const p0 = onBank(13, 4.6, 1); T.group = g;
   // On the unrolled scroll it stands where you planted it, as big as it has grown.
-  T.plant = () => { g.position.copy(p0); g.position.y -= 0.1; g.scale.setScalar(lerp(0.5, 1.45, smooth(T.grow))); g.visible = true; };
-  T.reset = () => { Object.assign(T, { grow: 0, moved: false, on: true, told: false, watched: 0 }); g.visible = true; };
+  T.plant = (size = lerp(0.5, 1.45, smooth(T.grow))) => { g.position.copy(p0); g.position.y -= 0.1; g.scale.setScalar(size); g.visible = true; };
+  T.reset = () => { Object.assign(T, { grow: 0, moved: false, on: true, told: false, watched: 0 }); T.plant(0.13); g.visible = true; };
   T.update = (dt) => {
     if (!T.on) { g.visible = false; return; } const me = walk.me; T.at.copy(g.position); T.at.y += 5 * g.scale.x; const seen = G.gazeAngle(T.at) < 14 && !G.phoneUp; if (seen) T.watched += dt;
     T.grow = clamp(T.grow + (seen && !T.moved ? -0.02 : 1 / 190) * dt);
