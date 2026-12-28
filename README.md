@@ -20,7 +20,7 @@ M turns the sound off and on. The headset mode is built in but has not been test
 
 ## Your answers
 
-The piece asks five short questions, and you can skip any of them. What you type stays on the page: it is never sent or saved, and it is cleared at the end. If an answer suggests that someone may hurt themselves, a helpline is shown first.
+The full version asks five short questions and the quick version one. You can skip any of them. The piece never sends or stores what you type, and clears it at the end. Your words leave the page only if you take them with you, for example in a calendar reminder you choose to save. If an answer suggests that someone may hurt themselves, a helpline is shown first.
 
 ## Run it yourself
 
