@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>While You Look Away</title>
+  <meta name="claude:search" content="An interactive 3D piece about attention, for a VR headset or an ordinary screen. Whatever you look at stands still; whatever you look away from ages: a photograph, a dream, a worry, a phone, a seed, a candle. One life in three acts, ending with a map of where your attention went.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230e1020'/%3E%3Cpath d='M16 16c0-2 3-2 3 .5S15.500 20.500 13 18.500s-2-7 2.500-8 9 2.500 8 8-7.500 8-12 5.500' fill='none' stroke='%23f2b35b' stroke-width='1.800' stroke-linecap='round'/%3E%3C/svg%3E">
+  <meta name="description" content="Time only moves for what you're not looking at.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="While You Look Away">
+  <meta property="og:description" content="Time only moves for what you're not looking at. An interactive 3D piece about attention.">
+  <meta property="og:url" content="https://williamk112.github.io/while-you-look-away/">
+  <meta property="og:image" content="https://williamk112.github.io/while-you-look-away/cover.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="theme-color" content="#0E1020">
+  <link rel="stylesheet" href="./style.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    }
+  }
+  </script>
+  <!-- After the import map, or Safari and Firefox refuse the map. -->
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
+  <script>
+    // Ask for every part at once instead of discovering them one import at a time.
+    'main engine world look audio sfx fx kintsugi captions attention ui ending summary aging shapes photo util config objects/base objects/person objects/dream objects/worry objects/phone objects/seed objects/candle'.split(' ').forEach(function (f) {
+      var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './js/' + f + '.js'; document.head.appendChild(l);
+    });
+  </script>
+</head>
+<body class="menu">
+  <canvas id="scene" aria-hidden="true"></canvas>
+  <div id="vignette" aria-hidden="true"></div>
+
+  <main id="ui">
+    <section id="landing" class="card show" aria-labelledby="title">
+      <p class="eyebrow">A short piece about attention</p>
+      <h1 id="title">While You Look Away</h1>
+      <p class="sub">Time only moves for what you're not looking at.</p>
+      <div class="actions">
+        <button id="btnBegin" class="primary">Begin <span class="dim">(about 6 minutes)</span></button>
+        <button id="btnQuick" class="ghost">Quick version <span class="dim">(about 3 minutes)</span></button>
+      </div>
+      <div class="toggles">
+        <label class="switch"><input type="checkbox" id="optSeated"><span></span>Seated</label>
+        <label class="switch"><input type="checkbox" id="optMotion"><span></span>Reduce motion</label>
+      </div>
+      <p class="fine">Headphones recommended. Everything you type stays on this device.</p>
+      <p class="fine hint" id="hint">Drag to look around. Click to choose.</p>
+    </section>
+    <script>
+      // While the 3D part is still loading, remember a tap on Begin and act on it the moment we can.
+      // If it can't load or start, say so instead of leaving buttons that do nothing.
+      (function () {
+        var hint = document.getElementById('hint');
+        document.getElementById('landing').addEventListener('click', function (e) {
+          var b = e.target.closest('button');
+          if (!b || window.WYLW_READY) return;
+          window.WYLW_TAP = b; b.classList.add('wait');
+          b.querySelector('.dim').textContent = '(one moment)';
+        });
+        addEventListener('error', function (e) {
+          if (window.WYLW_READY || (e.target !== window && e.target.tagName !== 'SCRIPT')) return;
+          hint.textContent = "The 3D part couldn't start. Check your connection and reload, or try another browser.";
+          hint.classList.add('warn');
+          if (window.WYLW_TAP) window.WYLW_TAP.classList.remove('wait');
+        }, true);
+      })();
+    </script>
+
+    <section id="questions" class="card" aria-live="polite">
+      <p class="step" id="qStep">1 / 5</p>
+      <label id="qText" for="qInput" class="q">Who is someone you'd like to talk to more?</label>
+      <input id="qInput" type="text" autocomplete="off" autocapitalize="sentences" spellcheck="false">
+      <label id="qMemorialRow" class="switch memorial"><input type="checkbox" id="qMemorial"><span></span>This person is no longer with us.</label>
+      <div class="actions row">
+        <button id="qBack" class="ghost small">Back</button>
+        <span class="grow"></span>
+        <button id="qSkip" class="ghost small">Skip</button>
+        <button id="qNext" class="primary small">Next</button>
+      </div>
+      <p class="fine">You can skip any question. Nothing leaves your device.</p>
+    </section>
+
+    <section id="crisis" class="card" role="alertdialog" aria-labelledby="crisisText">
+      <p id="crisisText" class="q">If you're having thoughts of hurting yourself, you don't have to carry it alone.</p>
+      <p class="sub">In the US, call or text <a href="tel:988">988</a>. Elsewhere: <a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a></p>
+      <div class="actions"><button id="btnCrisisOk" class="primary">Continue</button></div>
+    </section>
+
+    <section id="ready" class="card" aria-labelledby="readyTitle">
+      <h2 id="readyTitle">Find a little space.</h2>
+      <p class="sub" id="readySub">You'll need to turn all the way around. Things will be waiting behind you.</p>
+      <div class="actions">
+        <button id="btnVR" class="primary" hidden>Enter VR</button>
+        <button id="btnAR" class="primary" hidden>Enter AR</button>
+        <button id="btnScreen" class="ghost">Start on screen</button>
+      </div>
+      <p class="fine" id="readyHint">Drag to look around. Click to choose.</p>
+    </section>
+
+    <section id="action" class="card" aria-live="polite"></section>
+
+    <section id="endcard" class="card end">
+      <img id="mapImg" class="map" alt="Your map. A spiral that starts at the centre, where this life began, and ends at the rim. Each stretch points at what you were looking at.">
+      <div>
+        <p class="final">While you look away, it all keeps going.</p>
+        <div class="actions">
+          <button id="btnAgain" class="primary">Play again</button>
+          <button id="btnSave" class="ghost">Save my map</button>
+        </div>
+        <p class="fine" id="endNote">Everything you typed has been cleared.</p>
+      </div>
+    </section>
+
+    <section id="paused" class="card">
+      <p class="final">Paused. Time is waiting for you.</p>
+      <div class="actions">
+        <button id="btnResume" class="primary">Continue on screen</button>
+        <button id="btnReVR" class="ghost" hidden>Re-enter VR</button>
+      </div>
+    </section>
+  </main>
+
+  <aside id="summary" class="summary" aria-live="polite" aria-label="Where your attention went">
+    <p class="eyebrow">Where your attention went</p>
+    <ol id="sumShares" class="shares"></ol>
+    <div id="sumLines" class="lines"></div>
+  </aside>
+  <p id="reflect" class="reflect" aria-live="polite"></p>
+  <div id="choices" class="choices" role="group" aria-labelledby="choicesQ">
+    <p id="choicesQ" class="q2"></p>
+    <div id="choiceRow" class="chips"></div>
+  </div>
+  <div id="corner">
+    <button id="btnMute" class="ghost small" aria-pressed="false">Mute</button>
+    <button id="btnExit" class="ghost small">Exit</button>
+  </div>
+  <div id="reticle" aria-hidden="true"></div>
+  <pre id="debug" hidden></pre>
+  <noscript><p class="noscript">This piece needs JavaScript and WebGL.</p></noscript>
+
+  <script type="module" src="./js/main.js"></script>
+</body>
+</html>
