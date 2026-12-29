@@ -51,7 +51,7 @@ export const TITLES = [
 
 export const LINES = {
   look: T('Look about you. Colour comes wherever your eyes come to rest.', '环顾四周。目光落处，便有颜色。'),
-  walk: T('W leads on, S leads back, A and D to either bank. Your eyes may wander; your feet keep the way.', 'W 顺流而行，S 往回，A D 去往两岸。眼望何处，不改足下。'), walkTouch: T('Drag on the left to walk; up leads on. Drag on the right to look about. Your feet keep the way.', '左边轻拖是行走，往上便是向前；右边轻拖是顾盼，不改足下。'), walkXR: T('The left stick walks. The right stick turns.', '左摇杆行走，右摇杆转身。'),
+  walk: T('W A S D to walk. The whole country is open to you.', '按 W A S D 行走。山高水阔，随处可去。'), walkTouch: T('Drag on the left to walk, on the right to look about you.', '左边轻拖，便是行走；右边轻拖，便是顾盼。'), walkXR: T('The left stick walks. The right stick turns.', '左摇杆行走，右摇杆转身。'),
   person: T('{name} walks with you. Look over now and then, or they will fall behind.', '{name}与你同行。记得时时相望，莫要走散。'),
   absent: T('{name} is no longer here. You may look, all the same.', '{name}已经远行。你仍可以，多看几眼。'),
   behind: T('{name} is falling behind.', '{name}渐渐落在了身后。'), taken: T('{name} belongs to the years behind you now.', '{name}留在了旧时光里。'),

@@ -98,7 +98,7 @@ export function createWalk(engine, land, town) {
   // A free place on the way you came, so many metres back.
   const behind = (d) => { let k = trail.length - 1, x = me.x, z = me.z; for (; k > 0 && d > 0; k--) { d -= Math.hypot(trail[k][0] - x, trail[k][1] - z); [x, z] = trail[k]; } return trail[Math.max(0, k)] || [me.x, me.z, me.y]; };
   const place = (x, z) => fit(x, -clamp(-z, Math.max(edge, BACK), limit), me.y);
-  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; me.way = way(x, me.s); veer = veerTo = 0; route = null; gain = 9; was0[0] = x; was0[1] = z; trail.length = 0; Object.assign(tide, { far: -z, k: 0, strain: 0, path: null }); }
+  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; apart = false; trail.length = 0; Object.assign(tide, { far: -z, k: 0, strain: 0, path: null }); }
   // On a stair you climb: slower, one step and then the next.
   const onSteps = () => { const s = me.deck && me.deck.steps; return !!s && (s === true || s(me.x, me.z)); }; let lastH = 0, risers = 0;
 
@@ -123,9 +123,9 @@ export function createWalk(engine, land, town) {
     tide.k = clamp((tide.far - me.s - EASY) / (tide.reach - EASY)); if (u >= 1) { tide.path = null; me.vz = -0.5; }
   }
 
-  // On a flat screen your feet know the way: W leads on, S leads back, A and D to either side, wherever your eyes are.
-  // If something stands there, they go round it. (In a headset you walk where you face.)
-  let veer = 0, veerTo = 0, look0 = 0, jam = 0, gain = 0, route = null, routeT = 0; const was0 = [0, 0];
+  // Behind your own eyes you walk where you look. Once you see yourself from outside, the view turns freely and your feet
+  // don't mind it: W leads on, S leads back, A and D to either side; and if something stands there, they go round it.
+  let veer = 0, veerTo = 0, look0 = 0, jam = 0, gain = 0, route = null, routeT = 0, apart = false, held = null; const was0 = [0, 0];
   const turnTo = (x, z) => angleDiff(deg(Math.atan2(x - me.x, me.z - z)), deg(me.way));
   // One step from a place at this height: can you take it, and how high do you stand then?
   const stride = (x, z, y, gap = 0.4) => { const g = fit(x, z, y, gap); if (Math.hypot(g[0] - x, g[1] - z) > 0.1) return null; const h = floorAt(x, z, y)[0]; return Math.abs(h - y) > 0.62 ? null : h; };
@@ -140,7 +140,10 @@ export function createWalk(engine, land, town) {
     return null;
   }
   function onward(dt, my, mx) {
-    const h = me.road ? me.road() : way(me.x, me.s); me.way += (h - me.way) * (1 - Math.exp(-5 * dt)); const c = Math.cos(me.way), n = Math.sin(me.way);
+    const off = angleDiff(deg(me.road ? me.road() : way(me.x, me.s)), deg(me.way)), keysNow = mx || my ? Math.round(Math.atan2(mx, my) / 0.785) : null;
+    // Whoever was walking backwards, or sideways, just then goes on as they were until they let go of the key.
+    if (!apart) { apart = true; veer = veerTo = jam = 0; route = null; gain = 9; was0[0] = me.x; was0[1] = me.z; held = Math.abs(off) > (Math.abs(my) < Math.abs(mx) ? 45 : 90) ? keysNow : null; } if (held !== keysNow) held = null;
+    if (held === null) me.way += rad(off) * (1 - Math.exp(-lerp(1.5, 5, me.out) * dt)); const c = Math.cos(me.way), n = Math.sin(me.way);
     gain += (((me.x - was0[0]) * n - (me.z - was0[1]) * c) / Math.max(dt, 0.001) - gain) * (1 - Math.exp(-4 * dt)); was0[0] = me.x; was0[1] = me.z;
     if (Math.abs(my) < 0.5 || Math.abs(mx) > 0.35 || ride) { veerTo = jam = 0; route = null; }
     else {
@@ -168,7 +171,7 @@ export function createWalk(engine, land, town) {
       if (xr) { const q = engine.sticks(dt); mx += q.x; my += q.y; }
     }
     const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; }
-    let head; if (xr) { camera.getWorldDirection(f); head = me.way = Math.atan2(f.x, -f.z); } else head = onward(dt, my, mx);
+    let head; if (xr) { camera.getWorldDirection(f); head = me.way = Math.atan2(f.x, -f.z); } else if (me.out > 0.001) head = onward(dt, my, mx); else { head = me.way = rad(me.yaw); apart = false; }
     const stair = onSteps(), v = Math.min((me.slow ?? 1) * (xr ? WALK.walkXR : WALK.walk) * run, (me.cap ?? 99) * (run > 1 ? 1.35 : 1)) * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
     let tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v; const k = 1 - Math.exp(-7 * dt); if (tide.on && !ride) [tx, tz] = against(dt, tx, tz); if (me.drift && !ride) { tx += me.drift[0]; tz += me.drift[1]; }
     me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
