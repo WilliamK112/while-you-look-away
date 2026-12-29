@@ -129,3 +129,61 @@ export function stove(B) {
 }
 // A round silk fan on a red handle, held up at the origin.
 export const silkFan = (B) => { B.vivid(() => B.use('#c8301f').tube(v3(0, -0.2, 0), v3(0, 0.0, 0), 0.011, 0.009, 6).at(0, 0.16, 0, 0, () => B.hoop(0.16, 0, 0.0095, 26), 1, Math.PI / 2)); B.use('#fdf6e6').at(0, 0.16, 0, 0, () => B.lathe([[0.157, 0.003], [0.001, 0.004]], 26).lathe([[0.001, -0.004], [0.157, -0.003]], 26), 1, Math.PI / 2); for (const s of [1, -1]) B.use('#e58ab0').ball(0.04, 0.2, s * 0.006, 0.028, { sz: 0.16, seg: 8 }).ball(-0.01, 0.17, s * 0.006, 0.022, { sz: 0.16, seg: 8 }).use('#5f8f5a').tube(v3(-0.08, 0.08, s * 0.006), v3(0.04, 0.2, s * 0.006), 0.0035, 0.0025, 4); };
+
+// ---- a cat, asleep on a warm wall until you look ----
+// Points on the skin of a swept body: u along it, a round it from the top, k how far out.
+const skin = (pts, r, wide = 1) => { const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), R = (u) => { const t = u * (r.length - 1), i = Math.min(r.length - 2, Math.floor(t)), f = t - i, e = f * f * (3 - 2 * f); return r[i] + (r[i + 1] - r[i]) * e; }, S = (u, a, k = 0.95) => { const p = c.getPoint(u), q = R(u) * k; return v3(p.x + Math.sin(a) * q * wide, p.y + Math.cos(a) * q, p.z); }; return Object.assign(S, { c, R }); };
+const TABBY = '#ea8430', BAND = '#b8521c', MILK = '#fffaf0';
+export function cat(B) {
+  const P = [v3(0, 0.1, 0.27), v3(0, 0.137, 0.17), v3(0, 0.126, 0.02), v3(0, 0.137, -0.12), v3(0, 0.158, -0.21)], R = [0.06, 0.135, 0.123, 0.119, 0.08], S = skin(P, R, 1.02);
+  B.use(TABBY, PART.fur).sweep(P, R, 20, { sub: 5, wide: 1.02 }).use(MILK, PART.fur).ball(0, 0.138, -0.232, 0.07, { sy: 1.15, sz: 0.85, seg: 16 });
+  B.use(BAND, PART.fur).sweep([0.08, 0.3, 0.5, 0.7, 0.9].map((u) => S(u, 0, 0.93)), [0.003, 0.016, 0.017, 0.016, 0.003], 7, { sub: 3 }); for (const s of [-1, 1]) for (const u of [0.38, 0.5, 0.62, 0.74, 0.86]) B.sweep([S(u, s * 0.2), S(u + 0.015, s * 0.7), S(u + 0.03, s * 1.3)], [0.011, 0.0145, 0.002], 7, { sub: 4 });
+  for (const s of [-1, 1]) {
+    const hip = (y, z) => v3(s * (0.078 + 0.071 * Math.sqrt(Math.max(0, 1 - (y / 0.098) ** 2 - (z / 0.115) ** 2))), 0.095 + y, 0.165 + z);
+    B.use(TABBY, PART.fur).ball(s * 0.078, 0.095, 0.165, 0.1, { sx: 0.74, sz: 1.17, seg: 18 }).sweep([v3(s * 0.1, 0.031, 0.2), v3(s * 0.12, 0.031, 0.08), v3(s * 0.112, 0.028, -0.01)], [0.03, 0.032, 0.028], 10, { sub: 3 }).use(MILK, PART.fur).ball(s * 0.112, 0.028, -0.025, 0.031, { sy: 0.86, sz: 1.3, seg: 12 });
+    B.use(BAND, PART.fur); for (const z of [-0.045, 0.012, 0.066]) B.sweep([hip(0.07, z * 0.8), hip(0.025, z), hip(-0.035, z * 1.15)], [0.006, 0.01, 0.002], 7, { sub: 4 });
+    B.use(TABBY, PART.fur).sweep([v3(s * 0.055, 0.1, -0.15), v3(s * 0.062, 0.046, -0.24), v3(s * 0.055, 0.033, -0.335)], [0.056, 0.041, 0.034], 12, { sub: 4 }).use(BAND, PART.fur); for (const z of [-0.245, -0.285]) B.at(s * 0.0595, 0.044 - (z + 0.245) * -0.12, z, 0, () => B.hoop(0.0365 + (z + 0.245) * 0.06, 0, 0.0045, 14), 1, Math.PI / 2);
+    B.use(MILK, PART.fur).sweep([v3(s * 0.055, 0.033, -0.31), v3(s * 0.053, 0.032, -0.36), v3(s * 0.052, 0.029, -0.392)], [0.0355, 0.04, 0.03], 12, { sub: 3 }).use('#c79a86'); for (const e of [-1, 1]) B.tube(v3(s * 0.052 + e * 0.0125, 0.052, -0.402), v3(s * 0.052 + e * 0.0135, 0.022, -0.418), 0.0022, 0.0022, 5);
+  }
+  B.use(TABBY, PART.fur).sweep([v3(0, 0.1, 0.25), v3(0.04, 0.06, 0.32), v3(0.13, 0.036, 0.345), v3(0.245, 0.036, 0.33)], [0.04, 0.037, 0.034, 0.0315], 11, { sub: 4 });
+  B.use('#d8301f').at(0, 0.19, -0.212, 0, () => B.hoop(0.079, 0, 0.0105, 22), 1, -0.85).use('#f2c14e').ball(0, 0.132, -0.302, 0.021, { seg: 12 }).use('#7a4a18').box(0, 0.117, -0.321, 0.018, 0.0045, 0.006);
+}
+export const CAT_TAIL = v3(0.245, 0.036, 0.33);         // from here on it hangs over the edge
+export function catTail(B) {
+  const P = [v3(0, 0, 0), v3(0.052, -0.012, 0), v3(0.082, -0.1, 0), v3(0.074, -0.24, 0.012), v3(0.03, -0.34, 0.03)], r = [0.0315, 0.0315, 0.0315, 0.03, 0.021], S = skin(P, r), cut = (a, b, k) => [0, 0.5, 1].map((t) => S.R(lerp(a, b, t)) * k);
+  B.use(TABBY, PART.fur).sweep(P, r, 11, { sub: 5 }).use(BAND, PART.fur); for (const u of [0.36, 0.5, 0.64, 0.78]) B.sweep([0, 0.5, 1].map((t) => S.c.getPoint(u + t * 0.05)), cut(u, u + 0.05, 1.07), 11, { sub: 2, shut: 0 }); B.sweep([0, 0.5, 1].map((t) => S.c.getPoint(0.9 + t * 0.1)), cut(0.9, 1, 1.07), 11, { sub: 3 });
+}
+export function catHead(B) {                          // turns about the neck
+  B.use(TABBY, PART.fur).ball(0, 0.052, -0.06, 0.1, { sx: 1.13, sy: 0.92, sz: 0.96, seg: 20 }).use(MILK, PART.fur); for (const s of [-1, 1]) B.ball(s * 0.031, 0.026, -0.137, 0.037, { sy: 0.8, sz: 0.85, seg: 12 }); B.ball(0, 0.006, -0.128, 0.03, { seg: 10 });
+  const F = (x, y, k = 1.0) => { const q = 1 - (x / 0.113) ** 2 - (y / 0.092) ** 2; return v3(x, 0.052 + y, -0.06 - 0.096 * Math.sqrt(Math.max(0, q)) * k); };       // a point on the face
+  B.use('#e0788a').ball(0, 0.046, -0.169, 0.0125, { sx: 1.25, sy: 0.78, sz: 0.7, seg: 9 }).use('#6a3426').sweep([v3(0, 0.038, -0.171), v3(0, 0.028, -0.171)], [0.0022, 0.0022], 5, { sub: 2 }); for (const s of [-1, 1]) B.sweep([v3(0, 0.028, -0.171), v3(s * 0.013, 0.019, -0.171), v3(s * 0.029, 0.024, -0.167)], [0.0025, 0.0028, 0.0015], 5, { sub: 3 });
+  B.use(BAND, PART.fur).sweep([F(0, 0.036), F(0, 0.062), F(0, 0.08), v3(0, 0.146, -0.05), v3(0, 0.13, 0.0)], [0.002, 0.0075, 0.008, 0.008, 0.002], 6, { sub: 3 }); for (const s of [-1, 1]) B.sweep([F(s * 0.027, 0.042), F(s * 0.029, 0.064), v3(s * 0.034, 0.135, -0.075)], [0.002, 0.007, 0.002], 6, { sub: 3 }).sweep([F(s * 0.082, 0.004), F(s * 0.098, 0.0), v3(s * 0.112, 0.05, -0.055)], [0.002, 0.0065, 0.002], 6, { sub: 3 }).sweep([F(s * 0.074, -0.022), F(s * 0.092, -0.028), v3(s * 0.104, 0.022, -0.05)], [0.002, 0.006, 0.002], 6, { sub: 3 });
+  for (const s of [-1, 1]) {
+    const a = v3(s * 0.026, 0.128, -0.075), b = v3(s * 0.106, 0.088, -0.058), t = v3(s * 0.092, 0.202, -0.062), k = v3(s * 0.07, 0.11, -0.012); B.use(TABBY); for (const q of [[a, b, t], [b, k, t], [k, a, t]]) B.tri(...q); const m = v3().add(a).add(b).multiplyScalar(0.5), I = (p) => p.clone().lerp(m.clone().lerp(t, 0.3), 0.32).add(v3(0, 0, -0.005)); B.use('#f0a99a').tri(I(a), I(b), I(t));
+    B.use('#fffdf6'); for (let i = 0; i < 3; i++) B.tube(v3(s * 0.05, 0.03 - i * 0.006, -0.152), v3(s * 0.155, 0.05 - i * 0.022, -0.125), 0.0017, 0.0007, 4);
+  }
+}
+export const catShut = (B) => { B.use('#4a241a'); for (const s of [-1, 1]) B.sweep([[0.026, 0.02], [0.036, 0.012], [0.05, 0.0095], [0.064, 0.014], [0.073, 0.023]].map(([x, y]) => v3(s * x, 0.052 + y, -0.062 - 0.096 * Math.sqrt(1 - (x / 0.113) ** 2 - (y / 0.092) ** 2))), [0.0022, 0.0042, 0.0046, 0.0042, 0.0022], 6, { sub: 3 }); };
+export const catOpen = (B) => { for (const s of [-1, 1]) { B.use('#4a241a').ball(s * 0.0475, 0.068, -0.143, 0.0225, { sz: 0.42, seg: 12 }).use('#b9c94a').ball(s * 0.0475, 0.068, -0.1455, 0.0192, { sz: 0.48, seg: 12 }).use('#15120f').ball(s * 0.046, 0.068, -0.1515, 0.0125, { sx: 0.62, sz: 0.42, seg: 10 }).use('#ffffff').ball(s * 0.046 + 0.005, 0.0745, -0.1562, 0.0042, { sz: 0.5, seg: 6 }); } };
+
+// ---- a yellow village dog with a red scarf ----
+const GOLDEN = '#dca052', CREAM = '#fff3de', EARS = '#b27430';
+export function dog(B) {
+  B.use(GOLDEN, PART.fur).sweep([v3(0, 0.41, 0.35), v3(0, 0.445, 0.24), v3(0, 0.425, 0.03), v3(0, 0.42, -0.17), v3(0, 0.5, -0.3)], [0.07, 0.132, 0.118, 0.148, 0.108], 18, { sub: 5, wide: 0.88 }).sweep([v3(0, 0.45, -0.24), v3(0, 0.56, -0.33), v3(0, 0.62, -0.365)], [0.12, 0.1, 0.086], 14, { sub: 3 });
+  B.use(CREAM, PART.fur).sweep([v3(0, 0.372, 0.2), v3(0, 0.35, 0.03), v3(0, 0.35, -0.14), v3(0, 0.42, -0.265)], [0.07, 0.083, 0.106, 0.1], 14, { sub: 4, wide: 0.85 }); for (const s of [-1, 1]) B.use(GOLDEN, PART.fur).ball(s * 0.066, 0.41, 0.235, 0.112, { sx: 0.66, sy: 1.12, seg: 16 }).ball(s * 0.076, 0.41, -0.2, 0.1, { sx: 0.6, sy: 1.18, sz: 0.92, seg: 16 });
+  B.vivid(() => { B.use('#d8301f', PART.cloth).at(0, 0.55, -0.324, 0, () => B.lathe([[0.098, -0.042], [0.124, -0.026], [0.129, 0.006], [0.113, 0.036], [0.096, 0.04]], 22), 1, 0.72).sheet((u, v) => { const w = 0.115 * Math.pow(1 - v, 0.85), a = (u - 0.5) * 2; return v3(a * w, 0.53 - 0.2 * v, -0.415 - 0.03 * Math.sin(v * 2.4) + 0.05 * a * a * (1 - v)); }, 6, 6, 0.013).use('#f2c14e'); for (const [x, y] of [[0, 0.47], [-0.035, 0.505], [0.035, 0.505], [0, 0.405]]) B.ball(x, y, -0.449 + Math.abs(x) * 0.25, 0.0085, { sz: 0.5, seg: 6 }); });
+}
+export function dogHead(B) {                          // turns about the top of the neck
+  B.use(GOLDEN, PART.fur).ball(0, 0.05, -0.05, 0.11, { sx: 1.05, sy: 0.94, seg: 20 }).sweep([v3(0, 0.062, -0.12), v3(0, 0.05, -0.175), v3(0, 0.036, -0.232)], [0.052, 0.033, 0.022], 10, { sub: 3 }).use(CREAM, PART.fur).sweep([v3(0, 0.016, -0.1), v3(0, 0.01, -0.18), v3(0, 0.008, -0.246)], [0.078, 0.052, 0.037], 14, { sub: 4, wide: 1.06 });
+  B.use('#1f1817').ball(0, 0.031, -0.281, 0.0225, { sx: 1.15, sy: 0.8, sz: 0.75, seg: 12 }).use('#5a342a'); for (const s of [-1, 1]) B.sweep([v3(0, 0.0, -0.284), v3(s * 0.018, -0.014, -0.268), v3(s * 0.043, -0.008, -0.222), v3(s * 0.058, 0.006, -0.178)], [0.003, 0.0036, 0.0036, 0.001], 5, { sub: 3 }); B.use('#ea8290').sweep([v3(0, -0.02, -0.235), v3(0, -0.034, -0.274), v3(0.003, -0.078, -0.281)], [0.0065, 0.0075, 0.006], 10, { sub: 4, wide: 2.7 });
+  for (const s of [-1, 1]) {
+    B.use(CREAM, PART.fur).ball(s * 0.06, 0.018, -0.088, 0.058, { sx: 0.76, seg: 14 }).ball(s * 0.043, 0.108, -0.127, 0.0165, { sy: 0.75, sz: 0.7, seg: 9 }); eye(B, s * 0.05, 0.071, -0.139, 0.0172, s, '#241812');
+    const P = (u, v) => { const k = (u - 0.5) * 2, w = 0.046 * Math.pow(Math.max(0.0004, 1 - v), 0.62), c = [lerp(0.07, 0.108, Math.min(1, v * 1.4)), 0.122 + 0.105 * Math.sin(Math.min(1, v * 1.25) * 1.75), -0.036 - 0.075 * v * v]; return v3(s * (c[0] + k * w * 0.86), c[1] - k * w * 0.42, c[2] + Math.abs(k) * w * 0.45); };      // the tip falls forward
+    B.use(EARS, PART.fur).sheet((u, v) => P(s > 0 ? u : 1 - u, v), 6, 8, 0.015, 0.4, 0.4);
+  }
+}
+export const dogTail = (B) => B.use(GOLDEN, PART.fur).sweep([v3(0, -0.02, -0.02), v3(0, 0.08, 0.07), v3(0, 0.19, 0.075), v3(0.012, 0.245, 0.0), v3(0.022, 0.2, -0.062)], [0.042, 0.056, 0.06, 0.052, 0.028], 12, { sub: 5 }).use(CREAM, PART.fur).sweep([v3(0.012, 0.236, -0.008), v3(0.022, 0.196, -0.062), v3(0.026, 0.148, -0.068)], [0.05, 0.037, 0.008], 11, { sub: 4 });
+export function dogLeg(B, hind) {                      // hangs from the shoulder or the hip
+  B.use(GOLDEN, PART.fur).sweep(hind ? [v3(0, 0.02, 0), v3(0, -0.1, -0.022), v3(0, -0.2, 0.05), v3(0, -0.3, 0.022)] : [v3(0, 0.03, 0), v3(0, -0.14, 0.014), v3(0, -0.29, -0.002)], hind ? [0.078, 0.062, 0.034, 0.031] : [0.06, 0.042, 0.033], 11, { sub: 3 });
+  const z = hind ? 0.018 : -0.004; B.use(CREAM, PART.fur).sweep([v3(0, -0.24, hind ? 0.043 : 0.002), v3(0, -0.3, z), v3(0, -0.345, z - 0.006)], [0.0345, 0.034, 0.034], 11, { sub: 3 }).ball(0, -0.354, z - 0.024, 0.038, { sy: 0.68, sz: 1.32, seg: 12 }).use('#8a5a3a'); for (const e of [-1, 1]) B.tube(v3(e * 0.012, -0.336, z - 0.069), v3(e * 0.012, -0.366, z - 0.073), 0.002, 0.002, 4);
+}

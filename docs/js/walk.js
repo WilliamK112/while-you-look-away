@@ -52,9 +52,12 @@ export function createWalk(engine, land, town) {
   addEventListener('keyup', (e) => keys.delete(e.code)); addEventListener('blur', () => keys.clear());
 
   // ---- where you can stand ----
-  const cells = new Map(), CELL = 8, plots = new Map();
-  for (const w of land.walls) { const r = Math.hypot(w[2], w[3]) + 0.45; for (let i = Math.floor((w[0] - r) / CELL); i <= (w[0] + r) / CELL; i++) for (let j = Math.floor((w[1] - r) / CELL); j <= (w[1] + r) / CELL; j++) { const k = i + ':' + j; if (!plots.has(k)) plots.set(k, []); plots.get(k).push(w); } }
-  for (const c of land.solids) { const r = c[2] + 0.45; for (let i = Math.floor((c[0] - r) / CELL); i <= (c[0] + r) / CELL; i++) for (let j = Math.floor((c[1] - r) / CELL); j <= (c[1] + r) / CELL; j++) { const k = i + ':' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); } }
+  const cells = new Map(), CELL = 8, plots = new Map(); let known = -1;
+  function index() {                                   // again whenever something new has been set down
+    known = land.walls.length + land.solids.length; cells.clear(); plots.clear();
+    for (const w of land.walls) { const r = Math.hypot(w[2], w[3]) + 0.6; for (let i = Math.floor((w[0] - r) / CELL); i <= (w[0] + r) / CELL; i++) for (let j = Math.floor((w[1] - r) / CELL); j <= (w[1] + r) / CELL; j++) { const k = i + ':' + j; if (!plots.has(k)) plots.set(k, []); plots.get(k).push(w); } }
+    for (const c of land.solids) { const r = c[2] + 0.6; for (let i = Math.floor((c[0] - r) / CELL); i <= (c[0] + r) / CELL; i++) for (let j = Math.floor((c[1] - r) / CELL); j <= (c[1] + r) / CELL; j++) { const k = i + ':' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(c); } }
+  }
   function floorAt(x, z, y) {
     let best = Math.max(0, groundAt(x, z)), deck = null; const s = -z;
     for (const f of town.floors) if (Math.abs(s - f.s) < f.r) { const h = f.fn(x, z); if (h !== null && h <= y + 0.85 && h > best) { best = h; deck = f; } }
@@ -64,6 +67,7 @@ export function createWalk(engine, land, town) {
   // Nobody goes through a wall, a trunk, a boat or the fence: not you, and not the ones who walk with you.
   // gap: how much room somebody needs, more under an umbrella.
   function fit(x, z, y, gap = 0.42) {
+    if (known !== land.walls.length + land.solids.length) index();
     for (let i = 0; i < 2; i++) {
       [x, z] = land.inside(x, z, gap); const key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL), list = cells.get(key), near = plots.get(key);
       if (near) for (const w of near) { if (w[5] !== undefined && y > w[5]) continue; const p = inWall(w, x, z, gap); if (p) [x, z] = p; }

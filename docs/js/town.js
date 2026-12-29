@@ -14,6 +14,7 @@ import { GALLOP, horse } from './horse.js';
 import { STALLS, door, eaves, lattice, pottedPlant, stall } from './market.js';
 import { COVER, coverStep, coveredBridge, longBridge, moonBridge, moonStair } from './bridges.js';
 import { APO, OPEN, POST, pavilionFloor, stoneLamp, waterPavilion } from './pavilion.js';
+import { GATE_LIONS, GATE_POSTS, gateway, haystack, laundry } from './craft.js';
 import { sampan, wheelFrame, wheelGeo, wheelWater } from './boats.js';
 export { PART, sampan };
 
@@ -107,16 +108,7 @@ function pagoda(B, tiers = 7) {
   return bell;
 }
 // ---- the furniture of daily life ----
-const gateway = (B) => {                              // a paifang: you walk through it into the village
-  for (const x of [-3.4, -1.5, 1.5, 3.4]) B.use(STONE, PART.stone).box(x, 0, 0, 0.42, Math.abs(x) < 2 ? 5.6 : 4.2, 0.42).box(x, 0, 0, 0.8, 0.7, 1.0);
-  for (const [y, w, x] of [[4.2, 3.4, 0], [4.9, 3.4, 0], [3.2, 2.3, -2.45], [3.2, 2.3, 2.45]]) B.use(RED).box(x, y, 0, w, 0.3, 0.3);
-  B.use('#2f4a6b').box(0, 4.48, 0, 2.6, 0.44, 0.2); for (const r of [0, Math.PI]) B.at(0, 0, 0, r, () => sign(B.use('#2f4a6b', PART.gilt), 0, 4.5, 0.11, 1.9, 0.4, [480, 382, 880, 478]));
-  for (const [x, y, w] of [[0, 5.6, 4.6], [-2.6, 4.2, 2.5], [2.6, 4.2, 2.5]]) for (const sz of [-1, 1]) { const q = [v3(x - w / 2, y + 0.12, sz * 0.9), v3(x + w / 2, y + 0.12, sz * 0.9), v3(x + w * 0.42, y + 0.75, 0), v3(x - w * 0.42, y + 0.75, 0)]; if (sz < 0) q.reverse(); B.use(TILE, PART.roof).quad(...q, w, 0.4); }
-  lantern(B, -2.45, 2.75, 0, 0.9); lantern(B, 2.45, 2.75, 0, 0.9);
-};
-const haystack = (B) => { B.use('#dcb050', PART.fur).lathe([[0.85, -0.1], [0.95, 0.4], [0.85, 1.0], [0.5, 1.55], [0.1, 1.9]], 16, { u: 3 }).use('#6b4630').tube(v3(0, 1.8, 0), v3(0, 2.3, 0), 0.04); };
 const banner = (B, hex, k = 0) => { B.use('#6b4630').tube(v3(0, -0.3, 0), v3(0, 5.2, 0), 0.05, 0.03).tube(v3(0, 4.9, 0), v3(0, 4.9, -0.75), 0.02); const n = 7; for (let i = 0; i < n; i++) { const P = (t, z) => v3(0.13 * Math.sin(t * 5) * t, 4.86 - t * 3.0, z), a = i / n, b = (i + 1) / n; for (const s of [-1, 1]) { const x0 = 480 + k * 100, u = (z) => (s > 0 ? -0.1 - z : z + 0.72) / 0.62, V = (t, z) => B.vert(P(t, z).add(v3(s * 0.008, 0, 0)), v3(s, 0, 0), (x0 + u(z) * 100) / 1024, 1 - (4 + t * 340) / 512); B.use(hex, PART.gilt); const j = V(a, -0.72); V(b, -0.72); V(b, -0.1); V(a, -0.1); B.i.push(j, j + 1, j + 2, j, j + 2, j + 3); } } };
-const laundry = (B) => { for (const x of [-1.8, 1.8]) B.use('#8a6a4a').tube(v3(x, -0.2, 0), v3(x, 2.1, 0), 0.04); B.tube(v3(-1.8, 2.0, 0), v3(1.8, 2.0, 0), 0.012); ['#e9e1cf', '#5f86a8', '#c9584a', '#e2c070'].forEach((c, i) => { const x = -1.4 + i * 0.8; for (let k = 0; k < 4; k++) { const P = (t, u) => v3(x + u * 0.6, 1.98 - t * 1.05, 0.12 * Math.sin(t * 3 + i) * t); B.use(c, PART.cloth).quad(P(k / 4, 0), P((k + 1) / 4, 0), P((k + 1) / 4, 1), P(k / 4, 1)); } }); };
 // The terrace the pagoda stands on, the stair up to it, the paved way from the footpath, two lions and
 // a bronze burner. Facing -x. ground(x): how high the grass is there, seen from the terrace's foot.
 const TERRACE = { r: 5.4, h: 1.62, run: 0.32, w: 1.5 };
@@ -214,10 +206,10 @@ export function createTown(land) {
     if (solid) land.solids.push([p.x, p.z, solid]); land.take(p.x, p.z, w); return put(geo, p.x, p.y - 0.02, p.z, turn, sc, name); };
   const stalls = STALLS.map((_, i) => shape((B) => stall(B, i)));
   [[134, -1, 0], [140, 1, 1], [147, -1, 2], [156, -1, 3], [163, 1, 4], [178, -1, 5], [186, 1, 6], [240, -1, 5], [247, -1, 1], [256, 1, 0]].forEach(([s, side, k]) => { const a = face(s, side) + Math.PI, o = spot(stalls[k], s, pathD(s) + 2.6, side, a, 1, 'stall'); land.walls.push([o.position.x - 0.32 * Math.sin(a), o.position.z - 0.32 * Math.cos(a), 1.42, 1.22, a]); });
-  const gw = shape(gateway); for (const [s, side] of [[230, -1], [236, 1], [350, -1]]) spot(gw, s, pathD(s), side, -heading(s), 1, 'gateway');
+  const gw = shape(gateway); for (const [s, side] of [[230, -1], [236, 1], [350, -1]]) { const o = spot(gw, s, pathD(s), side, -heading(s), 1, 'gateway'); o.updateMatrixWorld(); const solid = (x, z, r, top) => { const p = o.localToWorld(v3(x, 0, z)); land.solids.push([p.x, p.z, r, top]); land.take(p.x, p.z, r + 0.2); }; for (const x of GATE_POSTS) { solid(x, 0, 0.36, 9); for (const z of [-0.72, 0.72]) solid(x, z, 0.24, o.position.y + 0.9); } for (const x of [-1, 1]) solid(x * GATE_LIONS[0], GATE_LIONS[1], 0.4, o.position.y + 1.4); }
   const lampG = shape(stoneLamp); for (let i = 0; i < 30; i++) { const s = -8 + i * 14 + rng() * 5, side = i % 2 ? 1 : -1; if (Math.abs(s - g1) < 8 || Math.abs(s - g3) < 10) continue; spot(lampG, s, pathD(s) - 1.7, side, rng(), 1, 'lamp', 0.3); }
   for (const [o, x] of [[town.moon, 20.2], [town.covered, CL / 2 + 8.6]]) for (const sx of [-1, 1]) for (const z of [-2.7, 2.7]) { const p = o.localToWorld(v3(sx * x, 0, z)), s = -p.z, side = Math.sign(p.x - mid(s)); spot(lampG, s, Math.abs(p.x - mid(s)) - half(s), side, 0, 1.1, 'lamp', 0.3); }
-  const hay = shape(haystack); for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1; spot(hay, 224 + rng() * 92, 12 + rng() * 7, side, 0, 0.8 + rng() * 0.5, 'hay', 1); }
+  const hay = [shape((B) => haystack(B, true)), shape((B) => haystack(B, false))]; for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1; spot(hay[i % 5 ? 1 : 0], 224 + rng() * 92, 12 + rng() * 7, side, i * 2.3, 0.8 + rng() * 0.5, 'hay', 1); }
   const flags = ['#c93a28', '#3f7f86', '#e0ab45', '#3f5f88'].map((c, k) => shape((B) => banner(B, c, k))); for (let i = 0; i < 18; i++) { const s = i < 11 ? 126 + i * 7.6 : 228 + (i - 11) * 12, side = i % 2 ? 1 : -1; spot(flags[i % 4], s, pathD(s) + 1.6 + rng(), side, face(s, side) + (side > 0 ? 0 : Math.PI) + rng() * 0.5, 0.9 + rng() * 0.25, 'banner', 0.2); }
   const wash = shape(laundry); for (const [s, side] of [[72, 1], [250, 1], [268, -1], [300, 1]]) spot(wash, s, 11.5, side, 0.4 + rng(), 1, 'laundry');
   const pier = shape(jetty); for (const [s, side] of [[36, -1], [91, 1], [126, 1], [236, -1], [298, -1]]) {
