@@ -32,14 +32,16 @@
   <!-- After the import map, or Safari and Firefox refuse the map. -->
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
   <script>
-    'main engine pace post paint land places sky water flora town parts pavilion craft bridges boats market oldcity horse people fauna creatures air edge roll brush shape mouse walk captions sound companion child gather stroke things thieves finds wild verse journey finale ui wall ending slips inscribe tide towers reed marsh farewell icons text util config'.split(' ').forEach(function (f) {
+    'main engine pace post paint land places sky water flora town parts pavilion craft bridges boats market oldcity horse people fauna creatures air edge roll brush shape mouse walk captions sound companion child gather stroke things thieves finds wild verse journey finale overture ui wall ending slips inscribe tide towers reed marsh gold farewell homeward icons text util config'.split(' ').forEach(function (f) {
       var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './js/' + f + '.js'; document.head.appendChild(l);
     });
   </script>
 </head>
-<body class="menu">
+<body class="menu opening">
   <canvas id="scene" aria-hidden="true"></canvas>
   <div id="notes" aria-live="polite"></div>
+  <div id="drop" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="mist" aria-hidden="true"></div>
 
   <main id="ui">
     <section id="landing" class="card show" aria-labelledby="title">
@@ -57,8 +59,6 @@ What you look away from goes back to ink.</p>
       </div>
       <div class="actions">
         <button id="btnBegin" class="chop"><canvas data-seal="入画" aria-hidden="true"></canvas><span><b data-t="begin">Step into the painting</b><small data-t="about">four minutes, four seasons</small></span></button>
-        <button id="btnFree" class="chop second"><canvas data-seal="漫游" data-open aria-hidden="true"></canvas><span><b data-t="free">Wander at leisure</b><small data-t="nolimit">no clock, no ending</small></span></button>
-        <button id="btnVR" class="chop second" hidden><canvas data-seal="入境" data-open aria-hidden="true"></canvas><span><b data-t="vr">Enter VR</b></span></button>
       </div>
       <p class="fine" id="keys">W A S D to walk · mouse to look · Shift to run · click to let go · Tab for your wall</p>
       <p class="fine"><span data-t="private">Leave any of it blank. What you write is never kept, and never sent.</span> <label class="check"><input type="checkbox" id="optCalm"><span data-t="motion">Gentler motion</span></label></p>
@@ -68,7 +68,9 @@ What you look away from goes back to ink.</p>
       (function () {
         var land = document.getElementById('landing');
         land.addEventListener('click', function (e) { var b = e.target.closest('button'); if (b && !window.WYLW_READY) { b.classList.add('wait'); var n = 0, t = setInterval(function () { if (window.WYLW_READY) { clearInterval(t); b.classList.remove('wait'); b.click(); } else if (++n > 200) clearInterval(t); }, 100); } });
-        addEventListener('error', function (e) { if (window.WYLW_READY || (e.target !== window && e.target.tagName !== 'SCRIPT')) return; var k = document.getElementById('keys'); k.textContent = 'The 3D part could not start. Check your connection and reload, or try another browser. / 3D 部分没有启动，请检查网络后刷新，或换一个浏览器。'; k.classList.add('warn'); }, true);
+        addEventListener('error', function (e) { if (window.WYLW_READY || (e.target !== window && e.target.tagName !== 'SCRIPT')) return; var k = document.getElementById('keys'); k.textContent = 'The 3D part could not start. Check your connection and reload, or try another browser. / 3D 部分没有启动，请检查网络后刷新，或换一个浏览器。'; k.classList.add('warn'); document.body.classList.remove('opening'); }, true);
+        // Whoever would rather have no moving pictures gets the page as it is; and nobody waits for ever.
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) document.body.classList.remove('opening'); setTimeout(function () { if (!window.WYLW_READY) document.body.classList.remove('opening'); }, 15000);
       })();
     </script>
 
@@ -83,15 +85,15 @@ What you look away from goes back to ink.</p>
       <header><h2 id="wallName" data-t="wall"></h2><b id="tally"></b><p class="rest" data-t="paused"></p></header>
       <div id="wall"></div>
       <footer><p id="tell" aria-live="polite"></p>
-      <div class="actions"><button id="btnResume" class="primary"><b data-t="resume">Keep walking</b></button><button id="btnUnroll" class="ghost"><b data-t="unroll">Unroll my scroll</b></button><button id="btnQuit" class="ghost"><b data-t="exit">Leave</b></button><button id="btnBack" class="primary"><b data-t="backToScroll">Back to my scroll</b></button></div></footer>
+      <div class="actions"><button id="btnResume" class="primary"><b data-t="resume">Keep walking</b></button><button id="btnFree" class="ghost"><b data-t="free">Wander at leisure</b></button><button id="btnVR" class="ghost" hidden><b data-t="vr">Enter VR</b></button><button id="btnUnroll" class="ghost"><b data-t="unroll">Unroll my scroll</b></button><button id="btnQuit" class="ghost"><b data-t="exit">Leave</b></button><button id="btnBack" class="primary"><b data-t="backToScroll">Back to my scroll</b></button></div></footer>
     </section>
 
     <section id="end" class="card" aria-live="polite"></section>
   </main>
 
-  <div id="colophon" aria-hidden="true"><span class="side">看不见的时候<i>见</i></span><b data-t="title">While You Look Away</b></div>
   <canvas id="hud" aria-hidden="true"></canvas>
   <div id="verse" aria-hidden="true"></div>
+  <div id="offer"><button id="offFree"><kbd>F</kbd><span><b data-t="free">Wander at leisure</b><small data-t="nolimit">no clock, no ending</small></span></button><button id="offVR" hidden><kbd>V</kbd><span><b data-t="vr">Enter VR</b></span></button></div>
   <div id="corner"><select id="selLang" aria-label="Language"></select><button id="btnSound" class="small" aria-pressed="true">Sound</button><button id="btnPause" class="small" data-t="pause">Pause</button><button id="btnLeave" class="small" data-t="exit">Leave</button></div>
   <div id="reticle" aria-hidden="true"></div>
   <noscript><p class="noscript">This piece needs JavaScript and WebGL.</p></noscript>

@@ -127,7 +127,7 @@ export function createEngine(canvas) {
     return navigator.xr.requestSession(m, init).then(async (s) => {
       session = s;
       mode = m;
-      relayer(); if (water) water.setMirror(false);
+      relayer(); if (water) water.setMirror(false); if (queue || !warm) hurry();      // there, nothing is prepared on the side: show what there is
       s.addEventListener('end', onEnd);
       s.addEventListener('visibilitychange', () => visHandlers.forEach((fn) => fn(s.visibilityState)));
       await renderer.xr.setSession(s);
@@ -172,15 +172,38 @@ export function createEngine(canvas) {
     fit();
     resizeFns.forEach((fn) => fn(window.innerWidth, window.innerHeight));
   }
-  window.addEventListener('resize', resize);
+  window.addEventListener('resize', resize); renderer.xr.addEventListener('sessionend', resize);      // the headset leaves its own lens in the camera
 
-  // Shaders are compiled in the background while the landing page is being read, and nothing is
-  // drawn until they are ready. Otherwise the first sight of each thing would freeze the picture.
-  let warm = false;
-  function prewarm() {
-    const ready = renderer.compileAsync(scene, camera).catch(() => {});
-    return Promise.race([ready, new Promise((r) => setTimeout(r, 5000))]).then(() => { warm = true; });
+  // ---- everything is made ready beforehand ----
+  // The first sight of a thing used to stop the picture for a moment, and the music with it: its program had to be built and
+  // its shape handed over. Now the programs are built side by side while the opening is read, for what stands nearest first;
+  // nothing is shown before its own is there; and each thing is drawn once where nobody sees it, four dots large, so that it
+  // is at hand when you come round the bend.
+  renderer.debug.checkShaderErrors = false;
+  const nook = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }), peep = new THREE.PerspectiveCamera(), bag = { list: [], traverse(fn) { this.list.forEach(fn); }, traverseVisible() {} }; peep.layers.enableAll();
+  const paints = (o) => (o.isMesh || o.isPoints || o.isLine || o.isSprite) && o.material, top = (o) => o.layers.mask === 1 << LAYER.over, into = (target, fn) => { const old = renderer.getRenderTarget(), xr = renderer.xr.enabled; renderer.xr.enabled = false; renderer.setRenderTarget(target); fn(); renderer.setRenderTarget(old); renderer.xr.enabled = xr; };
+  let warm = false, queue = null, asked = [], built = [], first = null, begin = null, since0 = 0;
+  // How far up the river it stands.
+  const c0 = new THREE.Vector3(), where = (o) => { const b = o.isInstancedMesh ? o : o.geometry; if (!b.boundingSphere) b.computeBoundingSphere(); return -c0.copy(b.boundingSphere.center).applyMatrix4(o.matrixWorld).z; };
+  function list() {
+    scene.updateMatrixWorld(true); const all = [], seen = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; }, view = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    scene.traverse((o) => { if (paints(o)) all.push({ o, s: where(o), now: seen(o) && (!o.frustumCulled || view.intersectsObject(o)) }); }); for (const q of all) q.o.material.visible = false;
+    all.sort((p, q) => q.now - p.now || p.s - q.s); queue = all.map((q) => q.o); first = all.filter((q) => q.now).map((q) => q.o); since0 = performance.now(); ask(first.length);
   }
+  function ask(n) {
+    const a = queue.splice(0, n); for (const [target, l] of [[nook, a.filter((o) => !top(o))], [null, a.filter(top)]]) if (l.length) into(target, () => { bag.list = l; renderer.compile(bag, camera); });
+    for (const o of a) asked.push([o, renderer.properties.get(o.material).currentProgram]);
+  }
+  function once(o) { if (top(o)) return; const { visible, frustumCulled } = o; o.visible = true; o.frustumCulled = false; into(nook, () => renderer.render(o, peep)); o.visible = visible; o.frustumCulled = frustumCulled; }
+  // ms: how long it may take of this frame.
+  function prepare(ms) {
+    if (!queue) return; const end = performance.now() + ms; if (queue.length && asked.length < 24) ask(4);
+    asked = asked.filter(([o, p]) => { if (p && !p.isReady()) return true; o.material.visible = true; built.push(o); return false; });
+    while (built.length && performance.now() < end) once(built.shift()); if (!queue.length && !asked.length && !built.length) { queue = null; nook.dispose(); }
+  }
+  // No time left for any of this: show it all.
+  function hurry() { if (!queue) list(); scene.traverse((o) => { if (paints(o)) o.material.visible = true; }); queue = null; asked = []; built = []; warm = true; begin?.(); }
+  const prewarm = () => new Promise((r) => { begin = r; });
 
   // If the picture can't keep up, paint fewer pixels rather than fewer frames.
   let slow = 0, spent = 0, frames = 0;
@@ -202,11 +225,12 @@ export function createEngine(canvas) {
     last = now;
     if (manual) return;
     for (const fn of updaters) fn(dt, frame);
-    if (warm) { draw(); watch(dt); }
+    if (!warm) { if (!queue) list(); prepare(24); if (first.every((o) => o.material.visible) || performance.now() - since0 > 9000) { warm = true; begin?.(); } return; }
+    draw(); watch(dt); if (!session) prepare(idle ? 8 : 3);
   });
   // Debug only: run the world by hand at a fixed step (used to test the piece in a hidden tab).
   function step(dt, render = true) {
-    manual = true;
+    manual = true; if (queue || !warm) hurry();
     for (const fn of updaters) fn(dt, null);
     if (render) draw();
   }
@@ -222,6 +246,7 @@ export function createEngine(canvas) {
     onVisibility: (fn) => visHandlers.push(fn),
     onReset: (fn) => resetHandlers.push(fn),
     onResize: (fn) => resizeFns.push(fn),
+    get preparing() { return queue ? queue.length + asked.length + built.length : warm ? 0 : -1; },
     refit: fit, sticks, enterXR, exitXR, supports, haptic, snapTurn, fitFov, naturalFov, step, prewarm,
     setManual: (on) => { manual = on; },
     setIdle: (on) => { idle = on; },

@@ -30,6 +30,12 @@ export function inside(x, z, gap = 0.42) {
   const s = -z; if (s > LAKE.s) { const cx = mid(LAKE.s), dx = x - cx, dz = -z - LAKE.s, r = Math.hypot(dx, dz), R = LAKE.r - gap; return r > R ? [cx + (dx / r) * R, -(LAKE.s + (dz / r) * R)] : [x, z]; }
   const o = x - mid(s), side = o < 0 ? -1 : 1, lim = half(s) + fenceD(s, side) - gap - 0.15; return Math.abs(o) > lim ? [mid(s) + side * lim, z] : [x, z];
 }
+// Which way leads on from here (radians, clockwise from straight ahead): along the river, or along the footpath if you are
+// on it; and where the river ends, out over the lake to the reeds.
+export function way(x, s) {
+  const o = x - mid(s), side = o < 0 ? -1 : 1, d = Math.abs(o) - half(s), lake = smooth((s - 388) / 14), on = (1 - smooth((Math.abs(d - pathD(s)) - 1.2) / 1.8)) * (1 - lake), wide = (q) => half(q) + pathD(q);
+  const h = Math.atan(mid(s + 0.5) - mid(s - 0.5) + on * side * (wide(s + 0.5) - wide(s - 0.5))); return lake > 0 ? lerp(h, Math.atan((mid(LAKE.s) + 7 + 0.35 * o - x) / 52), lake) : h;
+}
 // A wall: [x, z, half its width, half its depth, turn, height]. Where you end up if you walk into it.
 export function inWall([cx, cz, hw, hd, ry], x, z, gap = 0.42) {
   const c = Math.cos(ry), n = Math.sin(ry), dx = x - cx, dz = z - cz; let u = dx * c - dz * n, w = dx * n + dz * c; const a = hw + gap - Math.abs(u), b = hd + gap - Math.abs(w);

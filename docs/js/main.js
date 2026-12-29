@@ -29,6 +29,7 @@ import { createTowers } from './towers.js';
 import { createMarsh } from './marsh.js';
 import { createFarewell } from './farewell.js';
 import { createHomeward } from './homeward.js';
+import { createOverture } from './overture.js';
 import { createUI } from './ui.js';
 import { Paint, U } from './paint.js';
 
@@ -39,7 +40,7 @@ G.fauna = createFauna(G.land, G.water); G.air = createAir(); G.roll = createRoll
 scene.add(G.land.root, G.sky.mesh, engine.layerOf(G.water.mesh, LAYER.surface), G.fauna.root, G.air.root, G.roll.root); engine.setWater(G.water); engine.setSnap(true);
 G.walk = createWalk(engine, G.land, G.town); G.captions = createCaptions(G); G.sound = createSound(G);
 G.companion = createCompanion(G); G.dream = createDream(G); G.worry = createWorry(G); G.phone = createPhone(G); G.thieves = createThieves(G); G.tree = createTree(G, G.flora); G.lights = createLights(G); G.finds = createFinds(G); G.verse = createVerse(G); G.child = createChild(G); G.gold = createGold(G); G.gather = createGather(G);
-G.tide = createTide(G); G.towers = createTowers(G); G.marsh = createMarsh(G); G.farewell = createFarewell(G); G.homeward = createHomeward(G); G.journey = createJourney(G); G.finale = createFinale(G); G.ui = createUI(G);
+G.tide = createTide(G); G.towers = createTowers(G); G.marsh = createMarsh(G); G.farewell = createFarewell(G); G.homeward = createHomeward(G); G.overture = createOverture(G); G.journey = createJourney(G); G.finale = createFinale(G); G.ui = createUI(G);
 engine.onUpdate((dt) => { if (!G.journey.paused) G.journey.update(dt); });
 
 U.uDraw.value = 0; G.journey.lens(0);

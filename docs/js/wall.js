@@ -40,6 +40,8 @@ export function createWall(G) {
     P.ids.forEach((d, k) => { const f = find(d), s = seal(P.line[k], f.found ? (d === id ? 'new' : '') : 'miss'); s.style.setProperty('--k', k); if (d === id) W.cell = s; row.append(s); }); hide = setTimeout(() => row.classList.remove('on'), all ? 9500 : 6600);
   };
   W.clear = () => { clearTimeout(hide); row.classList.remove('on'); };
+  // Where the row of words begins, from the top of the window (0..1): what is written on the picture keeps above it. 0: it isn't there.
+  let rim = 0; Object.defineProperty(W, 'rim', { get: () => (row.classList.contains('on') ? (rim ||= row.offsetTop / innerHeight) : (rim = 0)) });
   // ---- the wall ----
   const plaster = () => { const k = `${innerWidth}x${innerHeight}`; if (k === size) return; size = k; paint(back, innerWidth, innerHeight); };
   const words = (id, how) => { tell.textContent = ''; tell.append(el('b', '', how === 'next' ? '？' : say(NAMES[id])), el('span', '', how === 'got' ? say(FINDS[id], G.vars) : how === 'miss' ? say(UI.wasThere) : say(UI.ahead))); };

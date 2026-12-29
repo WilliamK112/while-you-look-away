@@ -2,13 +2,13 @@
 // the village, over the bridges, into the pavilion. Mouse and keys, touch, or a headset's sticks.
 import * as THREE from 'three';
 import { WALK, RIVER } from './config.js';
-import { mid, half, groundAt, inWall } from './land.js';
+import { mid, half, groundAt, inWall, way } from './land.js';
 import { steady } from './mouse.js';
 import { clamp, rad, deg, damp, angleDiff, easeInOut, lerp, smooth, TOUCH } from './util.js';
 
 export function createWalk(engine, land, town) {
   const { camera, rig } = engine, canvas = engine.renderer.domElement;
-  const me = { x: 0, y: 0, z: 0, s: 0, vx: 0, vz: 0, speed: 0, yaw: 0, pitch: 0, water: true, deck: null, walked: 0, step: 0, out: 0 };
+  const me = { x: 0, y: 0, z: 0, s: 0, vx: 0, vz: 0, speed: 0, yaw: 0, pitch: 0, water: true, deck: null, walked: 0, step: 0, out: 0, way: 0, road: null };
   let on = false, locked = false, drag = null, stick = null, ride = null, script = null, wantLock = false, bobOn = true, lift = 0;
   const keys = new Set(), clicks = [], steps = [], lockFns = [];
   const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
@@ -98,7 +98,7 @@ export function createWalk(engine, land, town) {
   // A free place on the way you came, so many metres back.
   const behind = (d) => { let k = trail.length - 1, x = me.x, z = me.z; for (; k > 0 && d > 0; k--) { d -= Math.hypot(trail[k][0] - x, trail[k][1] - z); [x, z] = trail[k]; } return trail[Math.max(0, k)] || [me.x, me.z, me.y]; };
   const place = (x, z) => fit(x, -clamp(-z, Math.max(edge, BACK), limit), me.y);
-  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; trail.length = 0; Object.assign(tide, { far: -z, k: 0, strain: 0, path: null }); }
+  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; me.way = way(x, me.s); veer = veerTo = 0; route = null; gain = 9; was0[0] = x; was0[1] = z; trail.length = 0; Object.assign(tide, { far: -z, k: 0, strain: 0, path: null }); }
   // On a stair you climb: slower, one step and then the next.
   const onSteps = () => { const s = me.deck && me.deck.steps; return !!s && (s === true || s(me.x, me.z)); }; let lastH = 0, risers = 0;
 
@@ -123,12 +123,41 @@ export function createWalk(engine, land, town) {
     tide.k = clamp((tide.far - me.s - EASY) / (tide.reach - EASY)); if (u >= 1) { tide.path = null; me.vz = -0.5; }
   }
 
+  // On a flat screen your feet know the way: W leads on, S leads back, A and D to either side, wherever your eyes are.
+  // If something stands there, they go round it. (In a headset you walk where you face.)
+  let veer = 0, veerTo = 0, look0 = 0, jam = 0, gain = 0, route = null, routeT = 0; const was0 = [0, 0];
+  const turnTo = (x, z) => angleDiff(deg(Math.atan2(x - me.x, me.z - z)), deg(me.way));
+  // One step from a place at this height: can you take it, and how high do you stand then?
+  const stride = (x, z, y, gap = 0.4) => { const g = fit(x, z, y, gap); if (Math.hypot(g[0] - x, g[1] - z) > 0.1) return null; const h = floorAt(x, z, y)[0]; return Math.abs(h - y) > 0.62 ? null : h; };
+  const open = (x1, z1) => { const n = Math.max(1, Math.ceil(Math.hypot(x1 - me.x, z1 - me.z) / 0.45)); let y = me.y; for (let i = 1; i <= n; i++) if ((y = stride(lerp(me.x, x1, i / n), lerp(me.z, z1, i / n), y)) === null) return false; return true; };
+  // Closed in on? The nearest way round, step by step, to a place a little further on.
+  function detour() {
+    const S = 0.6, R = 18, c = Math.cos(me.way), n = Math.sin(me.way), id = (i, j) => (i + 50) * 100 + j + 50, seen = new Map([[id(0, 0), null]]), q = [[0, 0, me.y]], at = (i, j) => [me.x + (c * i + n * j) * S, me.z + (n * i - c * j) * S];
+    for (const [i, j, y] of q) {
+      if (j >= 9) { const L = []; for (let p = [i, j]; p; p = seen.get(id(...p))) L.unshift(at(...p)); return L; }
+      for (const [a, b] of [[0, 1], [1, 1], [-1, 1], [1, 0], [-1, 0], [1, -1], [-1, -1], [0, -1]]) { const p = [i + a, j + b]; if (Math.abs(p[0]) > R || Math.abs(p[1]) > R || seen.has(id(...p))) continue; const h = stride(...at(...p), y, 0.44); if (h === null) continue; seen.set(id(...p), [i, j]); q.push([...p, h]); }
+    }
+    return null;
+  }
+  function onward(dt, my, mx) {
+    const h = me.road ? me.road() : way(me.x, me.s); me.way += (h - me.way) * (1 - Math.exp(-5 * dt)); const c = Math.cos(me.way), n = Math.sin(me.way);
+    gain += (((me.x - was0[0]) * n - (me.z - was0[1]) * c) / Math.max(dt, 0.001) - gain) * (1 - Math.exp(-4 * dt)); was0[0] = me.x; was0[1] = me.z;
+    if (Math.abs(my) < 0.5 || Math.abs(mx) > 0.35 || ride) { veerTo = jam = 0; route = null; }
+    else {
+      jam = my > 0 && gain < 0.7 && !route ? jam + dt : 0; if (jam > 0.6) { route = detour(); routeT = 5; jam = route ? 0 : -3; }
+      if ((look0 -= dt) < 0) {
+        look0 = 0.1; const free = (a, d) => { const q = me.way + a + (my < 0 ? Math.PI : 0); return clear(me.x, me.z, me.x + Math.sin(q) * d, me.z - Math.cos(q) * d, me.y); }, first = Math.sign(veerTo) || 1;
+        if (route) { let k = 0; for (let i = 1; i < Math.min(9, route.length); i++) if (open(...route[i])) k = i; route.splice(0, k); if (Math.hypot(route[0][0] - me.x, route[0][1] - me.z) < 0.8) route.shift(); if (route.length && (routeT -= 0.1) > 0) veerTo = rad(turnTo(...route[0])); else route = null; }
+        else if (free(0, 2.6)) veerTo = 0; else { let to = null; for (let i = 1; i <= 7 && to === null; i++) for (const e of [first, -first]) if (free(e * i * 0.22, i > 5 ? 1.5 : 2.4)) { to = e * i * 0.22; break; } veerTo = to ?? veerTo; }
+      }
+    }
+    veer += (veerTo - veer) * (1 - Math.exp(-(route ? 14 : 9) * dt)); return me.way + veer;
+  }
+
   const f = new THREE.Vector3(), l = new THREE.Vector3();
   function update(dt) {
     const xr = engine.inXR(); let mx = 0, my = 0, run = 1;
     if (script) { owedX = owedY = 0; me.yaw = damp(me.yaw, script.yaw, script.rate, dt); me.pitch = damp(me.pitch, script.pitch, script.rate, dt); } else follow(dt);
-    let head = rad(me.yaw);
-    if (xr) { camera.getWorldDirection(f); head = Math.atan2(f.x, -f.z); }
     if (tide.path) { carried(dt, xr); apply(xr); return; }
     if (on && !ride && !me.still) {
       const K = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
@@ -139,6 +168,7 @@ export function createWalk(engine, land, town) {
       if (xr) { const q = engine.sticks(dt); mx += q.x; my += q.y; }
     }
     const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; }
+    let head; if (xr) { camera.getWorldDirection(f); head = me.way = Math.atan2(f.x, -f.z); } else head = onward(dt, my, mx);
     const stair = onSteps(), v = Math.min((me.slow ?? 1) * (xr ? WALK.walkXR : WALK.walk) * run, (me.cap ?? 99) * (run > 1 ? 1.35 : 1)) * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
     let tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v; const k = 1 - Math.exp(-7 * dt); if (tide.on && !ride) [tx, tz] = against(dt, tx, tz); if (me.drift && !ride) { tx += me.drift[0]; tz += me.drift[1]; }
     me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;

@@ -15,10 +15,17 @@ body.menu #scene { cursor: crosshair; }
 .card.show { opacity: 1; visibility: visible; transition: opacity 0.7s; }
 .side { writing-mode: vertical-rl; direction: ltr; font: 400 1.36em/1 var(--brush); letter-spacing: 0.1em; padding-top: 0.25em; color: var(--ink); white-space: nowrap; }
 .side i { writing-mode: horizontal-tb; font: 400 0.72em/1.36 var(--brush); letter-spacing: 0; display: inline-block; width: 1.36em; height: 1.36em; text-align: center; background: var(--red); color: #fbf1de; border-radius: 0.14em; margin-top: 0.4em; }
+/* ---- the first moments: a drop of ink; the painting; its name, large in the middle; and then the rest ---- */
+#drop { position: fixed; z-index: 4; left: 50%; top: 47.5%; opacity: 0; transition: opacity 0.6s; pointer-events: none; } body.opening:not(.live) #drop { opacity: 1; }
+#drop::before { content: ""; position: absolute; left: -0.34em; top: -0.28em; width: 0.68em; height: 0.56em; border-radius: 52% 48% 46% 54%; background: var(--ink); filter: blur(0.6px); animation: bead 3.4s ease-out infinite; }
+#drop i { position: absolute; left: -7em; top: -2.4em; width: 14em; height: 4.8em; border: 1.5px solid rgba(44, 42, 45, 0.55); border-radius: 50%; opacity: 0; animation: ripple 3.4s cubic-bezier(0.12, 0.6, 0.3, 1) infinite; } #drop i:nth-child(2) { animation-delay: 0.42s; } #drop i:nth-child(3) { animation-delay: 0.84s; }
+@keyframes ripple { 0% { transform: scale(0.03); opacity: 0; } 8% { opacity: 0.9; } 100% { transform: scale(1); opacity: 0; } } @keyframes bead { 0% { transform: translateY(-1.6em) scale(0.8, 1.3); opacity: 0; } 9% { transform: none; opacity: 1; } 60%, 100% { transform: scale(2.2); opacity: 0; } }
+#mist { position: fixed; z-index: 4; inset: 0; opacity: 0; pointer-events: none; background: radial-gradient(ellipse 44% 56% at 50% 47.5%, rgba(248, 241, 227, 0.93), rgba(248, 241, 227, 0.74) 46%, rgba(248, 241, 227, 0) 100%); } @media (max-aspect-ratio: 11/10) { #mist { background: radial-gradient(ellipse 80% 34% at 50% 47.5%, rgba(248, 241, 227, 0.93), rgba(248, 241, 227, 0.74) 46%, rgba(248, 241, 227, 0) 100%); } }
+body.opening #landing > :not(#ink):not(.heard), body.opening #corner { opacity: 0.004 !important; will-change: opacity; } body.opening #landing, body.opening #corner { pointer-events: none; } body.naming #landing { overflow: visible !important; }
 /* ---- the opening: not a form beside a picture, but the writing on it ---- */
 #landing { --fell: var(--hand, "IM Fell Double Pica"), "Cormorant Garamond", "Iowan Old Style", Georgia, "Noto Serif SC", serif; --brushline: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 300 12' preserveAspectRatio='none'%3E%3Cpath d='M1 7.2C38 4.6 82 6.4 128 5.6 178 4.7 236 3.4 298 5.4 299 6 299 6.6 297 6.8 246 6.2 196 7.6 140 8.2 92 8.7 44 9.6 4 9.8 1 9.4 0 8 1 7.2z' fill='%232c2a2d' fill-opacity='.62'/%3E%3C/svg%3E"); left: 0; top: 0; width: 43vw; height: 100vh; padding: 2.6vh 0 2vh clamp(24px, 4.5vw, 128px); display: flex; flex-direction: column; justify-content: center; }
 .heard { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
-#ink { flex: none; display: block; width: calc(100% + 13vw); height: 33vh; margin: 0 -13vw 0 -0.5em; pointer-events: none; }
+#ink { transform-origin: 0 0; flex: none; display: block; width: calc(100% + 13vw); height: 33vh; margin: 0 -13vw 0 -0.5em; pointer-events: none; }
 .eyebrow { font: italic 400 1.3em/1.2 var(--fell, var(--serif)); color: var(--red); }
 #landing .side { position: absolute; top: 3.4vh; right: -1vw; padding: 0; font-size: 1.5em; opacity: 0.86; }
 .sub { font-size: 1.24em; line-height: 1.36; max-width: 27em; }
@@ -29,11 +36,11 @@ body.menu #scene { cursor: crosshair; }
 .ask input[type="text"] { flex: 1 1 6em; min-width: 4em; margin-inline-start: 0.4em; font: inherit; color: var(--red); background: var(--brushline) no-repeat 0 100% / 100% 0.42em; border: 0; padding: 0 0.25em 0.34em; }
 .ask input[type="text"]:not(:focus) { text-overflow: ellipsis; } .ask input::placeholder { color: rgba(44, 42, 45, 0.36); }
 .ask .check { position: absolute; inset-block-start: 100%; inset-inline-start: 2.6em; margin: 0.12em 0 0; font-size: 0.68em; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.6s; } .ask .ln:has(input[type="text"]:not(:placeholder-shown)) .check { opacity: 1; visibility: visible; }
-/* Two seals, as at the end of any inscription: one cut in, one cut out. */
+/* One seal, as at the end of any inscription. */
 button.chop { display: inline-flex; align-items: center; gap: 0.75em; border: 0; border-radius: 0.3em; background: none; padding: 0.1em 0.5em 0.1em 0; text-align: start; } button.chop:hover { background: none; }
 button.chop canvas { flex: none; width: 2.7em; transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.28s; filter: drop-shadow(0 0 0 rgba(90, 20, 10, 0)); } button.chop:hover canvas { transform: translateY(-0.16em) rotate(-2.4deg); filter: drop-shadow(0 0.3em 0.24em rgba(90, 20, 10, 0.32)); } button.chop:active canvas { transform: scale(0.93); }
-button.chop b { font: italic 400 1.62em/1.14 var(--fell); } button.chop small { font: italic 400 1.04em/1.3 var(--fell); opacity: 0.78; } button.chop.second canvas { width: 1.95em; } button.chop.second b { font-size: 1.3em; } button.chop.second small { font-size: 0.98em; }
-#landing .actions { gap: 0.6em 1.7em; align-items: center; margin: 0 0 2.4vh; } #btnVR b { font-size: 1.16em; } #btnVR canvas { width: 1.7em; } #landing .fine { font-size: 0.86em; opacity: 0.86; margin-top: 0.2em; }
+button.chop b { font: italic 400 1.62em/1.14 var(--fell); } button.chop small { font: italic 400 1.04em/1.3 var(--fell); opacity: 0.78; }
+#landing .actions { gap: 0.6em 1.7em; align-items: center; margin: 0 0 2.4vh; } #landing .fine { font-size: 0.86em; opacity: 0.86; margin-top: 0.2em; }
 body[data-lang="ko"] #landing .sub, body[data-lang="ko"] .ask, body[data-lang="ko"] button.chop b, body[data-lang="ko"] button.chop small, body[data-lang="ko"] .eyebrow, body:is([data-lang="zh"], [data-lang="ja"], [data-lang="ar"], [data-lang="hi"]) :is(#landing .sub, .ask, button.chop b, button.chop small, .eyebrow) { font-style: normal; }
 [dir="rtl"] #ink { width: 100%; margin: 0; }
 @media (min-aspect-ratio: 115/100) and (min-height: 481px) { #landing:not(.upright) { font-size: min(1em, 1.84vh); } #landing:not(.upright) .fine { font-size: max(0.86em, 11.5px); line-height: 1.32; } }
@@ -95,7 +102,7 @@ body[data-lang="zh"] .q { font-size: 1.42em; line-height: 1.5; font-weight: 500;
 .badge:hover .disc, .badge.at .disc { transform: translateY(-0.4vh) scale(1.07); } .badge:focus-visible { outline: none; } .badge:focus-visible .disc { outline: 2.5px solid var(--red); outline-offset: 1.4vh; }
 .nm { font-size: 0.84em; line-height: 1.14; max-width: 100%; padding: 0.25vh 0.3em 0; text-wrap: balance; min-height: 1.14em; } .miss .nm { color: #857d70; } .nm small { display: inline; font-size: 0.92em; color: #a98a7c; } .nm small::before { content: " · "; }
 #paused footer { display: flex; align-items: center; gap: 1.4em; padding-top: 0.8vh; border-top: 1px solid rgba(70, 60, 50, 0.2); } #tell { flex: 1; font-size: 1.12em; line-height: 1.3; min-height: 2.6em; display: flex; align-items: center; gap: 0.7em; } #tell b { font-weight: 600; color: var(--red); white-space: nowrap; } #paused .actions { margin: 0; flex-wrap: nowrap; }
-#paused button.ghost { --in: transparent; background: rgba(255, 252, 244, 0.6); } #btnBack { display: none; } body.gallery #btnBack { display: block; } body.gallery #paused .rest, body.gallery #btnResume, body.gallery #btnUnroll, body.gallery #btnQuit { display: none; } body.gallery #corner, body.halt #corner { opacity: 0 !important; pointer-events: none; }
+#paused button.ghost { --in: transparent; background: rgba(255, 252, 244, 0.6); } #btnBack { display: none; } body.gallery #btnBack { display: block; } body.gallery #paused .rest, body.gallery #btnResume, body.gallery #btnUnroll, body.gallery #btnFree, body.gallery #btnVR, body.gallery #btnQuit { display: none; } body.gallery #corner, body.halt #corner { opacity: 0 !important; pointer-events: none; }
 body.halt #scene { filter: saturate(0.5) brightness(0.96); }
 
 #hud { position: fixed; z-index: 3; left: 50%; bottom: 1.4vh; width: min(30em, 62vw); height: 3.1em; transform: translateX(-50%); opacity: 0; transition: opacity 1.2s; pointer-events: none; }
@@ -108,12 +115,13 @@ body.menu #btnLeave { display: none; } body.playing #selLang { display: none; } 
 #reticle { position: fixed; z-index: 2; left: 50%; top: 50%; width: 7px; height: 7px; margin: -3.5px; border-radius: 50%; background: rgba(44, 42, 45, 0.5); box-shadow: 0 0 0 2px rgba(249, 243, 230, 0.45); opacity: 0; transition: opacity 0.5s, transform 0.25s, background 0.25s; pointer-events: none; }
 body.playing #reticle { opacity: 1; } #reticle.hot { transform: scale(1.7); background: var(--red); } body.halt #reticle, body.scroll #reticle { opacity: 0 !important; }
 
-/* The name of the painting, and the seal, when you have walked out of it */
-#colophon { position: fixed; z-index: 4; top: 9vh; left: calc(50% + 39vh + 2vw); display: flex; gap: 1.5vh; opacity: 0; pointer-events: none; }
-#colophon .side { font: 400 5.4vh/1 var(--brush); padding: 0; } #colophon i { font-size: 3.6vh; margin-top: 2vh; transform: scale(2.4); transition: transform 0.22s cubic-bezier(0.5, 0, 0.9, 0.4) 0.75s, opacity 0.12s 0.75s; opacity: 0; }
-#colophon b { writing-mode: vertical-rl; font: italic 600 3vh/1 var(--serif); letter-spacing: 0.02em; color: var(--soft); padding-top: 0.4vh; } body[data-lang="zh"] #colophon b { display: none; }
-#colophon.on { opacity: 1; transition: opacity 0.9s; } #colophon.on i { transform: none; opacity: 1; } body.flat #reticle { opacity: 0 !important; }
-@media (max-aspect-ratio: 11/10) { #colophon { left: auto; right: 7vw; top: 7vh; } }
+/* Out there, no dot in the middle */
+body.flat #reticle { opacity: 0 !important; }
+
+/* A slip of letter paper at the beginning of the walk: you may also go without a clock */
+#offer { position: fixed; z-index: 4; left: 1.6vw; bottom: 2.4vh; display: flex; gap: 0.7em; opacity: 0; visibility: hidden; transform: translateY(0.8em); transition: opacity 0.9s, transform 0.9s, visibility 0s 0.9s; pointer-events: none; } #offer.on { opacity: 1; visibility: visible; transform: none; transition: opacity 0.9s, transform 0.9s; } body.halt #offer, body.scroll #offer { opacity: 0 !important; }
+#offer button { display: flex; align-items: center; gap: 0.7em; border: 0; border-radius: 0.16em; padding: 0.42em 1em 0.46em 0.7em; background: var(--fleck) 0 0 / 7em, rgba(251, 243, 223, 0.94); box-shadow: 0 0 0 1px rgba(197, 48, 31, 0.4), 0 0.2em 0.9em rgba(20, 16, 24, 0.2); font-size: 0.94em; } #offer button[hidden] { display: none; } #offer b { font-weight: 600; } #offer small { opacity: 0.78; } #offer small[hidden] { display: none; }
+#offer kbd { font: 600 1em/1.5 var(--serif); min-width: 1.6em; text-align: center; color: #fbf1de; background: var(--red); border-radius: 0.16em; } body.touch #offer { left: 3vw; bottom: auto; top: 1.6vh; } body.touch #offer.on { pointer-events: auto; } body.touch #offer kbd { display: none; } body.touch #offer button { padding-inline-start: 1em; }
 
 /* The signs, and a picture on its way to your scroll */
 .sign { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -0.32em; } .ic { display: block; width: 100%; height: 100%; } .ask .sign, .chip .sign { margin-inline-end: 0.42em; } .ask .sign { width: 1.5em; height: 1.5em; vertical-align: -0.38em; }
@@ -170,6 +178,7 @@ body[data-lang="zh"] .slip { font: 400 1.3em/1.08 var(--brush); width: 1.98em; p
   #end { font-size: 0.86em; gap: 1.6em; } #end .fine, .nm small, #paused .rest, .season .head p { display: none; } .peak { height: 9em; } .tall .slips { height: 11.4em; } body[data-lang="zh"] .slip { font-size: 1.2em; } body[data-lang="zh"] .slip.long { padding-bottom: 2.6em; } .tall .fortune:not(.flat) { height: 9.4em; } .nm { font-size: 0.78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 }
 @media (max-aspect-ratio: 115/100) {
+  #paused .actions { flex-wrap: wrap; gap: 0.5em; width: 100%; } #paused .actions button { flex: 1 1 auto; text-align: center; white-space: nowrap; padding-inline: 0.8em; }
   :root { --u: clamp(13px, 1.1vw + 0.75vh + 2px, 22px); }
   #landing { left: 50%; top: auto; bottom: 0; transform: translateX(-50%); width: min(91vw, 36em); height: auto; max-height: 68vh; padding: 0 0 1.4vh; justify-content: flex-start; overflow: auto; } #ink { width: 100%; height: 17.5vh; margin: 0; } #landing .side { display: none; }
   #landing .sub { font-size: 1.3em; } .ask { margin: 1.5vh 0 2.4vh; gap: 0.98em; font-size: 1.42em; } .ask .ln { flex-wrap: wrap; } .ask .ln:nth-child(2) { margin-inline-start: 0.4em; } .ask .ln:nth-child(3) { margin-inline-start: 0.8em; } .eyebrow, #landing .sub { text-shadow: 0 0 5px #f6edda, 0 0 9px #f6edda, 0 0 14px #f6edda; }

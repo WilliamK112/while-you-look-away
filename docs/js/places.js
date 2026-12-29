@@ -7,7 +7,7 @@ export const PLACES = {
   // spring
   dandelion: [12, 3.0, -1, 0.7], kite: [24, 12, -1, 1.2], swing: [40, 9.4, 1, 2.4], butterfly: [53, 3.4, 1, 1.0], cat: [80, 2.6, 1, 1.7], nest: [92, 5.4, -1, 1.2],
   // summer
-  frog: [116, -1.7, 1, 1.5], dog: [127, pathD(127) - 1.5, -1, 0.9], noodles: [147, pathD(147) + 3.9, -1, 1.4], music: [190, pathD(190) + 1.9, 1, 1.4], lotus: [138, -1.5, -1, 1.5], dragonfly: [178, -1.1, 1, 1.3],
+  frog: [116, -1.7, 1, 1.5], dog: [127, pathD(127) - 1.5, -1, 0.9], noodles: [147, pathD(147) + 3.4, -1, 1.4], music: [190, pathD(190) + 1.9, 1, 1.4], lotus: [138, -1.5, -1, 1.5], dragonfly: [178, -1.1, 1, 1.3],
   // autumn
   fireflies: [237, 3.4, -1, 1.3], buffalo: [256, 3.4, -1, 2.1], elders: [287, pathD(287) + 1.7, -1, 1.5], deer: [306, 4.6, 1, 1.8],
   // winter

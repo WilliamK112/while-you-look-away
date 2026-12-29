@@ -244,11 +244,11 @@ export function createFlora(land) {
   const pads = [], raised = [], blooms = [], buds = [], pods = [], stems = [], under = (x, y, z, k = 1) => stems.push([x, y, z, 0, [k, y + 0.45, k]]);
   for (let i = 0; i < 560; i++) {
     const side = rng() < 0.5 ? -1 : 1, s = 106 + rng() * 100, thick = smooth((s - 106) / 14) * smooth((206 - s) / 14); if (rng() > thick) continue;
-    const off = side * (3.6 + Math.pow(rng(), 0.75) * (half(s) - 3.9)), x = mid(s) + off, z = -s, sc = 0.3 + rng() * 0.42, up = rng() < 0.5; if (!land.free(x, z, sc + 0.15)) continue;
+    const off = 3.6 + Math.pow(rng(), 0.75) * (half(s) - 3.9), z = -s, sc = 0.3 + rng() * 0.42, up = rng() < 0.5, x = mid(s) + side * Math.min(off, half(s) - 0.2 - sc * 1.15);      // the whole leaf on the water, none on the bank if (!land.free(x, z, sc + 0.15)) continue;
     // No leaf through another: those on the water keep apart, those above stand higher than the ones beside them.
     if (!up) { if (pads.some((q) => Math.hypot(q[0] - x, q[2] - z) < (q[4] + sc) * 0.86)) continue; pads.push([x, 0.012 + rng() * 0.012, z, rng() * TAU, sc]); }
     else { const h = 0.2 + rng() * 0.42; if (raised.some((q) => Math.hypot(q[0] - x, q[2] - z) < (q[4] + sc) * 0.8 && Math.abs(q[1] - h) < 0.2)) continue; raised.push([x, h, z, rng() * TAU, sc]); under(x, h + 0.045 * sc, z); }
-    const k = rng(); if (k < 0.34) { const bx = x + (rng() - 0.5) * 1.1, bz = z + (rng() - 0.5) * 1.1, h = 0.42 + rng() * 0.42; if (!land.free(bx, bz, 0.3)) continue; (k < 0.18 ? blooms : k < 0.27 ? buds : pods).push([bx, h, bz, rng() * TAU, k < 0.18 ? 0.85 + rng() * 0.45 : 0.9 + rng() * 0.4, lerp(0.95, 1.05, rng())]); under(bx, h + 0.02, bz, 0.8); }
+    const k = rng(); if (k < 0.34) { const dx = (rng() - 0.5) * 1.1, bz = z + (rng() - 0.5) * 1.1, bx = mid(-bz) + side * Math.min(side * (x + dx - mid(-bz)), half(-bz) - 0.4), h = 0.42 + rng() * 0.42; if (!land.free(bx, bz, 0.3)) continue; (k < 0.18 ? blooms : k < 0.27 ? buds : pods).push([bx, h, bz, rng() * TAU, k < 0.18 ? 0.85 + rng() * 0.45 : 0.9 + rng() * 0.4, lerp(0.95, 1.05, rng())]); under(bx, h + 0.02, bz, 0.8); }
   }
   const podM = painter({ vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'line = smoothstep(0.7, 0.95, 1.0 - abs(dot(N, V))) * 0.5;' });
   add(pad, padM, pads, 'lotus'); add(leafUp, padM, raised, 'lotus'); add(bloom, bloomM, blooms, 'bloom'); add(bud, podM, buds, 'bloom'); add(podG.geo(), podM, pods, 'bloom'); add(stem, green, stems, 'stems');

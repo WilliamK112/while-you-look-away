@@ -49,8 +49,8 @@ function counter(B, skirt, deep = false) {
   ['#a07a52', '#94704a', '#a8835a', '#9c764e'].slice(0, deep ? 4 : 3).forEach((c, i) => B.use(c, PART.plank).box(0.01 * (i - 1), TOP - 0.075, -0.68 + i * 0.325, 2.42 - 0.03 * (i % 2), 0.075, 0.315)); for (const x of [-1.08, 1.08]) for (const z of [-0.72, 0.02]) B.use(WOOD, PART.plank).box(x, -0.25, z, 0.1, TOP + 0.18, 0.1); B.use('#7c5638', PART.plank).box(0, 0.2, -0.35, 2.2, 0.05, 0.7);
   const F = (u, v) => v3(lerp(-1.19, 1.19, u), lerp(TOP - 0.03, 0.13, v), -0.855 - 0.012 - (0.008 + 0.024 * v) * (1 + Math.sin(u * 44 + Math.sin(u * 9) * 2))); B.use(skirt, PART.cloth).sheet((u, v) => F(u, v * 0.86), 44, 4, 0.016, 3, 1).use('#f3ead6', PART.cloth).sheet((u, v) => F(u, 0.86 + v * 0.14), 44, 1, 0.017, 3, 0.2);
 }
-// Its sign: one character on a board that swings from the beam.
-const plaque = (B, k) => { const z = Z0 - 0.09, y = H0 - 0.43; for (const x of [-0.13, 0.13]) B.use('#5a3b28').tube(v3(x, H0, z), v3(x, y + 0.34, z), 0.008, 0.008, 4); B.use('#7a4a30', PART.plank).box(0, y, z, 0.37, 0.36, 0.045); const r = [886 + (k % 2) * 68, 8 + Math.floor(k / 2) * 68], R = [r[0], r[1], r[0] + 64, r[1] + 64]; for (const s of [0, 1]) B.at(0, y + 0.18, z, s ? 0 : Math.PI, () => sign(B.use('#a5342a', PART.gilt), 0, -0.155, 0.026, 0.31, 0.31, R)); };
+// Its sign: one character on a board that swings from the beam, to one side, so that you see who is selling.
+const plaque = (B, k, X0) => { const z = Z0 - 0.09, y = H0 - 0.43; for (const x of [-0.13, 0.13]) B.use('#5a3b28').tube(v3(X0 + x, H0, z), v3(X0 + x, y + 0.34, z), 0.008, 0.008, 4); B.use('#7a4a30', PART.plank).box(X0, y, z, 0.37, 0.36, 0.045); const r = [886 + (k % 2) * 68, 8 + Math.floor(k / 2) * 68], R = [r[0], r[1], r[0] + 64, r[1] + 64]; for (const s of [0, 1]) B.at(X0, y + 0.18, z, s ? 0 : Math.PI, () => sign(B.use('#a5342a', PART.gilt), 0, -0.155, 0.026, 0.31, 0.31, R)); };
 
 const buns = (B, x, y, z, R, n, open) => B.at(x, y, z, 0, () => {
   for (let i = 0; i < n; i++) B.use('#d6b27a', PART.weave).lathe([[R, i * 0.13], [R, i * 0.13 + 0.12]], 22, { u: 6 }).use('#a87d43').hoop(R + 0.004, i * 0.13 + 0.012, 0.014, 22).hoop(R + 0.004, i * 0.13 + 0.115, 0.014, 22); const y1 = n * 0.13;
@@ -95,7 +95,7 @@ export const STALLS = [
   ['fans', '#b8586e', '#3f6f66', null, { robe: '#8a7a5a', sash: '#3f5f88', hair: '#e8e4dc', beard: '#e8e4dc' }], ['fruit', '#5f8a4e', '#7a5238', ['persimmon', 'lotus', 'pomegranate', 'peach', 'pear'], { robe: '#c98a4b', sash: '#5a3b28', skin: '#c98f66' }], ['buns', '#c9483a', '#33527f', null, { robe: '#efe9dc', sash: '#3f5f88', scarf: '#e9dcc0', bun: false }],
 ];
 export function stall(B, k) {
-  const [kind, cloth, skirt, set, who] = STALLS[k]; frame(B, cloth); counter(B, skirt, kind === 'noodles'); plaque(B, { fruit: 0, pots: 1, noodles: 2, silk: 3, fans: 4, buns: 5 }[kind]); GOODS[kind](B, mulberry32(k * 77 + 5), set);
+  const [kind, cloth, skirt, set, who] = STALLS[k]; frame(B, cloth); counter(B, skirt, kind === 'noodles'); plaque(B, { fruit: 0, pots: 1, noodles: 2, silk: 3, fans: 4, buns: 5 }[kind], k % 2 ? -0.6 : 0.6); GOODS[kind](B, mulberry32(k * 77 + 5), set);
   if (who) B.at(k % 2 ? 0.25 : -0.2, 0, 0.46, 0, () => figure(B, { arms: 'front', ...who }));
 }
 

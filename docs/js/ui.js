@@ -25,7 +25,7 @@ export function createUI(G) {
   const cards = ['landing', 'crisis', 'paused', 'end'], body = document.body, inputs = { name: $('#inName'), dream: $('#inDream'), worry: $('#inWorry') };
   G.wall = createWall(G); const show = (id) => cards.forEach((c) => $('#' + c).classList.toggle('show', c === id));
   const ink = (G.ink = createInscription()), root = document.documentElement; root.style.setProperty('--fleck', letterPaper());
-  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => chop(c, c.dataset.seal, 'open' in c.dataset)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游境').then(stamps).catch(() => 0);
+  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => chop(c, c.dataset.seal, 'open' in c.dataset)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游').then(stamps).catch(() => 0);
   let tall = false;                                // upright verses on a painting carry no stops
   addEventListener('resize', () => { if (tall !== upright() && $('#landing').classList.contains('show')) words(); });
   function words() {
@@ -49,28 +49,39 @@ export function createUI(G) {
     const raw = Object.fromEntries(Object.entries(inputs).map(([k, e]) => [k, e.value.trim().slice(0, 60)])), bad = (t) => CRISIS.some((re) => re.test(t)), flag = Object.values(raw).some(bad), def = { name: UI.whoDef, dream: UI.dreamDef, worry: UI.worryDef };
     G.typed = {}; for (const k of Object.keys(raw)) { const t = bad(raw[k]) ? '' : raw[k]; G.typed[k] = !!t; G.vars[k] = t ? (k === 'name' ? t : t[0].toUpperCase() + t.slice(1)) : say(def[k]); } G.gone = $('#inGone').checked && G.typed.name; G.calm = $('#optCalm').checked; for (const e of Object.values(inputs)) e.value = ''; return flag;
   }
+  // In a headset's own browser the one seal leads straight into the headset.
+  const WORN = /OculusBrowser|Quest|PicoBrowser|Pico |Wolvic|VIVE/i.test(navigator.userAgent); let vr = false;
   function go(o) {
-    how = o; const flag = (G.gentle = answers()); G.sound.init(); if (flag) { show('crisis'); return; } start();
+    how = o.free === undefined ? { ...o, free: roaming, vr: vr && WORN } : o; G.overture.cut(); const flag = (G.gentle = answers()); G.sound.init(); if (flag) { show('crisis'); return; } start();
   }
   function start() {
     ink.leave(); show(null); body.classList.remove('menu'); body.classList.add('playing'); document.activeElement?.blur?.();
     if (how.vr) { G.engine.enterXR('immersive-vr').then(() => G.journey.begin(how)).catch(() => { G.walk.lock(); G.journey.begin(how); }); return; }
     G.walk.lock(); G.journey.begin(how);
   }
-  $('#btnBegin').onclick = () => go({}); $('#btnFree').onclick = () => go({ free: true }); $('#btnVR').onclick = () => go({ vr: true }); $('#btnCrisis').onclick = start;
+  $('#btnBegin').onclick = () => go({}); $('#btnCrisis').onclick = start;
+  // From the last page straight to a walk without a clock: then the seal says so.
+  let roaming = !!sessionStorage.getItem('wylw-free'); sessionStorage.removeItem('wylw-free'); if (roaming) { const b = $('#btnBegin'), s = b.querySelector('canvas'); s.dataset.seal = '漫游'; b.querySelector('b').dataset.t = 'free'; b.querySelector('small').dataset.t = 'nolimit'; }
   for (const e of Object.values(inputs)) e.addEventListener('keydown', (k) => { if (k.key === 'Enter' && !k.isComposing) go({}); });
-  G.engine.supports('immersive-vr').then((v) => { $('#btnVR').hidden = !v; });
+  G.engine.supports('immersive-vr').then((v) => { vr = v; $('#btnVR').hidden = $('#offVR').hidden = !v; });
+  // ---- on the way: to go without a clock, or to put the headset on ----
+  let slip = 0; const offer = (on) => { clearTimeout(slip); $('#offer').classList.toggle('on', !!on && !G.engine.inXR() && G.journey.state === 'walk'); if (on) slip = setTimeout(() => offer(false), typeof on === 'number' ? on : 22000); };
+  const label = () => { for (const q of ['#btnFree b', '#offFree b']) { $(q).dataset.t = G.free ? 'timed' : 'free'; $(q).textContent = say(G.free ? UI.timed : UI.free); } $('#offFree small').hidden = G.free; };
+  function roam() { if (!G.journey.roam(!G.free)) return; label(); offer(5200); }
+  function headset() { if (!vr || G.engine.inXR() || !['walk', 'lake'].includes(G.journey.state)) return; const on = () => { show(null); body.classList.remove('halt'); G.sound.suspend(false); G.journey.paused = false; }; G.engine.enterXR('immersive-vr').then(() => { on(); offer(false); G.walk.unlock(); G.ui.hud(false); }).catch(() => {}); }
+  $('#offFree').onclick = roam; $('#offVR').onclick = headset; $('#btnVR').onclick = headset; $('#btnFree').onclick = () => { $('#btnResume').click(); roam(); };
+  addEventListener('keydown', (e) => { if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !body.classList.contains('playing') || G.journey.paused || G.journey.state !== 'walk') return; if (e.code === 'KeyF') roam(); if (e.code === 'KeyV') headset(); });
 
   // ---- sound, pause, leave ----
   function mute(m) { $('#btnSound').textContent = (m ? '○ ' : '● ') + say(UI.sound); $('#btnSound').setAttribute('aria-pressed', String(!m)); }
   $('#btnSound').onclick = () => { G.sound.setMuted(!G.sound.muted); mute(G.sound.muted); };
-  const leave = () => location.reload(); $('#btnLeave').onclick = leave; $('#btnQuit').onclick = leave;
-  function pause() { if (!body.classList.contains('playing') || G.journey.paused || !['walk', 'lake'].includes(G.journey.state) || G.engine.inXR()) return; G.journey.paused = true; G.sound.suspend(true); G.wall.clear(); G.wall.open(); show('paused'); body.classList.add('halt'); }
+  const leave = () => { sessionStorage.setItem('wylw-back', '1'); location.reload(); }; $('#btnLeave').onclick = leave; $('#btnQuit').onclick = leave;
+  function pause() { if (!body.classList.contains('playing') || G.journey.paused || !['walk', 'lake'].includes(G.journey.state) || G.engine.inXR()) return; G.journey.paused = true; G.sound.suspend(true); G.wall.clear(); G.wall.open(); $('#btnFree').hidden = G.journey.state !== 'walk'; show('paused'); body.classList.add('halt'); }
   $('#btnResume').onclick = () => { show(null); body.classList.remove('halt'); G.sound.suspend(false); G.journey.paused = false; G.walk.lock(); };
   $('#btnUnroll').onclick = () => { show(null); body.classList.remove('halt'); G.sound.suspend(false); G.journey.paused = false; G.journey.finish(); }; $('#btnPause').onclick = pause; $('#btnBack').onclick = () => { body.classList.remove('gallery'); show('end'); };
   G.walk.onLock((on) => { if (!on) pause(); }); addEventListener('keydown', (e) => { if (e.code === 'Escape' && !G.walk.locked) pause(); if (e.code === 'KeyM' && body.classList.contains('playing')) $('#btnSound').click(); if (e.code === 'Tab' && body.classList.contains('playing') && !G.journey.paused && ['walk', 'lake'].includes(G.journey.state)) { e.preventDefault(); if (G.walk.locked) G.walk.unlock(); pause(); } });
   document.addEventListener('visibilitychange', () => { if (document.hidden) { if (body.classList.contains('playing')) pause(); else G.sound.suspend(true); } else if (!G.journey.paused) G.sound.suspend(false); });
-  G.engine.onSessionEnd(() => { if (['walk', 'lake'].includes(G.journey.state)) { G.walk.setPos(G.walk.me.x, G.walk.me.z, G.walk.me.y); G.walk.look(G.yaw, 0); pause(); G.journey.paused = true; G.wall.open(); show('paused'); body.classList.add('halt'); } });
+  G.engine.onSessionEnd(() => { if (['walk', 'lake'].includes(G.journey.state)) { G.walk.setPos(G.walk.me.x, G.walk.me.z, G.walk.me.y); G.walk.look(G.yaw, 0); G.captions.clear(); G.ui.hud(true); pause(); G.journey.paused = true; G.wall.open(); show('paused'); body.classList.add('halt'); } });
 
   // ---- where you are: the scroll again, the size of a finger ----
   const hud = $('#hud'), x = hud.getContext('2d'); let hudOn = false, next = 0, W = 0, H = 0;
@@ -102,8 +113,8 @@ export function createUI(G) {
 
   body.classList.toggle('touch', TOUCH); words(); speak(wanted, false);
   return {
-    show, words, ending, pause, stamp: (on) => $('#colophon').classList.toggle('on', on), flat: (on) => body.classList.toggle('flat', on), verse: G.wall.verse, collect, hud(on) { hudOn = on; hud.classList.toggle('on', on); if (!on) G.wall.clear(); }, playing(on) { this.hud(on && !G.engine.inXR()); },
+    show, words, ending, pause, flat: (on) => body.classList.toggle('flat', on), verse: G.wall.verse, collect, hud(on) { hudOn = on; hud.classList.toggle('on', on); if (!on) { G.wall.clear(); offer(false); } }, playing(on) { this.hud(on && !G.engine.inXR()); label(); if (on) setTimeout(() => offer(true), 5200); else offer(false); }, go, offer,
     tick(dt) { if (hudOn && (next -= dt) < 0) { next = 0.05; drawHud(); } $('#reticle').classList.toggle('hot', !!(G.finds.looking || G.companion.looked || G.child.looked || G.dream.looked)); },
-    ready() { if (sessionStorage.getItem('wylw-free')) { sessionStorage.removeItem('wylw-free'); $('#btnFree').focus(); } body.classList.add('live'); },
+    ready() { body.classList.add('live'); G.overture.start(); },
   };
 }

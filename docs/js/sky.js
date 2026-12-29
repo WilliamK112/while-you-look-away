@@ -7,11 +7,11 @@ const VS = 'varying vec3 vDir; varying vec4 vAt; void main(){ vDir = position; g
 const FS = `
 varying vec3 vDir;
 ${GLSL}
-uniform float uStars, uBack; uniform vec4 uLens, uAt; varying vec4 vAt;      // uLens: on, pitch, tan(half the field of view), aspect
+uniform float uStars; uniform vec4 uLens; varying vec4 vAt;      // uLens: on, pitch, tan(half the field of view), aspect
 float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void main(){
   vec3 d = normalize(vDir);
-  if (uLens.x > 0.5 && cameraPosition.y > 0.0) { vec2 q = vAt.xy / vAt.w * uLens.z * vec2(uLens.w, 1.0); d = normalize(vec3(q.x, q.y * cos(uLens.y) + sin(uLens.y), q.y * sin(uLens.y) - cos(uLens.y))); d = vec3(d.x * cos(uBack) - d.z * sin(uBack), d.y, d.x * sin(uBack) + d.z * cos(uBack)); }
+  if (uLens.x > 0.5 && cameraPosition.y > 0.0) { vec2 q = vAt.xy / vAt.w * uLens.z * vec2(uLens.w, 1.0); d = normalize(vec3(q.x, q.y * cos(uLens.y) + sin(uLens.y), q.y * sin(uLens.y) - cos(uLens.y))); }
   vec3 p = uEye + d * 900.0;
   float el = asin(clamp(d.y, -1.0, 1.0)), az = atan(d.x, -d.z) * 0.15915494, px = fwidth(el);
   float c = wet(p), grain = nl(d.xz * 3.1 + d.y).b;
@@ -27,7 +27,7 @@ void main(){
   float band = smoothstep(0.35, 0.8, nl(vec2(az * 3.0 + el * 0.6, el * 0.5)).r) * smoothstep(0.5, 0.0, abs(el - 0.75 - 0.3 * sin(az * 6.2831853)));
   A += uNight * uStars * (st * vec3(1.0, 0.95, 0.85) * (1.0 - cl) + band * vec3(0.16, 0.2, 0.36));
   // the sun, pressed on like a seal; unpainted, only its outline
-  float sd = acos(clamp(dot(d, uAt.w > 0.0 ? uAt.xyz : uSunDir), -1.0, 1.0)); c = max(c, uPool * smoothstep(0.55, 0.12, sd + (nl(d.xy * 1.7).g - 0.5) * 0.35) * smoothstep(-0.01, 0.13, d.y + (n3 - 0.5) * 0.05)); float rr = uSunR * (1.0 + (nl(d.xy * 4.0).r - 0.5) * 0.05), disc = smoothstep(rr + px, rr - px, sd);
+  float sd = acos(clamp(dot(d, uSunDir), -1.0, 1.0)); c = max(c, uPool * smoothstep(0.55, 0.12, sd + (nl(d.xy * 1.7).g - 0.5) * 0.35) * smoothstep(-0.01, 0.13, d.y + (n3 - 0.5) * 0.05)); float rr = uSunR * (1.0 + (nl(d.xy * 4.0).r - 0.5) * 0.05), disc = smoothstep(rr + px, rr - px, sd);
   A = mix(A, uSun * (0.94 + 0.1 * grain), disc * (1.0 - cl * 0.55));
   A += uSun * 0.1 * exp(-sd / (uSunR * 2.6)) * uGlow;
   vec3 B = mix(uPaper, uInk, cl * mix(0.1, 0.14, uNight) + st * uNight * 0.9 * uStars);
@@ -52,8 +52,8 @@ void main(){
 }`;
 
 export function createSky() {
-  const uStars = { value: 1 }, uLens = { value: new THREE.Vector4(0, 0, 0.5, 2) }, uBack = { value: 0 }, uAt = { value: new THREE.Vector4(0, 0, 1, 0) };   // uAt: a sun of its own for the last painting
-  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ uniforms: { ...U, uStars, uLens, uBack, uAt }, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false }));
+  const uStars = { value: 1 }, uLens = { value: new THREE.Vector4(0, 0, 0.5, 2) };
+  const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), new THREE.ShaderMaterial({ uniforms: { ...U, uStars, uLens }, vertexShader: VS, fragmentShader: FS, side: THREE.BackSide, depthWrite: false }));
   m.renderOrder = -10; m.frustumCulled = false; m.name = 'sky';
-  return { mesh: m, stars: uStars, lens: uLens.value, back: uBack, sun: uAt.value };
+  return { mesh: m, stars: uStars, lens: uLens.value };
 }

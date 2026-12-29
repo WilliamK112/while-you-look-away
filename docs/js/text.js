@@ -30,7 +30,7 @@ export const UI = {
   gone: T('and walks now only in memory', '斯人已逝'),
   dream: T('and one day I will', '平生夙愿，何事未成？'), dreamPh: T('learn the piano, call home…', '学琴，给家里打电话'), dreamDef: T('An old, unspoken wish', '那桩未了的心愿'),
   worry: T('though my heart still carries', '眉间心上，何忧难平？'), worryPh: T('a word or two', '三两字即可'), worryDef: T('A weight I cannot put down', '那件放不下的事'),
-  begin: T('Step into the painting', '走入画中'), free: T('Wander at leisure', '信步闲游'), about: T('four minutes, four seasons', '四分钟，走完四季'), nolimit: T('no clock, no ending', '不问时辰，四季皆可'),
+  begin: T('Step into the painting', '走入画中'), free: T('Wander at leisure', '信步闲游'), about: T('four minutes, four seasons', '四分钟，走完四季'), nolimit: T('no clock, no ending', '不问时辰，四季皆可'), timed: T('Let time run on', '重入光阴'),
   private: T('Leave any of it blank. What you write is never kept, and never sent.', '不填亦可。所写之字，不留存，不外传。'),
   vr: T('Enter VR', '戴上头显入画'), motion: T('Gentler motion', '画面轻缓些'), sound: T('Sound', '声音'), exit: T('Leave', '离开'),
   wall: T('What you saw, and what you walked past', '看见的，与错过的'), walkedPast: T('you walked past', '擦肩而过'), ahead: T('Still somewhere ahead of you.', '尚在前路。'), wasThere: T('It was there all along, a little to one side.', '它一直都在，只是你没有侧过头。'),
@@ -51,7 +51,7 @@ export const TITLES = [
 
 export const LINES = {
   look: T('Look about you. Colour comes wherever your eyes come to rest.', '环顾四周。目光落处，便有颜色。'),
-  walk: T('W A S D to walk. The whole country is open to you.', '按 W A S D 行走。山高水阔，随处可去。'), walkTouch: T('Drag on the left to walk, on the right to look about you.', '左边轻拖，便是行走；右边轻拖，便是顾盼。'), walkXR: T('The left stick walks. The right stick turns.', '左摇杆行走，右摇杆转身。'),
+  walk: T('W leads on, S leads back, A and D to either bank. Your eyes may wander; your feet keep the way.', 'W 顺流而行，S 往回，A D 去往两岸。眼望何处，不改足下。'), walkTouch: T('Drag on the left to walk; up leads on. Drag on the right to look about. Your feet keep the way.', '左边轻拖是行走，往上便是向前；右边轻拖是顾盼，不改足下。'), walkXR: T('The left stick walks. The right stick turns.', '左摇杆行走，右摇杆转身。'),
   person: T('{name} walks with you. Look over now and then, or they will fall behind.', '{name}与你同行。记得时时相望，莫要走散。'),
   absent: T('{name} is no longer here. You may look, all the same.', '{name}已经远行。你仍可以，多看几眼。'),
   behind: T('{name} is falling behind.', '{name}渐渐落在了身后。'), taken: T('{name} belongs to the years behind you now.', '{name}留在了旧时光里。'),
@@ -72,9 +72,10 @@ export const LINES = {
   flower: T('One night of wind, and a thousand trees are in flower.', '东风夜放花千树。'), here: T('Everyone you ever looked at has come to see you off.', '你看过的，都来送你了。'), there: T('And there they are, when you turn, where the lantern light is low.', '蓦然回首，那人却在，灯火阑珊处。'), moon: T('Beyond them the reeds are white, and the moon is out.', '芦花深处，月色正好。'), bare: T('Only the tree has come. There was so little else you looked at.', '只有这棵树来了。别的，你都未曾细看。'), shore: T('Here the painting ends. Pause, and you may unroll your scroll.', '画到此处，便是尽头。驻足片刻，可展开你的长卷。'), all: T('Here is all your walking, on one scroll.', '此生所行，尽在卷中。'),
   // The last of it: you go in among the reeds, and it is they who can no longer see you.
   myself: T('A whole life of looking, and only now do I see myself.', '看了一生，头一回看见自己。'), road: T('All those years of road, and one look holds them.', '百年来路，一眼望尽。'), reeds: T('The reeds have gone white, and the wind is getting up.', '芦花白了，风也起了。'), slowly: T('“Go gently now.”', '“慢些走。”'), lighter: T('The lighter you grow, the more you seem to carry.', '身子越来越轻，心里却越来越满。'), fades: T('This time, the one who goes out of sight is you.', '这一回，看不见的，是你。'),
-  blank: T('Colour everywhere in the painting, and one blank, in the shape of you.', '满纸丹青，唯独你，是一片留白。'), kept: T('What you looked at has kept its colour.', '你看过的，都还留着颜色。'),
+  blank: T('Colour everywhere in the painting, and one blank, in the shape of you.', '满纸丹青，唯独你，是一片留白。'),
   hold: T('For every step you take towards them, the water takes two.', '你朝他们走一步，水便带你退两步。'),
   against: T('You may look back as long as you like. You may not go back.', '来路可以回望，不可以重走。'),
+  wander: T('Time lets go of your sleeve. Walk wherever you like.', '光阴松开了你的衣袖。山水之间，随意行走。'), again: T('Time takes you by the hand again.', '光阴又牵起了你的手。'),
   carried: [T('Against this river, to stand still is to be carried on.', '逆水行舟，不进则退。'), T('What is behind you is water now. It has already gone on ahead.', '逝者如斯夫，不舍昼夜。'), T('The way back is only ever as long as a look.', '归路，只有一眼那么长。')],
   city: T('When you looked up again, there was a city on the far bank.', '再抬头，对岸已是高楼万丈。'), city2: T('The old town is still there. It only looks smaller now.', '古镇还在，只是显得小了。'), fields: T('“All of this used to be rice.”', '“从前这一带，全是稻田。”'),
   found: T('Small things noticed: {n} of {m}', '一路拾得：{n} / {m}'),

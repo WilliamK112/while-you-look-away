@@ -41,7 +41,7 @@ export function createCaptions(G) {
     const g = gaze(), st = STYLE[kind] || STYLE.caption, c = draw(text, st, o.han, o.dark, o.num), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
     const k = ((st.dist / 1000) * 0.92) * (engine.inXR() ? 0.85 : Math.min(1, reach() / 38)), mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width * k, c.height * k), cardMat(tex)); mesh.renderOrder = 1000 + panels.length;
     scene.add(engine.layerOf(mesh, 3));
-    const P = { mesh, kind, st, t: 0, hold, yaw: g.yaw, pitch: g.pitch, off: [0, 0], at: null, hw: deg(Math.atan((c.width * k) / 2 / st.dist)), hh: deg(Math.atan((c.height * k) / 2 / st.dist)), key: o.key, ...place };
+    const P = { mesh, kind, st, t: 0, hold, yaw: g.yaw, pitch: g.pitch, off: [0, 0], at: null, hw: deg(Math.atan((c.width * k) / 2 / st.dist)), hh: deg(Math.atan((c.height * k) / 2 / st.dist)), th: deg(Math.atan((c.height * k) / 2 / st.dist)) * (1 - (st.px * faces().k * 1.1) / c.height), lift: 0, key: o.key, ...place };
     if (P.off[1] !== undefined && !P.at) for (let i = 0; i < 5; i++) { const q = panels.find((x) => !x.at && x.t < x.hold && Math.abs(x.off[1] - P.off[1]) < x.hh + P.hh); if (!q) break; P.off = [P.off[0], q.off[1] + (q.hh + P.hh) * 0.86]; }
     // One line at a time in one place: what stood there goes first.
     if (!P.at) for (const q of panels) if (!q.at && q.t >= q.hold && Math.abs(q.off[1] - P.off[1]) < q.hh + P.hh) { q.t = Math.max(q.t, q.hold + 0.36); P.t = Math.min(P.t, (q.t - q.hold - 0.8) * 0.8); }
@@ -57,12 +57,14 @@ export function createCaptions(G) {
 
   function update(dt) {
     const g = gaze(), xr = engine.inXR(), z = zoom(), hw = deg(Math.atan(Math.tan(rad(reach())) * z));
+    // While the row of found words shows, the lines at the foot of the picture stand above it.
+    const rim = xr ? 0 : G.wall?.rim ?? 0, foot = rim ? deg(Math.atan(Math.tan(rad(engine.naturalFov() / 2)) * (1 - 2 * rim))) + 0.5 : -90; let lift = 0; for (const P of panels) if (!P.at && P.off[1] < 0) lift = Math.max(lift, foot + P.th - P.off[1]);
     for (let i = panels.length - 1; i >= 0; i--) {
       const P = panels[i]; P.t += dt; P.mesh.material.opacity = Math.min(clamp(P.t / 0.45), clamp((P.hold + 0.8 - P.t) / 0.8)) * (P.dim ?? 1);
       if (P.at) {                                     // beside the thing it speaks of, but always on the screen
         const a = angles(typeof P.at === 'function' ? P.at(p) : P.at), dy = angleDiff(a.yaw, g.yaw), lim = Math.max(2 * z, hw - (P.hw + 2) * z), v = xr ? 24 : camera.fov / 2 - (P.hh * 1.3 + 1) * z;
         const y = g.yaw + clamp(dy, -lim, lim), q = g.pitch + clamp(a.pitch + (P.up ?? -7) * z - g.pitch, -v, v); const k = P.t < dt * 1.5 ? 1 : 1 - Math.exp(-14 * dt); P.yaw += angleDiff(y, P.yaw) * k; P.pitch += (q - P.pitch) * k;
-      } else if (xr) { const dy = angleDiff(g.yaw + P.off[0], P.yaw); if (Math.abs(dy) > 10) P.yaw += dy * (1 - Math.exp(-2.5 * dt)); P.pitch = damp(P.pitch, clamp(g.pitch, -25, 25) + P.off[1], 1.6, dt); } else { P.yaw = g.yaw + P.off[0] * z; P.pitch = g.pitch + P.off[1] * z; }
+      } else if (xr) { const dy = angleDiff(g.yaw + P.off[0], P.yaw); if (Math.abs(dy) > 10) P.yaw += dy * (1 - Math.exp(-2.5 * dt)); P.pitch = damp(P.pitch, clamp(g.pitch, -25, 25) + P.off[1], 1.6, dt); } else { P.lift = P.off[1] < 0 ? (P.t <= dt * 1.5 ? lift : damp(P.lift, lift, 7, dt)) : 0; P.yaw = g.yaw + P.off[0] * z; P.pitch = g.pitch + (P.off[1] + P.lift) * z; }
       position(P); if (P.t > P.hold + 0.8) kill(P);
     }
   }

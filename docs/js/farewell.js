@@ -115,8 +115,8 @@ export function createFarewell(G) {
 
   F.update = (dt, t) => {
     if (!F.on) return; F.t += dt; const xr = engine.inXR(), T = F.t, u0 = clamp((me.s - F.from) / (F.to - F.from));
-    // The road decides, not the clock. Only whoever stands and will not go on is fetched, very slowly, where they stand.
-    still = me.speed < 0.4 ? still + dt : Math.max(0, still - dt * 2); if ((still > 34 && me.s > F.from - 4) || T > 170) creep += dt / 30; if (!F.gone) F.u = Math.max(F.u, u0, Math.min(1, creep)); const u = F.u;
+    // The road decides when it begins. Once it has begun there is no way back: whether you go on, or stand, or turn round and walk to them, it goes on.
+    still = me.speed < 0.4 ? still + dt : Math.max(0, still - dt * 2); if (u0 > 0 || (still > 34 && me.s > F.from - 4) || T > 170) creep = Math.max(creep, 0.0001); if (creep) creep += dt / 13; if (!F.gone) F.u = Math.max(F.u, u0, Math.min(1, creep)); const u = F.u;
     if (!xr && (me.s > F.tree + 2 || u > 0)) F.outT += dt; if (G.calm) { F.out = F.outT > 0.5 ? 1 : 0; if (F.outT < 1.4) { U.uDraw.value = Math.min(1, Math.abs(F.outT - 0.5) * 2.2); dip = 1; } else if (dip) { U.uDraw.value = 1; dip = 0; } } else F.out = easeInOut(F.outT / 3.6);
     me.out = F.out; me.back = lerp(5, 7.4, smooth(u / 0.42)); G.companion.abreast = F.out; me.cap = F.gone ? 0.001 : lerp(3, xr ? 1.25 : 1.55, smooth((me.s - F.tree) / (F.from + 4 - F.tree))); me.still = !!F.gone;
     const g = lerp(-0.38, 0.98, Math.pow(u, 1.3)); pulse.value = smooth((T - 2.4) / 2.6) * (0.75 + 0.25 * Math.sin(t * 2.6));
@@ -135,6 +135,6 @@ export function createFarewell(G) {
     const H = G.tree.home; if (H) gold.stream(xr ? 0 : smooth((u - 0.12) / 0.4) * 0.9, W.set(me.x, me.y, me.z), T1.set(H[0], 0.2, H[2] - 9), dt); G.companion.vit = Math.max(G.companion.vit, 0.02);
   };
   // Once nothing of you is left there is only the gold, and that goes out slowly while the view draws away.
-  F.fade = (dt, T) => { self.visible = hands.visible = false; F.fill = damp(F.fill ?? 0, 0, 0.9, dt); gold.fill(F.fill < 0.01 ? 0 : F.fill); gold.glow(0, 0, 0, 0); G.marsh.lane(0); if (G.tree.home && !G.gather.home) gold.stream(clamp(1 - T / 6) * 0.9, null, null, dt); else gold.stream(0); };
+  F.fade = (dt, T) => { self.visible = hands.visible = false; F.fill = damp(F.fill ?? 0, 0, 0.9, dt); gold.fill(F.fill < 0.01 ? 0 : F.fill); gold.glow(0, 0, 0, 0); G.marsh.lane(0); if (G.tree.home) gold.stream(clamp(1 - T / 6) * 0.9, null, null, dt); else gold.stream(0); };
   F.reset(); return F;
 }
