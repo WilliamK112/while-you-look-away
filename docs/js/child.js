@@ -79,10 +79,16 @@ export function createChild(G) {
   C.gather = (a, b) => { if (C.state !== 'gather') { C.state = 'gather'; C.t = 0; C.age = 40; line.set(0, 0, 0); K.aboard = S.aboard = false; K.y = S.y = 0; ruleT = 99; } Object.assign(K, { x: a[0], z: a[1], goal: a, yaw: to(K, me.x, me.z) }); Object.assign(S, { x: b[0], z: b[1], goal: b, yaw: to(S, me.x, me.z) }); };
 
   // ---- getting about ----
+  // Nobody stands inside anybody, not even while they wave.
+  function aside(q, dt, free = false) {
+    const x0 = q.x, z0 = q.z, move = (x, z) => { if (free) { q.x = x; q.z = z; } else walk.stepTo(q, x, z, 0.32); };
+    const away = (o, r) => { const ox = q.x - o.x, oz = q.z - o.z, gap = Math.hypot(ox, oz); if (gap < r) move(q.x + (ox / (gap || 1)) * (r - gap), q.z + (oz / (gap || 1)) * (r - gap)); }; away(me, 0.85); if (['with', 'left'].includes(G.companion.state) && Math.abs(G.companion.y - q.y) < 1) away(G.companion, 0.78); if (q === S) away(K, 0.6); if (!free) walk.room(q, [me, ...(['with', 'left'].includes(G.companion.state) ? [G.companion] : []), ...C.bodies()], 0.55, 0.3, dt); return Math.hypot(q.x - x0, q.z - z0) / Math.max(dt, 0.001);
+  }
+  const stand = (q, dt) => { q.v = Math.max(q.v, Math.min(4, aside(q, dt))); };
   function go(q, tx, tz, vmax, dt, near = 0.25) {
     const far = Math.hypot(tx - q.x, tz - q.z), free = q.goal || C.state === 'board'; if (!free) { [tx, tz] = walk.fit(tx, tz, q.y, 0.4); [tx, tz] = walk.guide(q, tx, tz); }
     const ex = tx - q.x, ez = tz - q.z, d = Math.hypot(ex, ez) || 0.001, want = far < near ? 0 : Math.min(vmax, (free || q.way?.ok ? d : Math.max(d, 1.5)) * 2.4), x0 = q.x, z0 = q.z; q.vx = damp(q.vx, (ex / d) * want, 5, dt); q.vz = damp(q.vz, (ez / d) * want, 5, dt); const move = (x, z) => { if (free) { q.x = x; q.z = z; } else walk.stepTo(q, x, z, 0.32); }; move(q.x + q.vx * dt, q.z + q.vz * dt);
-    const away = (o, r) => { const ox = q.x - o.x, oz = q.z - o.z, gap = Math.hypot(ox, oz); if (gap < r) move(q.x + (ox / (gap || 1)) * (r - gap), q.z + (oz / (gap || 1)) * (r - gap)); }; away(me, 0.85); if (['with', 'left'].includes(G.companion.state) && Math.abs(G.companion.y - q.y) < 1) away(G.companion, 0.78); if (q === S) away(K, 0.6); if (!free) walk.room(q, [me, ...(['with', 'left'].includes(G.companion.state) ? [G.companion] : []), ...C.bodies()], 0.55, 0.3, dt);
+    aside(q, dt, free);
     q.v = Math.min(Math.hypot(q.vx, q.vz), Math.hypot(q.x - x0, q.z - z0) / Math.max(dt, 0.001) + 0.05);
     if (q.v > 0.35) q.yaw += angleDiff(deg(Math.atan2(q.vx, -q.vz)), q.yaw) * (1 - Math.exp(-7 * dt)); return far;
   }
@@ -94,7 +100,7 @@ export function createChild(G) {
   // Running ahead, and pointing. A child sees the small things first.
   function play(q, dt, t, lamp, side, lead) {
     const h = rad(me.yawBody), c = Math.cos(h), n = Math.sin(h), vmax = clamp(me.speed * 1.35 + 2.8, 2.8, 9.5), hot = G.finds.hot, down = lamp ? 'lamp' : 'down'; C.leads = false;
-    if (hot && hot === q.f && hot.t < 2) { if (hot.t < 0.05 + dt) sound.laugh(q, q.fig.age); q.vx *= 0.8; q.vz *= 0.8; q.v *= 0.8; face(q, me.x, me.z, dt); line.set(0, 0, 0); return { how: lamp ? 'up2' : 'up', hop: hopping(hot.t, 4, 0.24), look: atMe(q) }; }
+    if (hot && hot === q.f && hot.t < 2) { if (hot.t < 0.05 + dt) sound.laugh(q, q.fig.age); q.vx *= 0.8; q.vz *= 0.8; q.v *= 0.8; stand(q, dt); face(q, me.x, me.z, dt); line.set(0, 0, 0); return { how: lamp ? 'up2' : 'up', hop: hopping(hot.t, 4, 0.24), look: atMe(q) }; }
     const f = G.phoneUp ? null : G.finds.next(); if (f !== q.f) { q.f = f; q.pt = 0; q.side = f && angleDiff(deg(Math.atan2(f.at.x - me.x, me.z - f.at.z)), me.yawBody) > 0 ? -1 : 1; }
     if (f && f !== q.skip) {
       const dx = f.at.x - me.x, dz = f.at.z - me.z, d = Math.hypot(dx, dz) || 1, k = clamp(d * 0.42, 1.9, 4.6), w = 1.05 * q.side, left = go(q, me.x + (dx / d) * k - (dz / d) * w, me.z + (dz / d) * k + (dx / d) * w, vmax, dt, 0.45); C.leads = true;
@@ -120,7 +126,7 @@ export function createChild(G) {
     if (st === 'drop') {                                // colour, falling
       const u = T / 1.1; drop.visible = u < 1; drop.position.set(K.x, 10 * (1 - u * u) + 0.1, K.z); drop.scale.set(1, 1 + 0.9 * u, 1); if (u >= 1) { sound.drop(K); for (const r of [0.5, 0.9, 1.4]) water.ring(K.x, K.z, r); C.state = 'first'; C.t = 0; C.wetT = 0; pool.set(0.1, 0.7); sound.lullaby('box'); }
     } else if (st === 'first') {                        // and somebody takes their first steps, while you watch
-      const fell = C.fall, down = fell !== undefined && T - fell < 1.5, sit = down ? Math.sin(Math.PI * clamp((T - fell) / 1.5)) : 0; let left = C.dist; if (T > 1.5 && !down && (view || T > 9)) { left = go(K, me.x, me.z, 1.05, dt, 1.2); if (fell === undefined && T > 3 && C.dist < 6.2) { C.fall = T; water.ring(K.x, K.z, 0.9); sound.ripple(K); } } else { K.vx *= 0.8; K.vz *= 0.8; K.v *= 0.8; } face(K, me.x, me.z, dt);
+      const fell = C.fall, down = fell !== undefined && T - fell < 1.5, sit = down ? Math.sin(Math.PI * clamp((T - fell) / 1.5)) : 0; let left = C.dist; if (T > 1.5 && !down && (view || T > 9)) { left = go(K, me.x, me.z, 1.05, dt, 1.2); if (fell === undefined && T > 3 && C.dist < 6.2) { C.fall = T; water.ring(K.x, K.z, 0.9); sound.ripple(K); } } else { K.vx *= 0.8; K.vz *= 0.8; K.v *= 0.8; stand(K, dt); } face(K, me.x, me.z, dt);
       const e = clamp(T / 0.8), pop = e < 1 ? 1 + 2.2 * Math.pow(e - 1, 3) + 1.2 * Math.pow(e - 1, 2) : 1; draw(K, dt, t, { age: 1, how: 'out', wob: 0.32 * Math.sin(t * 5.2) * (1 - sit), sit, look: atMe(K) }); big.root.scale.setScalar(Math.max(0.02, pop));
       if (left < 2 || T > 16 || K.z > me.z + 3) { C.state = 'with'; C.t = 0; C.hello = 0; C.fall = undefined; big.root.scale.setScalar(1); sound.laugh(K, 1); captions.near(() => C.over, say(LINES.kid, G.vars), 4.4, { key: 'child', up: 5 }); G.onLook('child', C.at, 2); }
     } else if (st === 'with') {
@@ -128,7 +134,7 @@ export function createChild(G) {
       const lo = free ? Math.min(6.5, C.age + dt * 0.7) : clamp(G.years() - BORN - 1, 1, 27);
       if (view) { if (C.away > 0.6 && C.age - C.seen > 1.5) { C.marks.push(C.seen); measure(); sound.grow(K); C.hello = 0; if (!C.told.grew) { C.told.grew = 1; captions.near(() => C.over, say(LINES.grew, G.vars), 4, { key: 'child', up: 5 }); } } C.seen = C.age; C.away = 0; if (!free && C.age < lo - 5) C.age += dt * 1.2; } else { C.away += dt; C.age = free ? lo : Math.min(lo + 4, Math.max(C.age + dt * 0.55, lo)); }
       C.hello += dt; const a = C.age, teen = a > 13 && a < 18.6; C.idle = C.looked && C.dist < 14 ? Math.max(0, C.idle - dt * 3.5) : Math.min(3, C.idle + dt); if (C.dist > 15 && !view) beside(K, G.yaw - 110, 7);
-      let o; if (G.phoneUp) { K.vx *= 0.9; K.vz *= 0.9; K.v = 0; o = {}; } else if (C.hello < 2.2) { K.vx *= 0.85; K.vz *= 0.85; K.v *= 0.85; face(K, me.x, me.z, dt); o = { how: 'wave', hop: a < 12 ? hopping(C.hello, 2, 0.14) : 0, look: atMe(K) }; } else if (a < 13) o = play(K, dt, t, false, -1.7, 3.8);
+      let o; if (G.phoneUp) { K.vx *= 0.9; K.vz *= 0.9; K.v = 0; stand(K, dt); o = {}; } else if (C.hello < 2.2) { K.vx *= 0.85; K.vz *= 0.85; K.v *= 0.85; stand(K, dt); face(K, me.x, me.z, dt); o = { how: 'wave', hop: a < 12 ? hopping(C.hello, 2, 0.14) : 0, look: atMe(K) }; } else if (a < 13) o = play(K, dt, t, false, -1.7, 3.8);
       else {                                            // nearly grown: a little further off, and looking at their own hands
         line.set(0, 0, 0); C.leads = false; const h = rad(me.yawBody), sd = teen ? -2.9 : -1.9, ld = teen ? 5 : 3.4; go(K, me.x + Math.cos(h) * sd + Math.sin(h) * ld, me.z + Math.sin(h) * sd - Math.cos(h) * ld, clamp(me.speed * 1.3 + 2.2, 2.2, 9), dt, 0.6); const busy = teen && C.idle > 1.4; if (C.busy && !busy) C.hello = 0.6; C.busy = busy; o = { how: busy ? 'phone' : 'down', look: busy ? [0, -0.5] : C.looked ? atMe(K) : [0, 0] };
       }
@@ -144,7 +150,7 @@ export function createChild(G) {
       const stop = me.s + 9; BT.v = damp(BT.v, clamp((BT.s - stop) * 0.55, 0, 9), 2, dt); if (BT.s - stop < 7) BT.open = damp(BT.open, 0.12, 1.5, dt); const p = deck(-1.15), p2 = deck(-1.95); K.aboard = S.aboard = true; Object.assign(K, { x: p.x, y: p.y, z: p.z, v: 0 }); Object.assign(S, { x: p2.x, y: p2.y, z: p2.z, v: 0 }); face(K, me.x, me.z, dt); face(S, me.x, me.z, dt); draw(K, dt, t, { age: 40, old: 0.35, how: BT.s - me.s < 40 ? 'wave' : 'down', look: atMe(K) }); draw(S, dt, t, { age: 4, how: 'up2', hop: hopping(t % 1.8, 2, 0.12) });
       if (BT.s - stop < 1.2 || T > 14) { C.state = 'home'; C.t = 0; K.aboard = S.aboard = false; K.y = S.y = 0; sound.laugh(S, 4); sound.ripple(S); captions.near(() => v3(S.x, S.y + 1.7, S.z), say(LINES.home, G.vars), 4.6, { key: 'child', up: 6 }); G.onLook('child', C.at, 3); }
     } else if (st === 'home' || st === 'gather') {      // two of them now
-      if (st === 'home') { BT.off = damp(BT.off, -half(BT.s) + 3, 0.5, dt); BT.v = 0; draw(S, dt, t, { age: 4, ...play(S, dt, t, true, -0.9, 3.4) }); const h = rad(me.yawBody); if (T < 1.6) { face(K, me.x, me.z, dt); K.v = 0; } else go(K, me.x - Math.cos(h) * 1.9 + Math.sin(h) * 2.6, me.z - Math.sin(h) * 1.9 - Math.cos(h) * 2.6, clamp(me.speed * 1.3 + 2.2, 2.2, 9), dt, 0.5); draw(K, dt, t, { age: 40, old: 0.35, how: T < 1.6 ? 'wave' : 'down', look: C.looked ? atMe(K) : [0, 0] }); if (C.dist > 18 && !view) beside(K, G.yaw - 110, 7); if (Math.hypot(S.x - me.x, S.z - me.z) > 18 && G.gazeAngle(v3(S.x, 1, S.z)) > 40) beside(S, G.yaw - 130, 6); }
+      if (st === 'home') { BT.off = damp(BT.off, -half(BT.s) + 3, 0.5, dt); BT.v = 0; draw(S, dt, t, { age: 4, ...play(S, dt, t, true, -0.9, 3.4) }); const h = rad(me.yawBody); if (T < 1.6) { face(K, me.x, me.z, dt); K.v = 0; stand(K, dt); } else go(K, me.x - Math.cos(h) * 1.9 + Math.sin(h) * 2.6, me.z - Math.sin(h) * 1.9 - Math.cos(h) * 2.6, clamp(me.speed * 1.3 + 2.2, 2.2, 9), dt, 0.5); draw(K, dt, t, { age: 40, old: 0.35, how: T < 1.6 ? 'wave' : 'down', look: C.looked ? atMe(K) : [0, 0] }); if (C.dist > 18 && !view) beside(K, G.yaw - 110, 7); if (Math.hypot(S.x - me.x, S.z - me.z) > 18 && G.gazeAngle(v3(S.x, 1, S.z)) > 40) beside(S, G.yaw - 130, 6); }
       else for (const q of [K, S]) if (q.goal) { const d = go(q, q.goal[0], q.goal[1], 7, dt, 0.2); if (d < 0.6) face(q, me.x, me.z, dt); const small = q === S, wav = small || Math.sin(t * 0.4 + 1) > 0.2; draw(q, dt, t, { age: small ? 4 : 40, old: small ? 0 : 0.35, how: d > 0.6 ? (small ? 'lamp' : 'down') : small ? 'up2' : wav ? 'wave' : 'down', hop: small ? hopping(t % 2.6, 3, 0.16) : 0, look: atMe(q) }); }
     }
 

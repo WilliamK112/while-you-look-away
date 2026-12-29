@@ -23,7 +23,7 @@ export const PLACES = {
 // [x, z, half length, half depth, turn] is long.
 const BODY = {
   kite: [[0, 0, 0.3]], swing: [[0, 0, 1.75, 1.45, 0]], butterfly: [[0, 0, 0.6]], cat: [[0, 0, 1.62, 0.3, 0]], nest: [[0, 0, 0.25]],
-  frog: [[0, 0, 0.4]], dog: [[0, 0, 0.35]], music: [[0, 0.1, 0.6]], lotus: [[0, 0, 0.22]], dragonfly: [[0, 0, 0.15]],
+  frog: [[0, 0, 0.4]], music: [[0, 0, 1.05]], lotus: [[0, 0, 0.22]], dragonfly: [[0, 0, 0.15]],
   fireflies: [[0, 0, 0.35]], buffalo: [[0, 0, 0.5, 1.5, Math.PI + 0.7]], elders: [[0, 0, 1.0, 0.42, 0]], deer: [[0, 0, 0.3, 0.8, 1.92], [-1.22, 0.45, 0.5]],
   fox: [[-0.59, 0.32, 0.3, 0.95, 2.07]], rabbit: [[0, 0, 0.45]], stove: [[0, 0, 1.15, 0.62, 0]], ducks: [[0, 0, 0.95]],
 };
