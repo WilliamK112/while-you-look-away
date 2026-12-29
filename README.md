@@ -1,39 +1,40 @@
 # While You Look Away · 看不见的时候
 
-![Someone in a blue robe under a red umbrella walks on a river towards a stone bridge. At the edges, where nobody is looking, the picture fades to grey ink.](docs/cover.jpg)
+![Someone in a blue robe under a red umbrella walks on a river, past a red pavilion, towards a stone bridge and a low red sun. At the edges, where nobody is looking, the picture fades to grey ink.](docs/cover.jpg)
 
 You step into a flat Chinese ink painting, it opens into a place you can walk through, and you walk through one life. Colour comes to whatever you look at and leaves whatever you don't.
 
-**[Open it in your browser](https://williamk112.github.io/while-you-look-away/)**. A walk takes about four minutes. Headphones recommended.
+**[Open it in your browser](https://williamk112.github.io/while-you-look-away/)**. A walk takes about five minutes. Headphones recommended.
 
 ## What happens
 
-The river is a life: spring at twenty, summer at forty, autumn at sixty, winter at eighty. You can walk on the water, up the banks, through the village and over the bridges.
+The river is a life: a spring village at twenty, an old walled city in summer rain at forty, an autumn town at sixty, a frozen lake at eighty. You can walk on the water, up the banks, through the villages and over the bridges.
 
 - **Someone you love** walks beside you under a red umbrella. If you never look at them, they fall behind.
 - **The thing you keep putting off** is a golden paper crane. It waits up a bank or on top of a bridge, so you have to leave the road to reach it.
 - **A worry** is a crow. The longer you look at it, the more of them there are.
-- **Your phone** buzzes. Pick it up and the years go by.
+- **Four things steal your years:** your phone, a gold coin that rolls away, a rider who calls that everybody else is ahead, and a game of Go that never ends. Keep watching and the years go by. The phone is the only modern thing in this world, on purpose.
 - **A small child** joins you, runs ahead to show you things, and is taller every time you look back. One day there is a boat.
 - **A tree** you planted at twenty grows only while you aren't watching.
-- **Sixteen small things** are waiting along the way: a kite, a cat on a wall, two old people sharing an orange. A red ring closes round what you notice, and it goes into your scroll as a small painting.
+- **Twenty-eight small things** are waiting along the way: a frog, a fox in the snow, two old people sharing an orange. A red ring closes round what you notice. You keep it as a small painting, with a seal that carries one character of a poem: *Spring has its hundred flowers, and autumn has its moon. Summer has its cool wind, and winter has its snow. If no idle worry hangs upon your heart, every season is the best season of your life.* (Wumen, Song dynasty)
+- **A white wall** shows what you found, and pale sketches of what you walked past.
 - **Time** rolls the painting up behind you. You can look back, but you can't go back.
 
-At the end you turn round, and everyone and everything you really looked at is standing under your tree. Then the world goes flat again: it becomes a painting with you in it, and unrolls into one long scroll, coloured only where you looked. You can save it as a picture.
+At the end you turn round, and everyone and everything you really looked at is standing under your tree. Then the world goes flat again: it becomes a painting with you in it, and unrolls into one long scroll, coloured only where you looked. Then it asks what you would change if this were the next ten years. Draw a bamboo slip, and it gives you one small thing to do today. You can save your scroll as a picture.
 
 The story is told in pictures first, so it can be followed without reading: a red umbrella, a golden crane, a crow, a child who grows up. The words come in English, 中文, Español, Français, Português, Deutsch, 日本語, 한국어, العربية and हिन्दी. The translations were written by an AI and have not been checked by native speakers yet; corrections are welcome in `docs/js/lang/`.
 
-"Wander freely" leaves out the clock, the phone and the worry, so you can explore all four seasons and look for the small things.
+"Wander freely" leaves out the clock, everything that steals time and the worry, so you can explore all four seasons and look for the small things.
 
 ## Controls
 
-| | Walk | Look | Put the phone down |
+| | Walk | Look | Let go (of the phone, and the others) |
 |---|---|---|---|
 | Computer | W A S D, Shift to run | mouse | click, or space |
 | Phone or tablet | left thumb | right thumb | tap |
 | VR headset | left stick, or hold the trigger | turn your head, right stick to turn further | trigger |
 
-Esc pauses. M turns the sound off and on. The headset mode is built in but has not been tested on a real headset yet.
+Tab or Esc pauses and shows your wall. M turns the sound off and on. The headset mode is built in but has not been tested on a real headset yet.
 
 ## Your answers
 
@@ -51,7 +52,7 @@ Then open http://localhost:3001. You need an internet connection, because three.
 
 ## How it is made
 
-Plain JavaScript modules with three.js, WebXR, GLSL shaders and the Web Audio API. There are no image, 3D model or sound files: the mountains, trees, houses, people, ink, music and every sound are made by code while you watch. The one picture file, `docs/cover.jpg`, is a still for this page. The fonts are Cormorant Garamond, Noto Serif SC and Ma Shan Zheng, all under the SIL Open Font License.
+Plain JavaScript modules with three.js, WebXR, GLSL shaders and the Web Audio API. There are no 3D model or sound files: the mountains, trees, houses, people, ink, music and every sound are made by code while you watch. There are two picture files, both made with the piece itself: `docs/unseen.jpg` holds the ink sketches for the wall, and `docs/cover.jpg` is a still for this page. The fonts are Cormorant Garamond, Noto Serif SC and Ma Shan Zheng, all under the SIL Open Font License.
 
 `docs/` is the whole website, served as it is. `docs/js/main.js` is the way in, `docs/js/text.js` holds every line of text in English and Chinese, `docs/js/lang/` the other eight languages, and `docs/js/config.js` holds the seasons and their colours.
 
