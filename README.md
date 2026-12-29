@@ -54,7 +54,7 @@ Then open http://localhost:3001. You need an internet connection, because three.
 
 ## How it is made
 
-Plain JavaScript modules with three.js, WebXR, GLSL shaders and the Web Audio API. There are no 3D model or sound files: the mountains, trees, houses, people, ink, music and every sound are made by code while you watch. There are two picture files, both made with the piece itself: `docs/unseen.jpg` holds the ink sketches for the wall, and `docs/cover.jpg` is a still for this page. The fonts are Cormorant Garamond, Noto Serif SC and Ma Shan Zheng, all under the SIL Open Font License.
+Plain JavaScript modules with three.js, WebXR, GLSL shaders and the Web Audio API. There are no 3D model or sound files: the mountains, trees, houses, people, ink, music and every sound are made by code while you watch. There are three picture files, all made with the piece itself: `docs/seen.jpg` holds small paintings of the things you can notice, `docs/unseen.jpg` holds the ink sketches of the same things for the wall, and `docs/cover.jpg` is a still for this page. The fonts are Cormorant Garamond, Noto Serif SC and Ma Shan Zheng, all under the SIL Open Font License.
 
 `docs/` is the whole website, served as it is. `docs/js/main.js` is the way in, `docs/js/text.js` holds every line of text in English and Chinese, `docs/js/lang/` the other eight languages, and `docs/js/config.js` holds the seasons and their colours.
 
