@@ -123,8 +123,12 @@ export function createFlora(land) {
       m.computeBoundingSphere(); m.boundingSphere.radius += 9; (k.endsWith(':1') ? land.near : land.far).add(m); land.bins.push([m, +k.split(':')[0] * 70, +k.split(':')[0] * 70 + 70]);
     }
   };
+  // The small things, and where along the river you would first see them. What would stand in between goes behind them.
+  const SMALL = [[40, 8.6, 1], [80, 4.2, 1], [127, pathD(127) - 1.5, -1], [147, pathD(147) + 3.9, -1], [190, pathD(190) + 1.9, 1], [266, 11, 1], [287, pathD(287) + 1.7, -1], [345, 4.4, 1], [362, 1.6, -1]];
+  const hides = (s, d, side) => SMALL.find(([fs, fd, on]) => on === side && Math.abs(s - fs) < 18 && d < fd + 2 && [17, 12, 8, 4, 0].some((u) => { const b = half(fs) + fd, k = clamp(((s - fs + u) * u + (half(s) + d) * b) / (u * u + b * b)); return Math.hypot(s - fs + u - k * u, half(s) + d - k * b) < 2.7; }));
   // Nothing is planted on the footpath, in a wall, or on the steps of a bridge.
   const room = (s, d, side) => {
+    const f = hides(s, d, side); if (f) d = f[1] + 3.4 + 2.5 * Math.abs(Math.sin(s));
     const near = d - pathD(s); if (Math.abs(near) < 1.25) d = pathD(s) + (near < 0 && pathD(s) > 3.4 ? -1.3 : 1.6);
     for (const [g, r, far] of [[105, 4.2, 14], [325, 4.6, 18]]) if (Math.abs(s - g) < r && d < far) s = g + (s < g ? -r : r);
     const p = onBank(s, d, side, v3());
@@ -153,7 +157,7 @@ export function createFlora(land) {
   plant(pine, dark, foliage('#2f6a57'), [...row(6, 40, 104, 8, 20, 0.7, 1.1), ...row(8, 222, 322, 6, 20, 0.8, 1.2)], 'pine');
   plant(pine, dark, foliage('#5d7fa6'), row(12, 328, 410, 3, 18, 0.8, 1.25), 'pine');
   plant(bare, dark, foliage('#f4f8ff'), row(12, 326, 412, 1.5, 12, 0.8, 1.3), 'bare');
-  plant(plum, dark, foliage('#e23c55'), row(12, 326, 414, 1.0, 9, 0.8, 1.3), 'plum');
+  const q = onBank(362, 1.6, -1, v3()); plant(plum, dark, foliage('#e23c55'), [...row(12, 326, 414, 1.0, 9, 0.8, 1.3), [q.x, q.y, q.z, 0.6, 1.25]], 'plum');
 
   // Rows of small trees far back, one touch of the brush each.
   const dab = new THREE.BufferGeometry(); { const B = new Build(), r2 = mulberry32(9); for (let i = 0; i < 17; i++) { const a = r2() * TAU, d = Math.sqrt(r2()) * 0.95, y = 1.25 + r2() * 1.35 * (1 - d * 0.45), t = 0.72 + 0.2 * (y - 1.2) + r2() * 0.16, c = v3(Math.cos(a) * d, y, Math.sin(a) * d); card(B, c, 0.95 + r2() * 0.45, LEAF.broad, v3(c.x, (y - 1.5) * 0.9, c.z).normalize(), [t, t, t * 0.94], 0.4, r2); } dab.copy(B.geo()); }

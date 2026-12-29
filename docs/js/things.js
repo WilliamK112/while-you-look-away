@@ -32,9 +32,12 @@ export function createDream(G) {
   C.perch = perch;
   C.reset = () => { Object.assign(C, { state: 'off', held: 0, look: 0, years: null, told: {}, n: 0, k: 0 }); g.visible = false; fauna.cranes.set(0); };
   C.start = () => { if (C.state !== 'off') return; C.at.set(walk.me.x + 4, 16, walk.me.z - 60); g.visible = true; perch(27); };
+  // Nobody came for it, and the walk is over: it goes on without you.
+  C.leave = () => { if (C.state !== 'fly' && C.state !== 'wait') return; C.from.copy(C.at); C.to.set(C.at.x + 40, 60, C.at.z - 150); C.t = 0; C.looked = false; C.state = 'gone'; };
   C.update = (dt, t) => {
     if (C.state === 'off') return; const me = walk.me; C.t += dt;
-    if (C.state === 'done') { C.looked = false;       // it wheels above you for the rest of your life
+    if (C.state === 'gone') { if (!g.visible) return; const u = clamp(C.t / 9); C.at.lerpVectors(C.from, C.to, u * u); C.yaw = 15; if (u >= 1) g.visible = false; }
+    else if (C.state === 'done') { C.looked = false;       // it wheels above you for the rest of your life
       const a = t * 0.35; C.at.lerp(v3(me.x + Math.cos(a) * 9, 9 + Math.sin(t * 0.6), me.z - 8 + Math.sin(a) * 9), 1 - Math.exp(-1.2 * dt)); C.yaw = -deg(a) + 180; fauna.cranes.c.lerp(v3(me.x, 0, me.z), 1 - Math.exp(-0.6 * dt)); fauna.cranes.set(clamp(lerp(1, G.age > 2.5 ? 0.4 : 0.14, smooth((C.t - 12) / 16)))); U.uAll.value = Math.max(0, 1 - C.t / 11) * smooth(C.t / 1.4);
     } else {
       const d = Math.hypot(C.at.x - me.x, C.at.z - me.z, (C.at.y - me.y - 1.6) * 1.2), ang = G.gazeAngle(C.at), lookd = ang < clamp(deg(Math.atan(1.6 / Math.max(1, d))), 6, 24) && !G.phoneUp; C.looked = lookd; if (lookd) C.look += dt;
@@ -62,8 +65,9 @@ export function createWorry(G) {
   function perch() { const s = walk.me.s + 15 + (C.n % 3) * 3, side = C.n++ % 2 ? -1 : 1, off = 3.2 + (C.n % 3); if (s > 452) return; const x = mid(s) + side * off * (s > 380 ? 1 : 1) + (walk.me.x - mid(walk.me.s)) * 0.55, y = Math.max(0, groundAt(x, -s)); g.position.set(x, y, -s); g.rotation.y = Math.PI * 0.85 * side; C.state = 'perch'; C.t = 0; g.visible = true; sound.wings(g.position, 4); }
   C.reset = () => { Object.assign(C, { state: 'off', load: 0, peak: 0, look: 0, n: 0, caw: 3, told: {}, t: 0 }); g.visible = false; fauna.crows.set(0); U.uStain.value = 0; };
   C.start = () => { if (C.state === 'off') perch(); };
+  C.leave = () => { if (C.state !== 'off') C.state = 'gone'; g.visible = false; C.looked = false; };
   C.update = (dt, t) => {
-    if (C.state === 'off') return; const me = walk.me; C.t += dt; C.at.copy(g.position); C.at.y += 1.8;
+    if (C.state === 'off') return; const me = walk.me; if (C.state === 'gone') { C.load = Math.max(0, C.load - dt * 0.2); fauna.crows.set(C.load); U.uStain.value = damp(U.uStain.value, 0, 1.5, dt); return; } C.t += dt; C.at.copy(g.position); C.at.y += 1.8;
     const d = Math.hypot(C.at.x - me.x, C.at.z - me.z), a = G.gazeAngle(C.at), up = G.gazeAngle(v3(me.x, me.y + 40, me.z - 30)), at = !G.phoneUp && ((C.state === 'perch' && a < clamp(deg(Math.atan(0.8 / d)), 4.5, 16) && d < 34) || (C.load > 0.25 && up < 26)); C.looked = at;
     C.load = clamp(C.load + (at ? 0.17 : -0.028) * dt); C.peak = Math.max(C.peak, C.load); if (at) C.look += dt;
     if (at && !C.told.name) { C.told.name = 1; captions.near(() => C.at, say(LINES.worry, G.vars), 3.2, { key: 'worry', up: 8 }); }
@@ -88,7 +92,7 @@ export function createPhone(G) {
       const i = Math.floor(P.scroll), f = P.scroll - i, e = f < 0.35 ? smooth(f / 0.35) : 1; for (const k of [0, 1]) {
         const c = (P.cards[i + k] ??= card(i + k)), y = (k - 1 + (1 - e)) * SH; if (y > SH || y < -SH) continue; const g = x.createLinearGradient(0, y, SW, y + SH); g.addColorStop(0, c.a); g.addColorStop(1, c.b); x.fillStyle = g; x.fillRect(0, y, SW, SH);
         for (const [bx, by, br] of c.blobs) { x.fillStyle = 'rgba(255,255,255,0.13)'; x.beginPath(); x.arc(bx + Math.sin(P.t * 2 + br) * 18, y + by, br, 0, TAU); x.fill(); } x.fillStyle = 'rgba(0,0,0,0.28)'; x.fillRect(0, y + SH * 0.7, SW, SH * 0.3);
-        x.fillStyle = '#fff'; x.font = font(38, 700); x.textAlign = 'left'; x.textBaseline = 'middle'; wrapText(x, c.text, SW - 110).slice(0, 3).forEach((l, j) => x.fillText(l, 24, y + SH - 150 + j * 46)); x.textAlign = 'center'; x.font = font(46); ['♥', '✉', '↗'].forEach((s, j) => { x.fillStyle = j === 0 && c.liked ? '#ff3b5c' : '#fff'; x.fillText(s, SW - 42, y + SH * 0.5 + j * 88); }); x.font = font(20, 600); x.fillStyle = '#fff'; x.fillText(c.n, SW - 42, y + SH * 0.5 + 36);
+        x.fillStyle = '#fff'; x.font = font(38, 700); x.textAlign = 'left'; x.textBaseline = 'middle'; x.direction = lang.rtl ? 'rtl' : 'ltr'; x.textAlign = lang.rtl ? 'right' : 'left'; wrapText(x, c.text, SW - 110).slice(0, 3).forEach((l, j) => x.fillText(l, lang.rtl ? SW - 84 : 24, y + SH - 150 + j * 46)); x.direction = 'ltr'; x.textAlign = 'center'; x.font = font(46); ['♥', '✉', '↗'].forEach((s, j) => { x.fillStyle = j === 0 && c.liked ? '#ff3b5c' : '#fff'; x.fillText(s, SW - 42, y + SH * 0.5 + j * 88); }); x.font = font(20, 600); x.fillStyle = '#fff'; x.fillText(c.n, SW - 42, y + SH * 0.5 + 36);
       }
     } else {
       const g = x.createLinearGradient(0, 0, 0, SH); g.addColorStop(0, '#1a2c52'); g.addColorStop(1, '#080b14'); x.fillStyle = g; x.fillRect(0, 0, SW, SH); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = font(84, 300); x.fillText(['8:20', '14:40', '18:06', '23:58'][clamp(Math.round(G.age), 0, 3)], SW / 2, 150);
@@ -126,14 +130,14 @@ export function createTree(G, flora) {
   const p0 = onBank(13, 4.6, 1); T.group = g;
   // On the unrolled scroll it stands where you planted it, as big as it has grown.
   T.plant = (size = lerp(0.5, 1.45, smooth(T.grow))) => { g.position.copy(p0); g.position.y -= 0.1; g.scale.setScalar(size); g.visible = true; };
-  T.reset = () => { Object.assign(T, { grow: 0, moved: false, on: true, told: false, watched: 0 }); T.plant(0.13); g.visible = true; };
+  T.reset = () => { Object.assign(T, { home: null, grow: 0, moved: false, on: true, told: false, watched: 0 }); T.plant(0.13); g.visible = true; };
   T.update = (dt) => {
     if (!T.on) { g.visible = false; return; } const me = walk.me; T.at.copy(g.position); T.at.y += 5 * g.scale.x; const seen = G.gazeAngle(T.at) < 14 && !G.phoneUp; if (seen) T.watched += dt;
     T.grow = clamp(T.grow + (seen && !T.moved ? -0.02 : 1 / 190) * dt);
     if (!T.told && Math.hypot(p0.x - me.x, p0.z - me.z) < 13 && G.gazeAngle(v3(p0.x, p0.y + 1, p0.z)) < 20 && !captions.busy) { T.told = true; captions.near(v3(p0.x, p0.y + 1.2, p0.z), say(LINES.seed, G.vars), 4.6, { key: 'tree', up: 9 }); }
     // When its place has been rolled up it goes on growing, behind everything, taller than time.
     if (!G.free && !T.moved && G.edge > -6 && G.gazeAngle(T.at) > 70) T.moved = true;
-    if (T.moved) { const s = G.edge - 22; g.position.set(mid(s) + 5, -2, -s); g.scale.setScalar(lerp(1.7, 3.1, smooth(T.grow))); } else { g.position.copy(p0); g.position.y -= 0.1; g.scale.setScalar(lerp(0.13, 0.85, smooth(T.grow * 3))); }
+    if (T.home) { g.position.set(T.home[0], T.home[1], T.home[2]); g.scale.setScalar(T.home[3]); } else if (T.moved) { const s = G.edge - 22; g.position.set(mid(s) + 5, -2, -s); g.scale.setScalar(lerp(1.7, 3.1, smooth(T.grow))); } else { g.position.copy(p0); g.position.y -= 0.1; g.scale.setScalar(lerp(0.13, 0.85, smooth(T.grow * 3))); }
   };
   return T;
 }

@@ -50,7 +50,7 @@ export function createEngine(canvas) {
   scene.add(rig);
 
   // ---- a frame: the mirror, the world, the paper, then whatever lies on top ----
-  const post = createPost(renderer), over = new Set();
+  const post = createPost(renderer), over = new Set(), shots = [];
   let water = null, session = null;
   const fit = () => {
     const p = renderer.getPixelRatio(), w = Math.max(2, Math.round(window.innerWidth * p)), h = Math.max(2, Math.round(window.innerHeight * p));
@@ -63,7 +63,7 @@ export function createEngine(canvas) {
     if (session) { renderer.clear(); renderer.render(scene, camera); return; }
     if (water) water.reflect(scene, camera);
     camera.layers.set(LAYER.world); camera.layers.enable(LAYER.surface);
-    post.render(scene, camera);
+    post.render(scene, camera); if (shots.length) shots.splice(0).forEach((fn) => fn(canvas));
     camera.layers.set(LAYER.over); renderer.clearDepth(); renderer.render(scene, camera);
     camera.layers.enable(LAYER.world); camera.layers.enable(LAYER.surface);
   }
@@ -225,6 +225,7 @@ export function createEngine(canvas) {
     refit: fit, sticks, enterXR, exitXR, supports, haptic, snapTurn, fitFov, naturalFov, step, prewarm,
     setManual: (on) => { manual = on; },
     setIdle: (on) => { idle = on; },
+    snapshot: (fn) => { if (!session) shots.push(fn); },
     setSnap: (on) => { snapEnabled = on; },
     inXR: () => !!session,
     isAR: () => mode === 'immersive-ar',

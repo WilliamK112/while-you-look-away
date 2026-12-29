@@ -7,14 +7,16 @@ export const v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 export const UP = v3(0, 1, 0);
 
 export class Build {
-  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.w = []; this.i = []; this.m = null; this.col = [1, 1, 1]; this.part = 0; }
+  constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.w = []; this.i = []; this.m = null; this.col = [1, 1, 1]; this.part = 0; this.live = 0; }
   vert(p, n, u, v, c = this.col, w = this.part) {
     if (this.m) { p = p.clone().applyMatrix4(this.m); n = n.clone().transformDirection(this.m); }
     this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v); this.c.push(c[0], c[1], c[2]); this.w.push(w); return this.p.length / 3 - 1;
   }
   // Everything added inside fn is placed by this matrix.
   at(x, y, z, ry, fn, scale = 1, rx = 0, rz = 0) { const old = this.m, m = new THREE.Matrix4().compose(v3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), v3(scale, scale, scale)); this.m = old ? old.clone().multiply(m) : m; fn(this); this.m = old; return this; }
-  use(hex, part = 0) { const c = new THREE.Color(hex); this.col = [c.r, c.g, c.b]; this.part = part; return this; }
+  use(hex, part = 0) { const c = new THREE.Color(hex); this.col = [c.r, c.g, c.b]; this.part = part + this.live; return this; }
+  // What is built inside fn keeps its colour when nobody is looking (see VIVID in finds.js).
+  vivid(fn) { this.live = 50; fn(this); this.live = 0; return this; }
   // Corners in order, seen from the front.
   quad(a, b, c, d, uw = 1, uh = 1) { const n = v3().subVectors(b, a).cross(v3().subVectors(d, a)).normalize(), i = this.vert(a, n, 0, 0); this.vert(b, n, uw, 0); this.vert(c, n, uw, uh); this.vert(d, n, 0, uh); this.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return this; }
   // The same, but its pattern is measured in metres across x and y, so stone courses stay level.

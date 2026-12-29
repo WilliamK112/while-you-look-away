@@ -215,7 +215,7 @@ export function createTown(land) {
     pop: 2, popF: 46, popB: 24,
     frag: `vec2 k = vC.r > 0.5 ? vec2(1.0, 1.35) : vec2(0.8, 1.1); float side = abs(N.x) > 0.5 ? vW.z : vW.x; vec2 q = vec2(side * 0.42, vW.y * 0.36) * k, id = floor(q), f = fract(q);
     float h = fract(sin(dot(id + floor(vC.gb * 40.0), vec2(27.1, 61.7))) * 43758.5), win = step(0.2, f.x) * step(f.x, 0.8) * step(0.22, f.y) * step(f.y, 0.78) * step(abs(N.y), 0.5);
-    float far = smoothstep(190.0, 60.0, length(vW - uEye)), on = step(0.72, h + 0.1 * sin(uTime * 0.6 + h * 40.0));
+    float far = max(smoothstep(190.0, 60.0, length(vW - uEye)), max(uScroll, uPool)), on = step(0.72, h + 0.1 * sin(uTime * 0.6 + h * 40.0));
     col = mix(vec3(0.62, 0.76, 0.83), vec3(0.83, 0.87, 0.86), vC.g); col = mix(col, vec3(0.33, 0.52, 0.64), win * 0.75 * far); glow = vec3(1.0, 0.72, 0.36) * win * on * 0.45 * far; line = (1.0 - win) * 0.0 + win * 0.18 * far; line = max(line, 0.3 * step(0.94, fract(vW.y * 0.09)) * far);`,
   });
   const T = []; for (const side of [-1, 1]) for (let i = 0; i < 52; i++) { const s = 132 + rng() * 92, d = 30 + Math.pow(rng(), 1.2) * 100, p = onBank(s, d, side), w = 6 + rng() * 8, h = lerp(14, 74, Math.pow(rng(), 1.5)) * smooth((s - 122) / 26) * smooth((236 - s) / 26); if (h < 8) continue; T.push([p.x, p.y - 2, p.z, w, h, 6 + rng() * 8, (rng() < 0.5 ? 0 : 0.2) + (rng() - 0.5) * 0.3, side]); }
@@ -247,7 +247,7 @@ export function createTown(land) {
   town.train = new THREE.Mesh(train(), cars); town.train.name = 'train'; town.train.position.set(-400, 10.55, 0); town.train.visible = false; town.viaduct.add(town.train);
 
   // A pavilion on a rock in the river, and a pagoda that can be seen from everywhere in autumn.
-  const pav = new Build(); pavilion(pav, 2.1, 2.9, 6, 2); const pg = onBank(66, -2.4, -1); town.pavilion = put(pav.geo(), pg.x, 0.55, pg.z, 0.3, 1, 'pavilion'); town.floors.push({ s: 66, r: 5, fn: (x, z) => (Math.hypot(x - pg.x, z - pg.z) < 2.5 ? 0.67 : null) });
+  const pav = new Build(); pavilion(pav, 2.1, 2.9, 6, 2); const pg = onBank(66, -2.4, -1); town.pavilion = put(pav.geo(), pg.x, 0.55, pg.z, -0.31, 1, 'pavilion'); town.floors.push({ s: 66, r: 5, fn: (x, z) => (Math.hypot(x - pg.x, z - pg.z) < 2.5 ? 0.67 : null) });
   const pag = new Build(); pagoda(pag); const pp = onBank(272, 30, 1); town.pagoda = put(pag.geo(), pp.x, pp.y + 2.5, pp.z, 0.2, 1.15, 'pagoda'); land.solids.push([pp.x, pp.z, 5.6]);
 
   // Everyday things along the paths.
@@ -262,7 +262,7 @@ export function createTown(land) {
   const hay = shape(haystack); for (let i = 0; i < 12; i++) { const side = i % 2 ? 1 : -1; spot(hay, 224 + rng() * 92, 12 + rng() * 9, side, 0, 0.8 + rng() * 0.5, 'hay', 1); }
   const flags = ['#c93a28', '#3f7f86', '#e0ab45', '#3f5f88'].map((c, k) => shape((B) => banner(B, c, k))); for (let i = 0; i < 18; i++) { const s = i < 11 ? 126 + i * 7.6 : 228 + (i - 11) * 12, side = i % 2 ? 1 : -1; spot(flags[i % 4], s, pathD(s) + 1.6 + rng(), side, face(s, side) + (side > 0 ? 0 : Math.PI) + rng() * 0.5, 0.9 + rng() * 0.25, 'banner', 0.2); }
   const wash = shape(laundry); for (const [s, side] of [[72, 1], [250, 1], [268, -1], [300, 1]]) spot(wash, s, 11.5, side, 0.4 + rng(), 1, 'laundry');
-  const pier = shape(jetty); for (const [s, side] of [[36, -1], [80, 1], [126, 1], [236, -1], [298, -1]]) spot(pier, s, 0.6, side, face(s, side) + Math.PI, 1, 'jetty');
+  const pier = shape(jetty); for (const [s, side] of [[36, -1], [91, 1], [126, 1], [236, -1], [298, -1]]) spot(pier, s, 0.6, side, face(s, side) + Math.PI, 1, 'jetty');
   const wg = onBank(243, -1.2, 1); town.wheel = put(wheelGeo(), wg.x, 1.5, wg.z, 0.5 - heading(243), 1, 'wheel');
   const stone = painter({ frag: 'vec4 q = nz(vW.xz * 0.21 + vW.y * 0.17); col = mix(vec3(0.6, 0.62, 0.6), vec3(0.42, 0.49, 0.52), q.r) * vC; col = mix(col, pal(uGrass, ageAt(vW.z)) * 0.8, smoothstep(0.35, 0.8, N.y + (q.g - 0.5)) * 0.65); line = smoothstep(0.64, 0.8, q.a) * 0.5;' });
   [3, 8, 21].forEach((seed) => { const g = boulder(seed), n = 60, m = new THREE.InstancedMesh(g, stone, n), c = new THREE.Color(); for (let i = 0; i < n; i++) { const s = -30 + rng() * 440, side = rng() < 0.5 ? -1 : 1, big = rng() < 0.16, d = big ? 9 + rng() * 14 : -1.4 + rng() * 2.4, k = big ? 1 + rng() * 1.5 : 0.25 + rng() * 0.75, p = onBank(s, d, side); m.setMatrixAt(i, M.compose(v3(p.x, Math.max(-0.25, p.y - 0.12 * k), p.z), Q.setFromAxisAngle(UP, rng() * TAU), v3(k * 1.2, k, k))); const t = 0.85 + rng() * 0.3; m.setColorAt(i, c.setRGB(t, t, t)); if (k > 0.55) land.solids.push([p.x, p.z, k * 0.85]); } m.frustumCulled = false; m.name = 'rocks'; land.far.add(m); });
@@ -270,7 +270,7 @@ export function createTown(land) {
   // Boats, some moored, some drifting.
   const boatA = sampan(), boatB = sampan({ canopy: false }), boatC = sampan({ canopy: false, man: true });
   const boat = (geo, s, off, turn, name = 'boat', drift = 0) => { const o = put(geo, mid(s) + off, 0.05, -s, turn, 1, name); town.movers.push({ o, s, off, turn, drift, t: rng() * 9 }); return o; };
-  town.boats = [boat(boatA, 34, -7.2, 1.3), boat(boatB, 78, 7.6, 1.8), boat(boatA, 124, 7.8, 1.4), boat(boatA, 238, -6.6, 1.7, 'boat', 0.25), boat(boatA, 262, 7.0, 1.2, 'boat', 0.2), boat(boatB, 296, -7.8, 1.5)];
+  town.boats = [boat(boatA, 34, -7.2, 1.3), boat(boatB, 89, 7.6, 1.8), boat(boatA, 124, 7.8, 1.4), boat(boatA, 238, -6.6, 1.7, 'boat', 0.25), boat(boatA, 262, 7.0, 1.2, 'boat', 0.2), boat(boatB, 296, -7.8, 1.5)];
   town.fisher = boat(boatC, 374, -6.4, 2.2, 'fisher');
 
   town.update = (dt, t) => {

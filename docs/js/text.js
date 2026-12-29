@@ -1,10 +1,25 @@
-// Every line of copy, in English and Chinese. {name}, {dream} and {worry} are what you typed.
-import { fill } from './util.js';
+// Every line of copy. {name}, {dream} and {worry} are what you typed.
+import { FONTS, fill } from './util.js';
 
-const saved = (() => { try { return localStorage.getItem('wylw-lang'); } catch { return null; } })();
-const asked = new URLSearchParams(location.search).get('lang');
-export const lang = { now: asked || saved || (/^zh/i.test(navigator.language || '') ? 'zh' : 'en') };
-export function setLang(l) { lang.now = l; try { localStorage.setItem('wylw-lang', l); } catch { /* private window */ } document.documentElement.lang = l === 'zh' ? 'zh-CN' : 'en'; }
+// Ten languages. English and Chinese live here; the others are in lang/ and are fetched when somebody wants them.
+export const LANGS = {
+  en: ['English', 'en'], zh: ['中文', 'zh-CN'], es: ['Español', 'es'], fr: ['Français', 'fr'], pt: ['Português', 'pt-BR'], de: ['Deutsch', 'de'], ja: ['日本語', 'ja'], ko: ['한국어', 'ko'], ar: ['العربية', 'ar'], hi: ['हिन्दी', 'hi'],
+};
+const saved = (() => { try { return localStorage.getItem('wylw-lang'); } catch { return null; } })(), asked = new URLSearchParams(location.search).get('lang');
+// The first language you read that this piece can speak.
+export const wanted = [asked, saved, ...(navigator.languages || [navigator.language || 'en']).map((l) => l.slice(0, 2).toLowerCase())].find((l) => l && LANGS[l]) || 'en';
+export const lang = { now: wanted === 'zh' ? 'zh' : 'en', get rtl() { return this.now === 'ar'; } };
+const packs = { en: 1, zh: 1 };
+export async function setLang(l, keep = true) {
+  if (!packs[l]) { const { default: P } = await import(`./lang/${l}.js`); const put = (x, y) => { for (const k of Object.keys(y)) if (typeof y[k] === 'string') { if (x[k]) x[k][l] = y[k]; } else if (x[k]) put(x[k], y[k]); }; put(ALL, P); packs[l] = 1; }
+  lang.now = l; if (keep) try { localStorage.setItem('wylw-lang', l); } catch { /* private window */ } document.documentElement.lang = LANGS[l][1]; document.documentElement.dir = lang.rtl ? 'rtl' : 'ltr';
+}
+// Which letters to write with, on a canvas.
+const own = { ja: '"Noto Serif JP", "Hiragino Mincho ProN", "Yu Mincho", ', ko: '"Noto Serif KR", AppleMyungjo, Batang, ', ar: 'Amiri, "Geeza Pro", "Traditional Arabic", ', hi: '"Noto Serif Devanagari", "Kohinoor Devanagari", "Nirmala UI", ' };
+export function faces() {
+  const l = lang.now, zh = l === 'zh', f = zh ? FONTS.han : (own[l] || '') + FONTS.serif, slant = !zh && !own[l];
+  return { zh, slant, k: { zh: 0.94, ja: 0.86, ko: 0.88, ar: 1.06, hi: 0.86 }[l] || 1, line: { ar: 1.6, hi: 1.5 }[l] || 1.34, text: (px, it) => `${it && slant ? 'italic ' : ''}${zh ? 500 : l === 'ar' ? 700 : 600} ${px}px ${f}`, title: (px) => (zh ? `${Math.round(px * 1.07)}px ${FONTS.brush}` : `600 ${Math.round(px * 0.93)}px ${f}`) };
+}
 const T = (en, zh) => ({ en, zh });
 export const say = (x, vars = {}) => fill(typeof x === 'string' ? x : x[lang.now] ?? x.en, vars);
 
@@ -17,19 +32,19 @@ export const UI = {
   worry: T('What weighs on you?', '你最近在担心什么？'), worryPh: T('A few words', '几个字就好'), worryDef: T('Something I can’t stop thinking about', '一件放不下的事'),
   begin: T('Step into the painting', '走进画里'), free: T('Wander freely', '自由漫步'), about: T('about 4 minutes', '约 4 分钟'), nolimit: T('no time, all four seasons', '不限时，四季都能走'),
   private: T('Everything is optional. Nothing you type is stored or sent.', '都可以不填。你写的字不会保存，也不会发送。'),
-  vr: T('Enter VR', '进入 VR'), seated: T('Seated', '坐着玩'), motion: T('Less motion', '减少晃动'), sound: T('Sound', '声音'), exit: T('Leave', '离开'),
+  vr: T('Enter VR', '进入 VR'), motion: T('Less motion', '减少晃动'), sound: T('Sound', '声音'), exit: T('Leave', '离开'),
   keys: T('W A S D to walk · mouse to look · Shift to run · click to put the phone down', 'W A S D 走路 · 鼠标看四周 · Shift 跑 · 点击放下手机'),
   keysTouch: T('Left thumb walks · right thumb looks · tap to put the phone down', '左手拇指走路 · 右手拇指看 · 点一下放下手机'),
-  paused: T('Paused. Time is waiting for you.', '已暂停。时间在等你。'), resume: T('Keep walking', '继续走'), unroll: T('Unroll my scroll', '展开我的长卷'), pause: T('Pause', '暂停'), small: T('Small things', '小东西'),
+  paused: T('Paused. Time is waiting for you.', '已暂停。时间在等你。'), resume: T('Keep walking', '继续走'), unroll: T('Unroll my scroll', '展开我的长卷'), pause: T('Pause', '暂停'),
   crisis: T('If you’re having thoughts of hurting yourself, you don’t have to carry it alone.', '如果你有伤害自己的念头，请不要一个人扛着。'),
-  crisisSub: T('In the US, call or text 988. Elsewhere: findahelpline.com', '中国大陆可拨打 12356，美国可拨打 988，其他地区见 findahelpline.com'), cont: T('Continue', '继续'),
+  crisisSub: T('In the US, call or text 988. Elsewhere: findahelpline.com', '中国大陆可拨打 12356，其他地区见 findahelpline.com'), cont: T('Continue', '继续'),
   loading: T('one moment', '请稍等'),
 };
 
 export const HAN = ['春', '夏', '秋', '冬'];
 export const TITLES = [
-  T('Twenty. Everything is still ahead.', '二十岁。一切都还在前面。'), T('Forty. Everything at once.', '四十岁。什么都赶在一起。'),
-  T('Sixty. The light turns gold.', '六十岁。光变成了金色。'), T('Eighty. What’s left is what you looked at.', '八十岁。剩下的，都是你认真看过的。'),
+  T('Everything is still ahead.', '一切都还在前面。'), T('Everything at once.', '什么都赶在一起。'),
+  T('The light turns gold.', '光变成了金色。'), T('What’s left is what you looked at.', '剩下的，都是你认真看过的。'),
 ];
 
 export const LINES = {
@@ -37,16 +52,17 @@ export const LINES = {
   walk: T('W A S D to walk. You can go anywhere.', '按 W A S D 走路，哪里都能去。'), walkTouch: T('Drag on the left to walk, on the right to look.', '左边拖动走路，右边拖动看四周。'), walkXR: T('Left stick to walk, right stick to turn.', '左摇杆走路，右摇杆转身。'),
   person: T('{name} walks with you. Look at them now and then, or they fall behind.', '{name}陪你一起走。要常看看 TA，不然会落在后面。'),
   absent: T('{name} isn’t here any more. You can still look.', '{name}已经不在了。但你还是可以看看 TA。'),
-  behind: T('{name} is falling behind.', '{name}落在后面了。'), stopped: T('{name} has stopped walking.', '{name}停下来，不走了。'), taken: T('{name} is part of the past now.', '{name}留在了过去。'),
+  behind: T('{name} is falling behind.', '{name}落在后面了。'), taken: T('{name} is part of the past now.', '{name}留在了过去。'),
   back: T('You came back for {name}.', '你回头来找{name}了。'), rain: T('There is room for two under it.', '一把伞，够两个人。'),
   roll: T('Time rolls up behind you. You can look back. You can’t go back.', '时间在你身后卷起来。可以回头看，不能回头走。'),
   dream: T('{dream}. Keep looking at it, and walk towards it.', '{dream}。一直看着它，朝它走过去。'), dreamFly: T('It flies off when you look away.', '你一走神，它就飞了。'),
-  dreamDone: T('You reached it. {dream}.', '你走到了。{dream}。'), dreamLost: T('{dream}. It’s still out there.', '{dream}。它还在那里。'),
+  dreamDone: T('You reached it. {dream}.', '你走到了。{dream}。'),
   worry: T('{worry}', '{worry}'), worryGrow: T('The more you look at it, the more of it there is.', '你越盯着它，它就越多。'), worryEase: T('You looked at something else, and it let go a little.', '你去看别的东西，它就松开了一点。'),
-  phone: T('Your phone.', '你的手机。'), down: T('You looked down for {sec} seconds. {yr} years went by.', '你低头看了 {sec} 秒，{yr} 年过去了。'), down1: T('You looked down for a moment. A year went by.', '你低头看了一会儿，一年过去了。'), putDown: T('Click to put it down.', '点一下，放下它。'), putDownXR: T('Pull the trigger to put it down.', '扣扳机，放下它。'),
-  seed: T('You planted a tree here. It only grows while you’re not watching.', '你在这里种下一棵树。你不看它的时候，它才长。'), seedGrown: T('The tree you planted.', '你种的那棵树。'),
+  down: T('You looked down for {sec} seconds. {yr} years went by.', '你低头看了 {sec} 秒，{yr} 年过去了。'), down1: T('You looked down for a moment. A year went by.', '你低头看了一会儿，一年过去了。'), putDown: T('Click to put it down.', '点一下，放下它。'), putDownXR: T('Pull the trigger to put it down.', '扣扳机，放下它。'),
+  seed: T('You planted a tree here. It only grows while you’re not watching.', '你在这里种下一棵树。你不看它的时候，它才长。'),
+  kid: T('Somebody small walks with you now.', '有个小不点，跟着你一起走了。'), grew: T('You looked away for a moment.', '你就移开了一会儿眼睛。'), bye: T('Look for as long as you can.', '能看多久，就看多久。'), home: T('Somebody came home, and brought somebody small.', '有人回来了，还带着一个小不点。'),
   lamps: T('Every light on this river is something you looked at.', '江上每一盏灯，都是你认真看过的东西。'), few: T('A few lights. You looked at so many things, and so few of them for long.', '灯不多。你看过很多东西，但很少好好看。'),
-  turn: T('Turn around.', '回头看看。'), shore: T('This is as far as the painting goes. Pause to unroll your scroll.', '画到这里就是尽头。按暂停，可以展开你的长卷。'), all: T('This is where you walked.', '这是你走过的路。'),
+  turn: T('Turn around.', '回头看看。'), here: T('Everyone you looked at is here.', '你认真看过的，都在这里。'), bare: T('The tree came. You looked at so little else.', '只有树来了。别的，你都没怎么看。'), shore: T('This is as far as the painting goes. Pause to unroll your scroll.', '画到这里就是尽头。按暂停，可以展开你的长卷。'), all: T('This is where you walked.', '这是你走过的路。'),
   found: T('Small things found: {n} of {m}', '发现的小东西：{n} / {m}'),
 };
 
@@ -73,9 +89,10 @@ export const FEED = [
 
 export const END = {
   head: T('This is where your attention went.', '这一生，你看了什么。'),
-  shares: { person: T('{name}', '{name}'), dream: T('{dream}', '{dream}'), worry: T('{worry}', '{worry}'), phone: T('Your phone', '手机'), small: T('Small things', '路上的小东西'), world: T('Just looking', '看看风景') },
+  shares: { person: T('{name}', '{name}'), child: T('The little one', '那个小不点'), dream: T('{dream}', '{dream}'), worry: T('{worry}', '{worry}'), phone: T('Your phone', '手机'), small: T('Small things', '路上的小东西'), world: T('Just looking', '看看风景') },
   metNear: T('{name} walked beside you all the way.', '{name}一路陪你走到了最后。'), metLost: T('{name} walked with you until {age}.', '{name}陪你走到 {age} 岁。'), metGone: T('You kept looking for {name}.', '你一直在看{name}。'), metFar: T('{name} followed a long way behind.', '{name}远远地跟在后面。'),
-  phone: T('{yr} years on your phone. Nothing is painted here.', '有 {yr} 年在看手机。这里什么都没画上。'), dream: T('At {age} you reached it: {dream}.', '{age} 岁，你走到了它面前：{dream}。'), noDream: T('{dream}. You never walked up to it.', '{dream}。你一直没走过去。'),
+  sail: T('At {age} you watched the sail until it was gone.', '{age} 岁，你一直看着那片帆，看到它不见。'), sailed: T('At {age} the boat left. You were looking somewhere else.', '{age} 岁那年船开走了，你没在看。'),
+  phone: T('{yr} years on your phone. Nothing is painted here.', '有 {yr} 年在看手机。这里什么都没画上。'), phone1: T('Phone, {yr} years', '手机，{yr} 年'), dream: T('At {age} you reached it: {dream}.', '{age} 岁，你走到了它面前：{dream}。'), noDream: T('{dream}. You never walked up to it.', '{dream}。你一直没走过去。'),
   worry: T('{worry}: you looked, and it grew.', '{worry}：你盯着它，它就长大。'), tree: T('You planted a tree at twenty and mostly forgot it. It did fine.', '二十岁种的那棵树，你几乎忘了它。它自己长得很好。'),
   ask: T('If this were the next ten years, which would you change?', '如果这是接下来的十年，你想改哪一样？'),
   choose: { person: T('More time with {name}', '多陪{name}'), personGone: T('Remember {name}', '多想想{name}'), dream: T('Start: {dream}', '去做：{dream}'), phone: T('Less phone', '少看手机'), worry: T('Let the worry go', '放下担心'), small: T('Notice more', '多看看周围') },
@@ -114,3 +131,5 @@ export const NAMES = {
   music: T('Someone playing', '有人在拉琴'), window: T('One lit window', '一扇亮着的窗'), wheel: T('The water wheel', '水车'), bell: T('A temple bell', '一口钟'), elders: T('One orange, two people', '两个人，一个橘子'), geese: T('Geese going home', '南飞的雁'),
   fisher: T('A man fishing', '钓鱼的人'), rabbit: T('A snow rabbit', '一只雪兔'), plum: T('Plum blossom', '梅花'), star: T('A shooting star', '一颗流星'),
 };
+
+const ALL = { UI, TITLES, LINES, TALK, TALK_GONE, NOTES, FEED, END, FINDS, VIEWS, NAMES };

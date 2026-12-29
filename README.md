@@ -14,12 +14,16 @@ The river is a life: spring at twenty, summer at forty, autumn at sixty, winter 
 - **The thing you keep putting off** is a golden paper crane. It waits up a bank or on top of a bridge, so you have to leave the road to reach it.
 - **A worry** is a crow. The longer you look at it, the more of them there are.
 - **Your phone** buzzes. Pick it up and the years go by.
+- **A small child** joins you, runs ahead to show you things, and is taller every time you look back. One day there is a boat.
 - **A tree** you planted at twenty grows only while you aren't watching.
+- **Sixteen small things** are waiting along the way: a kite, a cat on a wall, two old people sharing an orange. A red ring closes round what you notice, and it goes into your scroll as a small painting.
 - **Time** rolls the painting up behind you. You can look back, but you can't go back.
 
-At the end the painting unrolls into one long scroll, coloured only where you looked. You can save it as a picture.
+At the end you turn round, and everyone and everything you really looked at is standing under your tree. Then the world goes flat again: it becomes a painting with you in it, and unrolls into one long scroll, coloured only where you looked. You can save it as a picture.
 
-"Wander freely" leaves out the clock, the phone and the worry, so you can explore all four seasons and look for sixteen small things.
+The story is told in pictures first, so it can be followed without reading: a red umbrella, a golden crane, a crow, a child who grows up. The words come in English, 中文, Español, Français, Português, Deutsch, 日本語, 한국어, العربية and हिन्दी. The translations were written by an AI and have not been checked by native speakers yet; corrections are welcome in `docs/js/lang/`.
+
+"Wander freely" leaves out the clock, the phone and the worry, so you can explore all four seasons and look for the small things.
 
 ## Controls
 
@@ -49,6 +53,6 @@ Then open http://localhost:3001. You need an internet connection, because three.
 
 Plain JavaScript modules with three.js, WebXR, GLSL shaders and the Web Audio API. There are no image, 3D model or sound files: the mountains, trees, houses, people, ink, music and every sound are made by code while you watch. The one picture file, `docs/cover.jpg`, is a still for this page. The fonts are Cormorant Garamond, Noto Serif SC and Ma Shan Zheng, all under the SIL Open Font License.
 
-`docs/` is the whole website, served as it is. `docs/js/main.js` is the way in, `docs/js/text.js` holds every line of text in English and Chinese, and `docs/js/config.js` holds the seasons and their colours.
+`docs/` is the whole website, served as it is. `docs/js/main.js` is the way in, `docs/js/text.js` holds every line of text in English and Chinese, `docs/js/lang/` the other eight languages, and `docs/js/config.js` holds the seasons and their colours.
 
 Made with [Claude Code](https://claude.com/claude-code), an AI coding agent.
