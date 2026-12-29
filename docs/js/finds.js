@@ -31,8 +31,10 @@ export function createFinds(G) {
   // ---- spring ----
   { const g = spot(24, 12, -1), kite = new THREE.Group(); mesh((B) => B.vivid(kid({ robe: '#e2703a', arms: 'wave' })), g).rotation.y = 2.4;
     mesh((B) => B.vivid(() => swallowKite(B)), kite); g.add(kite);
-    const line = mesh((B) => B.use('#4a4348').tube(v3(0, 0, 0), v3(0, 0, 1), 0.012, 0.012, 3), g), a = v3(0.25, 1.15, 0), q = v3();
-    add('kite', { s: 24, root: g, size: 2.1, range: 48, focus: (v) => kite.getWorldPosition(v), update(dt, t, k) { const r = 1.2 + 2.6 * k, w = 0.6 + 1.2 * k; q.set(5 + Math.sin(t * w) * r, 11 + Math.sin(t * w * 2) * r * 0.5, 7 + Math.cos(t * w * 0.7)); kite.position.copy(q); kite.scale.setScalar(2.2); kite.rotation.set(0.5 + 0.1 * Math.sin(t * w * 1.7), -0.95 + 0.12 * Math.sin(t * w * 0.6), 0.28 * Math.cos(t * w) * (1 + k), 'YXZ'); line.position.copy(a); line.lookAt(kite.getWorldPosition(v3())); line.scale.z = q.distanceTo(a); } }); }
+    const line = mesh((B) => B.use('#4a4348').tube(v3(0, 0, 0), v3(0, 0, 1), 0.012, 0.012, 3), g), a = v3(0.25, 1.15, 0), q = v3(), eye = v3(); let yaw = null, tip = 0.5;   // a kite shows its face to whoever is looking up
+    add('kite', { s: 24, root: g, size: 2.1, range: 48, focus: (v) => kite.getWorldPosition(v), update(dt, t, k, f) { const r = 1.2 + 2.6 * k, w = 0.6 + 1.2 * k; q.set((f.home ? 5.6 : 5) + Math.sin(t * w) * r, (f.home ? 8.4 : 11) + Math.sin(t * w * 2) * r * 0.5, (f.home ? 3 : 7) + Math.cos(t * w * 0.7)); kite.position.copy(q); kite.scale.setScalar(2.2);
+      g.worldToLocal(engine.camera.getWorldPosition(eye)).sub(q); const to = Math.atan2(eye.x, eye.z); yaw = yaw === null ? to : yaw + rad(angleDiff(deg(to), deg(yaw))) * (1 - Math.exp(-1.5 * dt)); tip = damp(tip, clamp(Math.atan2(-eye.y, Math.hypot(eye.x, eye.z)), 0.1, 0.8), 1.5, dt);
+      kite.rotation.set(tip + 0.1 * Math.sin(t * w * 1.7), yaw + 0.2 * Math.sin(t * w * 0.6), 0.28 * Math.cos(t * w) * (1 + k), 'YXZ'); line.position.copy(a); line.lookAt(kite.getWorldPosition(v3())); line.scale.z = q.distanceTo(a); } }); }
   { const g = spot(40, 9.4, 1), sw = new THREE.Group(); mesh(swingFrame, g); sw.position.y = 3.45; g.add(sw);
     mesh((B) => { swingSeat(B); B.at(0, -2.7, 0, Math.PI, () => B.vivid(() => figure(B, { robe: '#e04a5e', sash: '#f2c14e', sit: true, arms: 'front' })), 0.78); }, sw);
     add('swing', { s: 40, root: g, size: 1.6, focus: local(sw, 0, -2.1, 0), update(dt, t, k) { sw.rotation.x = Math.sin(t * 1.9) * (0.24 + 0.55 * k); } }); }

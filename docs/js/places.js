@@ -29,10 +29,13 @@ const BODY = {
 };
 // Would something at (s, d) on this side hide one of them from somebody walking up the river?
 export const hides = (s, d, side) => Object.values(PLACES).find(([fs, fd, on, r]) => r > 0 && on === side && Math.abs(s - fs) < 18 && d < fd + 2 && [17, 12, 8, 4, 0].some((u) => { const b = half(fs) + fd, k = clamp(((s - fs + u) * u + (half(s) + d) * b) / (u * u + b * b)); return Math.hypot(s - fs + u - k * u, half(s) + d - k * b) < 2.7; }));
+// The room a thing takes up when it stands at (x, z), turned by ry.
+export function setDown(id, x, z, ry, walls, posts) { const c = Math.cos(ry), n = Math.sin(ry); for (const [a, b, ...q] of BODY[id] || []) { const p = [x + a * c + b * n, z - a * n + b * c]; if (q.length > 1) walls.push([...p, q[0], q[1], ry + q[2]]); else posts.push([...p, q[0]]); } }
 // Who stands where, so that nothing grows or is set down through something else.
 export function createRoom(land) {
   const all = [], take = (x, z, r) => { all.push([x, z, r]); }, free = (x, z, r = 0.5) => !all.some(([a, b, q]) => (a - x) ** 2 + (b - z) ** 2 < (q + r) ** 2);
   for (const [s, d, side, r] of Object.values(PLACES)) if (r) { const p = onBank(s, d, side); take(p.x, p.z, r); }
-  for (const [id, list] of Object.entries(BODY)) { const [s, d, side] = PLACES[id], p = onBank(s, d, side), ry = (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s), c = Math.cos(ry), k = Math.sin(ry); for (const [a, b, ...q] of list) { const x = p.x + a * c + b * k, z = p.z - a * k + b * c; if (q.length > 1) land.walls.push([x, z, q[0], q[1], ry + q[2]]); else land.solids.push([x, z, q[0]]); } }
-  return Object.assign(land, { take, free, taken: all, sideOf: (x, z) => (x < mid(-z) ? -1 : 1) });
+  for (const id of Object.keys(BODY)) { const [s, d, side] = PLACES[id], p = onBank(s, d, side); setDown(id, p.x, p.z, (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s), land.walls, land.solids); }
+  // guests: what comes to the lake on the last evening.
+  return Object.assign(land, { guests: { walls: [], posts: [] }, take, free, taken: all, sideOf: (x, z) => (x < mid(-z) ? -1 : 1) });
 }

@@ -68,10 +68,11 @@ export function createWalk(engine, land, town) {
   // gap: how much room somebody needs, more under an umbrella.
   function fit(x, z, y, gap = 0.42) {
     if (known !== land.walls.length + land.solids.length) index();
+    const wall = (w) => { if (w[5] !== undefined && y > w[5]) return; const p = inWall(w, x, z, gap); if (p) [x, z] = p; }, post = ([cx, cz, r, h]) => { if (h !== undefined && y > h) return; const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + gap; if (d < R && d > 0.001) { x = cx + (dx / d) * R; z = cz + (dz / d) * R; } }, { walls, posts } = land.guests;
     for (let i = 0; i < 2; i++) {
       [x, z] = land.inside(x, z, gap); const key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL), list = cells.get(key), near = plots.get(key);
-      if (near) for (const w of near) { if (w[5] !== undefined && y > w[5]) continue; const p = inWall(w, x, z, gap); if (p) [x, z] = p; }
-      if (list) for (const [cx, cz, r, h] of list) { if (h !== undefined && y > h) continue; const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + gap; if (d < R && d > 0.001) { x = cx + (dx / d) * R; z = cz + (dz / d) * R; } }
+      if (near) near.forEach(wall); walls.forEach(wall);
+      if (list) list.forEach(post); posts.forEach(post);
       if (y < 0.9) for (const b of town.hulls) { if (!b.o.visible) continue; const q = b.o.position, dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > (Math.max(b.l, b.w) + 2) ** 2) continue; const p = inWall([q.x, q.z, b.l, b.w, b.o.rotation.y], x, z, gap); if (p) [x, z] = p; }
     }
     return [x, z];
@@ -131,7 +132,7 @@ export function createWalk(engine, land, town) {
       me.water = h < 0.03 && !deck; me.step += d; if (!ride) me.walked += d;
       if (!trail.length || Math.hypot(trail[trail.length - 1][0] - x, trail[trail.length - 1][1] - z) > 0.6) { trail.push([x, z, me.y]); if (trail.length > 70) trail.shift(); }
       if (Math.abs(h - lastH) > 0.05) { if (stair && Math.abs(h - lastH) < 0.45) risers++; lastH = h; }
-      if (stair ? risers >= (me.speed > 3.4 ? 3 : 2) || me.step > 1.1 : me.step > (me.speed > 5 ? 1.15 : 0.78)) { risers = 0; me.step = 0; lift = -lift || 1; const side = 0.13 * Math.sign(lift); steps.forEach((fn) => fn(me.water ? 'water' : deck ? 'stone' : me.s > 330 ? 'snow' : 'grass', me.x + Math.cos(head) * side, me.z + Math.sin(head) * side, me.speed)); }
+      if (stair ? risers >= (me.speed > 3.4 ? 3 : 2) || me.step > 1.1 : me.step > (me.speed > 5 ? 1.15 : 0.78)) { risers = 0; me.step = 0; lift = -lift || 1; const side = 0.13 * Math.sign(lift); steps.forEach((fn) => fn(me.water ? 'water' : deck && !deck.snow ? 'stone' : me.s > 330 ? 'snow' : 'grass', me.x + Math.cos(head) * side, me.z + Math.sin(head) * side, me.speed)); }
     }
     apply(xr);
   }
