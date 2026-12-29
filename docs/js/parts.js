@@ -6,6 +6,10 @@ const TAU = Math.PI * 2;
 export const PART = { plain: 0, roof: 1, window: 2, stone: 3, lamp: 4, cloth: 5, water: 6, train: 7, robe: 8, umbrella: 9, fur: 10, sign: 11, gilt: 12, plank: 13, weave: 14, lattice: 15, slab: 16 };
 export const WALL = '#f6f1e4', TILE = '#3a4049', WOOD = '#6b4630', RED = '#c93a28', STONE = '#b9b3a4', PALE = '#d4cebf';
 
+// A pointed leaf, folded a little along its middle, lying the way d says and facing n.
+export function blade(B, p, d, n, k, hex, w = 0.3) { const x = v3().crossVectors(d, n).normalize(), m = p.clone().addScaledVector(d, k * 0.45), t = p.clone().addScaledVector(d, k).addScaledVector(n, -k * 0.12), a = m.clone().addScaledVector(x, k * w).addScaledVector(n, k * 0.1), b = m.clone().addScaledVector(x, -k * w).addScaledVector(n, k * 0.1); B.use(hex).tri(p, a, m).tri(a, t, m).tri(p, m, b).tri(m, t, b); }
+// A piece of the sheet with all the writing on it (see writeSigns in town.js), x0..x1 and y0..y1 in its pixels, on a rectangle facing z.
+export function sign(B, x, y, z, w, h, [x0, y0, x1, y1]) { const n = v3(0, 0, 1), i = B.vert(v3(x - w / 2, y, z), n, x0 / 1024, 1 - y1 / 512); B.vert(v3(x + w / 2, y, z), n, x1 / 1024, 1 - y1 / 512); B.vert(v3(x + w / 2, y + h, z), n, x1 / 1024, 1 - y0 / 512); B.vert(v3(x - w / 2, y + h, z), n, x0 / 1024, 1 - y0 / 512); B.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return B; }
 export function roof(B, r, y, rise, n) {
   B.use(TILE, PART.roof);
   const N = 7, ring = (u, k) => { const a = (k / n) * TAU, rr = r * (1 - u) + 0.04, lift = Math.pow(1 - u, 5) * 0.42; return v3(Math.cos(a) * rr, y + rise * Math.pow(u, 1.55) + lift, Math.sin(a) * rr); };

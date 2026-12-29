@@ -4,9 +4,10 @@ import * as THREE from 'three';
 import { RIVER } from './config.js';
 import { mid } from './land.js';
 import { Paint, U } from './paint.js';
-import { END, HAN, LANGS, NAMES, UI, faces, lang, say } from './text.js';
+import { END, HAN, LANGS, NAMES, POEM, UI, faces, lang, say } from './text.js';
 import { yearsAt } from './journey.js';
 import { drawIcon, icon } from './icons.js';
+import { seal } from './wall.js';
 import { clamp, deg, balance, easeInOut, lerp, smooth, FONTS } from './util.js';
 
 const EL = Math.atan2(0.45, 0.9), SE = Math.sin(EL), CE = Math.cos(EL), S0 = -16, S1 = 452, FAR = 2000;
@@ -23,15 +24,15 @@ export function createFinale(G) {
   }
   function scene(on) {
     sky.mesh.visible = !on; G.roll.root.visible = false; engine.renderer.setClearColor(U.uPaper.value, 0); land.near.children.forEach((o) => { if (['peaks', 'city'].includes(o.name)) o.layers.set(on ? 9 : 0); }); for (const k of ['petals', 'leaves', 'snow', 'rain', 'fireflies']) G.air[k].set(0);
-    for (const o of [G.companion.root, G.dream.group, G.phone.root]) o.visible = false; G.child.hide(); G.finds.hide(); G.tree.plant(); G.lights.reset(); G.fauna.crows.set(0); G.fauna.cranes.set(0); water.setMirror(!on); post.uni.uZ0.value = FAR - 40; post.uni.uZ1.value = 66; post.uni.uSoft.value = 0; post.uni.uMargin.value = 1; post.uni.uRush.value = post.uni.uDim.value = 0;
+    for (const o of [G.companion.root, G.dream.group, G.phone.root]) o.visible = false; G.child.hide(); G.finds.hide(); G.finds.all(); G.tree.plant(); G.lights.reset(); G.fauna.crows.set(0); G.fauna.cranes.set(0); water.setMirror(!on); post.uni.uZ0.value = FAR - 40; post.uni.uZ1.value = 66; post.uni.uSoft.value = 0; post.uni.uMargin.value = 1; post.uni.uRush.value = post.uni.uDim.value = 0;
   }
   const wide = () => innerWidth / innerHeight > 1.15, PAN = () => (wide() ? [0.2, 0.83] : [0.3, 0.72]), LAST = () => (wide() ? [0.665, 0.945] : [0.8, 0.95]), across = () => clamp((innerWidth / innerHeight) * 71, 46, 165);
 
   function collect() {
     const J = G.journey, V = G.vars, n = [], C = G.companion, add = (s, x, o = {}) => n.push({ s, text: say(x, { ...V, ...o.v }), ...o });
     for (const m of J.marks) if (m.kind === 'small') add(m.s, NAMES[m.id], { seal: true, pic: G.finds.list.find((f) => f.id === m.id)?.pic });
-    let most = null; for (const m of J.marks) if (m.kind === 'phone' && m.s1 - m.s0 > 5) { if (!most || m.yr > most.yr) most = m; }
-    for (const m of J.marks) if (m.kind === 'phone' && m.s1 - m.s0 > 5) add(m.s, m === most ? END.phone : END.phone1, { cls: 'phone', ic: 'phone', v: { yr: m.yr } });
+    let most = null; for (const m of J.marks) if (m.kind === 'phone' && m.s1 - m.s0 > 8.3) { if (!most || m.yr > most.yr) most = m; }
+    for (const m of J.marks) if (m.kind === 'phone' && m.s1 - m.s0 > 8.3) add(m.s, END[m === most ? m.by : m.by + '1'], { cls: 'phone', ic: m.by, v: { yr: m.yr } });
     const lost = J.marks.find((m) => m.kind === 'lost'), d = J.marks.find((m) => m.kind === 'dream');
     if (G.gone) add(300, END.metGone, { cls: 'person', ic: 'person' }); else if (lost) add(C.lostAge ? lost.s - 20 : lost.s, END.metLost, { cls: 'person', ic: 'person', v: { age: Math.round(C.lostAge || yearsAt(lost.s)) } }); else add(388, C.vit > 0.4 ? END.metNear : END.metFar, { cls: 'person', ic: 'person' });
     const sail = J.marks.find((m) => m.kind === 'sail'); if (sail) add(sail.s, sail.seen > 5 ? END.sail : END.sailed, { cls: 'child', ic: 'sail', v: { age: sail.years } });
@@ -41,11 +42,11 @@ export function createFinale(G) {
   function label() {
     box.textContent = ''; F.notes = collect(); const end = { up: -1e9, down: -1e9, up2: -1e9 }, m = across() / innerWidth;
     for (const q of F.notes) {
-      const e = document.createElement('p'), tx = document.createElement('span'); tx.className = 'say'; tx.textContent = q.text; e.className = `note ${q.cls || ''} ${q.seal ? 'seal' : ''} ${q.pic ? 'pic' : ''}`;
+      const e = document.createElement('p'), tx = document.createElement('span'); tx.className = 'say'; tx.textContent = q.text; e.className = `note ${q.cls || ''} ${q.seal ? 'mark' : ''} ${q.pic ? 'pic' : ''}`;
       if (q.pic) { const c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(q.pic, 0, 0); e.append(c); } else if (q.ic) { const s = document.createElement('span'); s.className = 'sign'; s.innerHTML = icon(q.ic); e.append(s); }
       e.append(tx); box.append(e); q.el = e; q.row = q.s > end.up ? 'up' : q.s > end.down ? 'down' : 'up2'; if (q.row === 'up2' && q.pic) { e.classList.remove('pic'); e.firstChild.hidden = true; } e.classList.add(q.row); end[q.row] = q.s + e.offsetWidth * m + 1.5;
     }
-    [0, ...RIVER.gates].forEach((s, i) => { const e = document.createElement('p'); e.className = 'note age'; e.innerHTML = `<b>${HAN[i]}</b>${20 + i * 20}`; box.append(e); F.notes.push({ s: s + 3, el: e, age: true }); });
+    [0, ...RIVER.gates].forEach((s, i) => { const e = document.createElement('p'); e.className = 'note age'; e.innerHTML = `<b>${HAN[i]}</b>${20 + i * 20}`; const ln = document.createElement('span'); ln.className = 'ln'; POEM[i].ids.forEach((id, k) => ln.append(seal(POEM[i].line[k], G.finds.list.find((f) => f.id === id).found ? (G.verse.has(i) === 7 ? 'gold' : '') : 'miss'))); e.append(ln); box.append(e); F.notes.push({ s: s + 3, el: e, age: true }); });
     F.record = F.notes.map((q) => ({ ...q }));
   }
   function place(k) { for (const q of F.notes) { const x = ((q.s - F.sc) / F.W + 0.5) * innerWidth, on = q.age || q.stay ? 1 : smooth((innerWidth * 0.9 - x) / (innerWidth * 0.16)) * k; q.el.style.transform = `translate(${x.toFixed(1)}px,0)`; q.el.style.opacity = on.toFixed(3); } }
@@ -62,7 +63,7 @@ export function createFinale(G) {
     F.t += dt; F.T = G.quick ? 4 : 24; const a = innerWidth / innerHeight, W = across(), P = PAN(), Q = LAST(), u = easeInOut(clamp((F.t - 0.8) / F.T)), z = easeInOut((F.t - F.T - 1.4) / 2.2), W2 = (S1 - S0) * 1.02;
     U.uDraw.value = Math.min(1, F.t / 1.6); view(lerp(lerp(S0 + W / 2, S1 - W / 2, u), (S0 + S1) / 2, z), lerp(W, W2, z), a, lerp(P[0], Q[0], z), lerp(P[1], Q[1], z)); post.uni.uFrame.value.set(lerp(-0.1, 0.012, z), lerp(P[0], Q[0], z), lerp(1.1, 0.988, z), lerp(P[1], Q[1], z));
     document.documentElement.style.setProperty('--top', `${(1 - lerp(P[1], Q[1], z)) * 100}vh`); document.documentElement.style.setProperty('--bot', `${lerp(P[0], Q[0], z) * 100}vh`); place(1 - smooth(z * 3)); const wd = W * 0.75, c = F.sc; if (z <= 0) land.show(c - wd, c + wd); else land.show(-1e9, 1e9);
-    G.town.update(dt, t); G.people.update(dt, t, F.sc - W, F.sc + W); sound.update(dt, { water: 0.4, wind: 0.2, rain: 0, city: 0, cicada: 0, roll: 0, train: 0, birds: 0.3, rush: 0 });
+    G.town.update(dt, t); G.people.update(dt, t, F.sc - W, F.sc + W); sound.update(dt, { water: 0.4, wind: 0.2, rain: 0, city: 0, cicada: 0, roll: 0, hoof: 0, birds: 0.3, rush: 0 });
     if (z >= 1 && !F.done) { F.done = true; G.ui.ending(); F.legend(); }
   };
 
@@ -70,7 +71,7 @@ export function createFinale(G) {
   F.legend = () => {
     const em = parseFloat(getComputedStyle(document.body).fontSize), y0 = innerHeight * (1 - LAST()[0]) + em * 2.7, room = document.getElementById('end').getBoundingClientRect().top - y0 - em, rowH = em * 3.1, rows = Array(clamp(Math.floor(room / rowH), 0, 3)).fill(-1e9);
     for (const q of [...F.notes].filter((n) => !n.age).sort((a, b) => a.s - b.s)) {
-      q.stay = true; const pic = q.el.querySelector('canvas'); if (pic) pic.hidden = false; q.el.className = `note legend ${q.cls || ''} ${q.seal ? 'seal' : ''} ${pic ? 'pic' : ''}`; const w = q.el.offsetWidth, x = Math.min(((q.s - F.sc) / F.W + 0.5) * innerWidth, innerWidth - w - em), far = innerWidth * (pic ? 0.34 : 0.04);
+      q.stay = true; const pic = q.el.querySelector('canvas'); if (pic) pic.hidden = false; q.el.className = `note legend ${q.cls || ''} ${q.seal ? 'mark' : ''} ${pic ? 'pic' : ''}`; const w = q.el.offsetWidth, x = Math.min(((q.s - F.sc) / F.W + 0.5) * innerWidth, innerWidth - w - em), far = innerWidth * (pic ? 0.34 : 0.04);
       let k = -1, X = 1e9; rows.forEach((v, i) => { const at = Math.max(x, v + em * 1.2); if (at < X - 1 && at - x < far && at + w < innerWidth - em * 0.4) { k = i; X = at; } }); if (k < 0) { q.el.remove(); q.gone = true; continue; } rows[k] = X + w; q.el.style.top = `${y0 + k * rowH}px`; q.s = F.sc + (X / innerWidth - 0.5) * F.W;
     }
     F.notes = F.notes.filter((q) => !q.gone); F.trim();
@@ -91,7 +92,8 @@ export function createFinale(G) {
       x.strokeStyle = 'rgba(44,42,45,0.4)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X0 - 10, top + th - 14); x.lineTo(X0 - 10, y + (q.pic ? 50 : 20)); x.stroke(); if (q.pic) x.drawImage(q.pic, X0, y - 68, 136, 136); else if (q.ic) drawIcon(x, q.ic, X0, y, 58);
       x.fillStyle = { phone: '#54728f', dream: '#a87412', person: '#c5301f', child: '#c4601a' }[q.cls] || '#2c2a2d'; l.forEach((v, j) => x.fillText(v, X0 + side, y + (j - (l.length - 1) / 2) * 50));
     }
-    x.direction = 'ltr'; [0, ...RIVER.gates].forEach((s, i) => { x.fillStyle = '#f4ebda'; x.fillRect(px(s) + 2, top + th + 20, 150, 74); x.fillStyle = '#2c2a2d'; x.textAlign = 'left'; x.font = `64px ${FONTS.brush}`; x.fillText(HAN[i], px(s) + 10, top + th + 56); x.font = `46px ${FONTS.brush}`; x.fillText(String(20 + i * 20), px(s) + 84, top + th + 58); });
+    x.direction = 'ltr'; [0, ...RIVER.gates].forEach((s, i) => { x.fillStyle = '#f4ebda'; x.fillRect(px(s) + 2, top + th + 20, 150, 74); x.fillStyle = '#2c2a2d'; x.textAlign = 'left'; x.font = `64px ${FONTS.brush}`; x.fillText(HAN[i], px(s) + 10, top + th + 56); x.font = `46px ${FONTS.brush}`; x.fillText(String(20 + i * 20), px(s) + 84, top + th + 58);
+      POEM[i].ids.forEach((id, k) => { const a = px(s) + 172 + k * 56, b = top + th + 32, on = G.finds.list.find((f) => f.id === id).found, all = G.verse.has(i) === 7; if (!on) { x.lineWidth = 2; x.strokeStyle = 'rgba(44,42,45,0.4)'; x.strokeRect(a + 2, b + 2, 44, 44); return; } x.fillStyle = all ? '#e2a93c' : '#c5301f'; x.fillRect(a, b, 48, 48); x.fillStyle = all ? '#8a2414' : '#fbf1de'; x.textAlign = 'center'; x.font = `40px ${FONTS.brush}`; x.fillText(POEM[i].line[k], a + 24, b + 26); }); });
     x.direction = lang.rtl ? 'rtl' : 'ltr'; x.textAlign = 'right'; x.fillStyle = '#6d655c'; x.font = F0.text(44, true); x.fillText(new Date().toLocaleDateString(LANGS[lang.now][1], { year: 'numeric', month: 'long', day: 'numeric' }), c.width - M, 134); return c;
   };
   return F;

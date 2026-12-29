@@ -4,6 +4,8 @@
 import * as THREE from 'three';
 import { Build, v3, UP } from './shape.js';
 import { built, PART } from './town.js';
+import { lantern } from './parts.js';
+import { addWild } from './wild.js';
 import { figure } from './people.js';
 import { glow } from './brush.js';
 import { circle, stroke } from './stroke.js';
@@ -52,8 +54,10 @@ export function createFinds(G) {
     add('noodles', { s, root: g, size: 0.95, range: 26, focus: local(g, 0, 1.15, 0.9), update(dt, t, k) { st(t, k + 0.3); s2(t + 1, k); } }); }
   { const s = 190, g = spot(s, pathD(s) + 1.9, 1), arm = new THREE.Group(); mesh((B) => { figure(B.vivid(() => B.use('#c8402a', PART.cloth).box(0, 0.005, -0.1, 1.5, 0.02, 1.3)).use('#7a5238').box(0, 0, 0.02, 0.5, 0.42, 0.4), { robe: '#54606e', sash: '#8a6a4a', sit: true, arms: 'front', bun: false, hat: '#3a3a40' }); }, g).rotation.y = Math.PI; mesh((B) => B.use('#5b2f22').at(-0.12, 0.62, 0.3, 0, () => B.lathe([[0.075, 0], [0.085, 0.07], [0.075, 0.15]], 8), 1, Math.PI / 2).tube(v3(-0.12, 0.6, 0.36), v3(-0.1, 1.42, 0.3), 0.014, 0.012), g); arm.position.set(0.02, 0.76, 0.42); g.add(arm); mesh((B) => B.use('#c7a765').tube(v3(-0.4, 0, 0), v3(0.4, 0.05, 0), 0.012), arm);
     add('music', { s, root: g, size: 1, range: 22, focus: local(g, 0, 0.9, 0.2), on: () => sound.erhu(g.position), update(dt, t, k) { arm.position.x = 0.02 + Math.sin(t * (1.6 + 1.4 * k)) * 0.16; g.children[0].rotation.z = Math.sin(t * 1.6) * 0.04 * (1 + 2 * k); } }); }
-  { const T = town.tall, g = new THREE.Group(), who = new THREE.Group(); g.position.set(T.x, T.y, T.z); g.rotation.y = T.ry; land.far.add(g); land.bins.push([g, 118, 236]); mesh((B) => B.use('#ffcf7a', PART.train).quad(v3(-1.7, -1.4, 0), v3(1.7, -1.4, 0), v3(1.7, 1.4, 0), v3(-1.7, 1.4, 0)), g).material = built('if (vP > 6.5) { col = vec3(1.0, 0.82, 0.45); glow = vec3(0.7, 0.42, 0.12); lit = 0.0; own = 1.0; }', { pop: 2, popF: 46, popB: 24 }); who.position.set(0.2, -1.35, 0.25); g.add(who); mesh((B) => figure(B, { robe: '#3a3035', hair: '#1d1a1e', skin: '#4a3a38', arms: 'wave', bun: false }), who); who.scale.setScalar(1.35);
-    add('window', { s: T.s, size: 1.6, range: 75, focus: (v) => g.getWorldPosition(v), update(dt, t, k) { who.rotation.z = Math.sin(t * 5) * 0.14 * k; who.position.x = 0.2 + 0.3 * k; } }); }
+  // High up in the wine tower, somebody leans on the rail with a red lantern and has seen you.
+  { const T = town.tall, g = new THREE.Group(), who = new THREE.Group(), lamp = new THREE.Group(); g.position.set(T.x, T.y, T.z); g.rotation.y = T.ry; land.far.add(g); land.bins.push([g, 118, 236]); who.position.set(0.15, -1.38, 0.02); g.add(who); const tower = built(VIVID[0], { ...VIVID[1], pop: 2, popF: 46, popB: 24 }), put = (fn, to) => { mesh(fn, to).material = tower; };
+    put((B) => B.at(0, 0, 0, Math.PI, () => figure(B, { robe: '#c8402e', sash: '#f2c14e', hair: '#1d1a1e', arms: 'wave' }), 1.15), who); put((B) => B.use('#ffcf7a', PART.lamp).quad(v3(-0.95, -1.05, -0.62), v3(0.95, -1.05, -0.62), v3(0.95, 0.75, -0.62), v3(-0.95, 0.75, -0.62), 0.25, 1).use('#5a3428').box(0, -1.05, -0.6, 0.05, 1.8, 0.04).box(0, 0.05, -0.6, 1.9, 0.05, 0.04).box(-0.97, -1.05, -0.6, 0.08, 1.85, 0.06).box(0.97, -1.05, -0.6, 0.08, 1.85, 0.06), g); lamp.position.set(-0.75, 0.72, 0.4); g.add(lamp); put((B) => B.vivid(() => lantern(B, 0, 0, 0, 1.1)), lamp);
+    add('window', { s: T.s, size: 1.6, range: 75, focus: (v) => g.getWorldPosition(v), update(dt, t, k) { who.rotation.z = Math.sin(t * 5) * 0.1 * k; who.position.y = -1.38 + 0.05 * Math.abs(Math.sin(t * 5)) * k; lamp.rotation.z = Math.sin(t * 1.7) * (0.08 + 0.22 * k); } }); }
   // ---- autumn ----
   { let v = 0.55; mesh((B) => B.vivid(() => { for (let i = 0; i < 4; i++) B.at(0, 0, 0, 0, () => B.use('#d8402c', PART.cloth).sweep([v3(-0.36, 2.46, 0), v3(-0.1, 2.5, 0.05), v3(0.36, 2.46, 0)], [0.05, 0.06, 0.05], 7, { sub: 2 }).sweep([v3(0, 2.45, 0.03), v3(0.05, 2.2, 0.1), v3(-0.04, 1.86, 0.06)], [0.045, 0.07, 0.03], 7, { sub: 3 }), 1, Math.PI / 2 - (i / 4) * TAU); }), town.wheel); add('wheel', { s: 243, size: 2.4, range: 26, focus: (q) => q.copy(town.wheel.position), update(dt, t, k) { v = lerp(0.55, 2.6, k); town.wheel.rotation.x += v * dt; if (k > 0.2 && Math.random() < dt * 6) water.ring(town.wheel.position.x + (Math.random() - 0.5) * 2, town.wheel.position.z + (Math.random() - 0.5) * 4, 0.6); } }); }
   // The great bell hangs in the top of the pagoda, where it has always hung. For the last evening somebody has carried it down.
@@ -75,11 +79,12 @@ export function createFinds(G) {
   { const st = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.05).translate(-0.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#fff4d0', transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); scene.add(st); st.frustumCulled = false; st.visible = false; let u = 9, dir = v3();
     add('star', { s: 372, span: 60, size: 30, range: 900, quiet: true, focus: (v) => v.copy(walk.me).setY(300), ready: () => G.pitch > 20 && G.age > 2.6, need: 0.9, on() { u = 0; const y = rad(G.yaw - 16); dir.set(Math.sin(y), 0, -Math.cos(y)); st.visible = true; sound.star(); }, update(dt) { if (u > 2) { st.visible = false; return; } u += dt * 0.9; const e = smooth(clamp(u)), y = rad(G.yaw0 ?? G.yaw), c = G.camera; st.position.set(walk.me.x + dir.x * 260 + -dir.z * lerp(-60, 90, e), 190 - e * 70, walk.me.z + dir.z * 260 + dir.x * lerp(-60, 90, e)); st.scale.set(60, 12, 1); st.lookAt(walk.me.x, 0, walk.me.z); st.rotateZ(0.42); st.material.opacity = Math.sin(Math.PI * clamp(u)) * 0.95; } }); }
 
+  addWild({ G, add, mesh, spot, steam, local, kid, mat }); list.sort((a, b) => a.s - b.s);
   // ---- the red dots, and noticing ----
   const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = 'rgba(197,48,31,0.22)'; x.beginPath(); x.arc(32, 32, 30, 0, TAU); x.fill(); x.fillStyle = '#c5301f'; x.beginPath(); x.arc(32, 32, 13, 0, TAU); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const dots = list.map((f) => { if (f.quiet) return null; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotT, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, sizeAttenuation: false })); s.renderOrder = 900; scene.add(G.engine.layerOf(s, 3)); s.visible = false; return s; });
   const hide = () => dots.forEach((d) => { if (d) { d.visible = false; d.material.opacity = 0; } });
-  const F = { list, get count() { return list.filter((f) => f.found).length; }, get hot() { return hot; }, total: list.length, on: false, hide };
+  const F = { list, get count() { return list.filter((f) => f.found).length; }, get hot() { return hot; }, total: list.length, on: false, hide, all: () => list.forEach((f) => { f.fine = null; if (f.root && f.root !== town.fisher) f.root.children.forEach((o) => { o.visible = true; }); }) };
   F.reset = () => { hot = null; F.rest(); list.forEach((f) => { f.found = false; f.k = 0; f.t = 99; f.dwell = 0; f.pic = f.asked = null; f.reset?.(); }); };
 
   // ---- noticing ----
@@ -97,7 +102,7 @@ export function createFinds(G) {
   F.update = (dt, t) => {
     const me = walk.me, xr = engine.inXR(); F.looking = null; let eye = null;
     list.forEach((f, i) => {
-      const near = Math.abs(f.s - me.s) < (f.span || 70), up = f.s < G.front - 10 && f.s > G.edge + 6; f.t += dt; f.k = damp(f.k, f.home || (f.found && f.t < 7) ? 1 : f.found ? 0.25 : 0, 2.2, dt);
+      const near = Math.abs(f.s - me.s) < (f.span || 70), fine = near || !!f.home; if (f.root && f.fine !== fine && f.root !== town.fisher) { f.fine = fine; f.root.children.forEach((o) => { o.visible = fine; }); } const up = f.s < G.front - 10 && f.s > G.edge + 6; f.t += dt; f.k = damp(f.k, f.home || (f.found && f.t < 7) ? 1 : f.found ? 0.25 : 0, 2.2, dt);
       if (near || f.home || f.id === 'dog' || f.t < 5) f.update?.(dt, t, f.k, f);
       f.focus(f.at); const d = Math.hypot(f.at.x - me.x, f.at.z - me.z), dot = dots[i], can = F.on && near && up && !f.found && !f.home && d < f.range && (!f.ready || f.ready());
       if (dot) { const show = can && f.dwell < 0.06 ? smooth((f.range - d) / 6) * (0.75 + 0.25 * Math.sin(t * 2.6 + i)) : 0; dot.material.opacity = damp(dot.material.opacity, show, 6, dt); dot.visible = dot.material.opacity > 0.02; if (dot.visible) { dot.position.copy(f.at); dot.position.y += f.size * 0.55 + 0.42 + 0.06 * Math.sin(t * 2 + i); dot.scale.setScalar((xr ? 0.018 : 0.03) * (0.4 + 0.6 * lean)); } }

@@ -8,7 +8,10 @@ import { inWall, mid, half, heading, bankY, fbm2, fenceD, onBank, pathD, groundA
 import { Build, v3, UP } from './shape.js';
 import { canvasTex } from './brush.js';
 import { lerp, mulberry32, smooth, clamp, FONTS } from './util.js';
-import { PART, WALL, TILE, WOOD, RED, STONE, PALE, lantern, lion, ridges, roof } from './parts.js';
+import { PART, WALL, TILE, WOOD, RED, STONE, PALE, lantern, lion, ridges, roof, sign } from './parts.js';
+import { createOldCity } from './oldcity.js';
+import { GALLOP, horse } from './horse.js';
+import { STALLS, door, eaves, lattice, pottedPlant, stall } from './market.js';
 import { COVER, coverStep, coveredBridge, longBridge, moonBridge, moonStair } from './bridges.js';
 import { sampan, wheelFrame, wheelGeo, wheelWater } from './boats.js';
 export { PART, sampan };
@@ -50,21 +53,19 @@ export const built = (extra = '', { vhead = '', fhead = '', vert = '', uniforms 
 });
 export const LAMP = { value: 1 };
 // What is written along the river: couplets beside the doors, shop flags, the name over the gate.
-const DOORS = [['慢走风随袖', '回头月满川', '且行且看'], ['灯下人等你', '门前水自流', '早些回家'], ['一年花几日', '一日看几回', '莫负春光'], ['山高云作伴', '夜静雪敲门', '岁岁平安']], FLAGS = ['吃茶去', '桂花糕', '修钟表', '老酒馆'], GATE = '慢慢走';
+const DOORS = [['慢走风随袖', '回头月满川', '且行且看'], ['灯下人等你', '门前水自流', '早些回家'], ['一年花几日', '一日看几回', '莫负春光'], ['山高云作伴', '夜静雪敲门', '岁岁平安']], FLAGS = ['吃茶去', '桂花糕', '听雨楼', '老酒馆'], GATE = '慢慢走', SHOP = '果瓷面绸扇包';
 const SIGN = { value: null };
 function writeSigns() {
-  const { ctx, tex } = canvasTex(1024, 512, { mips: true }), all = [...DOORS.flat(), ...FLAGS, GATE].join('');
+  const { ctx, tex } = canvasTex(1024, 512, { mips: true }), all = [...DOORS.flat(), ...FLAGS, GATE, SHOP].join('');
   const draw = () => {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1024, 512); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const down = (t, x, y, w, h, px) => { ctx.font = `${px}px ${FONTS.brush}`; [...t].forEach((ch, i) => ctx.fillText(ch, x + w / 2, y + ((i + 0.5) / t.length) * h)); }, along = (t, x, y, w, h, px) => { ctx.font = `${px}px ${FONTS.brush}`; [...t].forEach((ch, i) => ctx.fillText(ch, x + ((i + 0.5) / t.length) * w, y + h / 2)); };
     DOORS.forEach(([r, l, top], i) => { down(r, i * 96, 6, 48, 324, 52); down(l, i * 96 + 48, 6, 48, 324, 52); along(top, 0, 336 + i * 44, 336, 44, 42); });
-    FLAGS.forEach((t, i) => down(t, 480 + i * 100, 10, 100, 330, 92)); along(GATE, 480, 380, 400, 100, 88); tex.needsUpdate = true;
+    FLAGS.forEach((t, i) => down(t, 480 + i * 100, 10, 100, 330, 92)); along(GATE, 480, 380, 400, 100, 88); [...SHOP].forEach((ch, i) => down(ch, 886 + (i % 2) * 68, 8 + Math.floor(i / 2) * 68, 64, 64, 56)); tex.needsUpdate = true;
   };
   draw(); for (const s of [300, 2000, 6000, 15000]) setTimeout(() => document.fonts?.load(`52px ${FONTS.brush}`, all).then((f) => f.length && draw()), s);
   tex.anisotropy = 8; SIGN.value = tex;
 }
-// A piece of that sheet, x0..x1 and y0..y1 in its pixels, on a rectangle facing z.
-function sign(B, x, y, z, w, h, [x0, y0, x1, y1]) { const n = v3(0, 0, 1), i = B.vert(v3(x - w / 2, y, z), n, x0 / 1024, 1 - y1 / 512); B.vert(v3(x + w / 2, y, z), n, x1 / 1024, 1 - y1 / 512); B.vert(v3(x + w / 2, y + h, z), n, x1 / 1024, 1 - y0 / 512); B.vert(v3(x - w / 2, y + h, z), n, x0 / 1024, 1 - y0 / 512); B.i.push(i, i + 1, i + 2, i, i + 2, i + 3); return B; }
 
 // A house with stepped gable walls, the way they build them in Huizhou.
 function house(B, w, h, d, { floors = 1, wing = false, words = 0 } = {}) {
@@ -73,21 +74,18 @@ function house(B, w, h, d, { floors = 1, wing = false, words = 0 } = {}) {
   B.use(STONE, PART.stone).box(0, -0.6, 0, w + 0.1, 0.95, d + 0.1);
   B.use(TILE, PART.roof).quad(v3(-w / 2, h - 0.12, d / 2 + e), v3(w / 2, h - 0.12, d / 2 + e), v3(w / 2, h + rise, 0), v3(-w / 2, h + rise, 0), w, 1);
   B.quad(v3(w / 2, h - 0.12, -d / 2 - e), v3(-w / 2, h - 0.12, -d / 2 - e), v3(-w / 2, h + rise, 0), v3(w / 2, h + rise, 0), w, 1);
-  B.use(TILE).box(0, h + rise - 0.05, 0, w + 0.1, 0.16, 0.22);
+  B.use(TILE).box(0, h + rise - 0.05, 0, w + 0.1, 0.16, 0.22); for (const s of [1, -1]) eaves(B, v3(s > 0 ? -w / 2 : w / 2, h - 0.13, s * (d / 2 + e)), v3(s > 0 ? w / 2 : -w / 2, h - 0.13, s * (d / 2 + e)), Math.round(w / 0.25));
   for (const sx of [-1, 1]) {
-    const steps = [[d + 0.5, 0.42], [d * 0.66, rise * 0.62 + 0.32], [d * 0.3, rise + 0.5]];
-    for (const [len, top] of steps) { B.use(WALL).box((sx * w) / 2, h - 0.3, 0, 0.26, top + 0.3, len); B.use(TILE).box((sx * w) / 2, h + top, 0, 0.5, 0.13, len + 0.34); }
+    const steps = [[d + 0.5, 0.42], [d * 0.66, rise * 0.62 + 0.32], [d * 0.3, rise + 0.5]], x = (sx * w) / 2;
+    for (const [len, top] of steps) { B.use(WALL).box(x, h - 0.3, 0, 0.26, top + 0.3, len); B.use(TILE).box(x, h + top, 0, 0.5, 0.13, len + 0.3).box(x, h + top + 0.12, 0, 0.2, 0.08, len + 0.2); for (const q of [-1, 1]) B.sweep([v3(x, h + top + 0.1, q * (len / 2 - 0.05)), v3(x, h + top + 0.12, q * (len / 2 + 0.2)), v3(x, h + top + 0.32, q * (len / 2 + 0.42))], [0.09, 0.075, 0.03], 6, { sub: 2, wide: 1.5 }); }
   }
-  for (let f = 0; f < floors; f++) for (let i = 0; i < Math.floor(w / 1.9); i++) {
-    const x = -w / 2 + 1.0 + i * 1.9 + 0.1, door = f === 0 && i === Math.floor(w / 3.8);
-    if (door) B.use(WOOD).box(x, -0.1, d / 2 + 0.02, 1.0, 2.1, 0.08).use(TILE).box(x, 2.2, d / 2 + 0.1, 1.5, 0.1, 0.4);
-    else B.use('#caa36a', PART.window).quad(v3(x - 0.42, f * 2.7 + 1.0, d / 2 + 0.05), v3(x + 0.42, f * 2.7 + 1.0, d / 2 + 0.05), v3(x + 0.42, f * 2.7 + 1.85, d / 2 + 0.05), v3(x - 0.42, f * 2.7 + 1.85, d / 2 + 0.05));
-  }
+  const mainDoor = Math.floor(w / 3.8), dx = -w / 2 + 1.1 + mainDoor * 1.9, z = d / 2;
+  for (let f = 0; f < floors; f++) { if (f) B.use('#6b4630', PART.plank).box(0, f * 2.7 + 0.02, z + 0.04, w - 0.2, 0.16, 0.12); for (let i = 0; i < Math.floor(w / 1.9); i++) if (f || i !== mainDoor) { const x = -w / 2 + 1.1 + i * 1.9; if (!f && Math.abs(x - dx) < 2 && w < 6) continue; lattice(B, x + (f ? 0 : Math.sign(x - dx) * 0.12), f * 2.7 + 0.95, z, 0.92, 0.95); } }
   // small high windows at the back and in the gables, each under a brow of tiles
-  const win = (x, y, z, ry, k = 1) => B.at(x, y, z, ry, () => B.use('#caa36a', PART.window).quad(v3(-0.36 * k, 0, 0.02), v3(0.36 * k, 0, 0.02), v3(0.36 * k, 0.72 * k, 0.02), v3(-0.36 * k, 0.72 * k, 0.02)).use(TILE).box(0, 0.8 * k, 0.1, 1.06 * k, 0.07, 0.26).box(0, -0.07, 0.05, 0.86 * k, 0.05, 0.12));
+  const win = (x, y, z, ry, k = 1) => B.at(x, y, z, ry, () => lattice(B, 0, 0, 0, 0.62 * k, 0.66 * k));
   for (let f = 0; f < floors; f++) { for (let i = 0; i < Math.floor(w / 2.6); i++) win(-w / 2 + 1.35 + i * 2.6, f * 2.7 + 1.35, -d / 2, Math.PI, f ? 1 : 0.8); for (const sx of [-1, 1]) for (const z of f ? [0] : [-d * 0.24, d * 0.24]) win(sx * (w / 2 + 0.13), f * 2.7 + 1.3, z, (sx * Math.PI) / 2, f ? 1.1 : 0.85); }
-  // the door: red couplets for the new year, a lantern on either side, two pots of green
-  { const i = Math.floor(w / 3.8), x = -w / 2 + 1.1 + i * 1.9, z = d / 2 + 0.07; for (const s of [-1, 1]) { sign(B.use(RED, PART.sign), x + s * 0.72, 0.5, z, 0.23, 1.5, [words * 96 + (s < 0 ? 48 : 0), 2, words * 96 + (s < 0 ? 96 : 48), 334]); lantern(B, x + s * 1.12, 2.16, d / 2 + 0.42, 0.62); B.use('#8a5a3c').at(x + s * 1.18, -0.08, d / 2 + 0.42, 0, () => B.lathe([[0.15, 0], [0.22, 0.3], [0.19, 0.31]], 10)).use(s > 0 ? '#5f8f4e' : '#c2557a').ball(x + s * 1.18, 0.44, d / 2 + 0.42, 0.26, { sy: 0.85, seg: 8 }); } sign(B.use(RED, PART.sign), x, 2.02, z, 1.24, 0.17, [0, 336 + words * 44, 336, 380 + words * 44]); }
+  // the door: two heavy leaves, red couplets for the new year, a lantern on either side, two pots
+  door(B, dx, z + 0.03); for (const s of [-1, 1]) { sign(B.use(RED, PART.sign), dx + s * 0.93, 0.5, z + 0.04, 0.23, 1.5, [words * 96 + (s < 0 ? 48 : 0), 2, words * 96 + (s < 0 ? 96 : 48), 334]); lantern(B, dx + s * 0.96, 2.02, z + 0.66, 0.6); B.at(dx + s * 1.5, -0.12, z + 0.48, words, () => pottedPlant(B, words * 2 + (s > 0 ? 1 : 0), s > 0 ? 1 : 0.85)); } sign(B.use(RED, PART.sign), dx, 2.095, z + 0.155, 1.05, 0.14, [0, 336 + words * 44, 336, 380 + words * 44]);
   if (wing) B.at(w * 0.72, 0, d * 0.12, 0, () => house(B, w * 0.55, h * 0.72, d * 0.75));
 }
 // A roof with turned-up corners over a ring of posts. n sides.
@@ -114,17 +112,6 @@ function pagoda(B, tiers = 7) {
   B.use('#c9a24b').lathe([[0.42, y + 0.35], [0.5, y + 0.45], [0.3, y + 0.62], [0.2, y + 0.75]], 10).tube(v3(0, y + 0.3, 0), v3(0, y + 3.4, 0), 0.12, 0.03, 8); for (let i = 0; i < 6; i++) B.at(0, y + 0.95 + i * 0.32, 0, 0, () => B.hoop(0.34 - i * 0.035, 0, 0.045, 12)); B.ball(0, y + 3.3, 0, 0.13, { seg: 8 });
   return bell;
 }
-function train(cars = 7) {
-  const B = new Build(), L = 11.4;
-  for (let i = 0; i < cars; i++) {
-    const x = (i - (cars - 1) / 2) * (L + 0.5);
-    B.use('#e9eee6').box(x, 0.5, 0, L, 2.5, 2.5); B.use('#2f7d78').box(x, 0.5, 0, L + 0.02, 0.75, 2.54); B.use('#5f6b70', PART.roof).box(x, 3.0, 0, L - 0.2, 0.22, 2.2);
-    for (const sz of [-1, 1]) for (let k = 0; k < 7; k++) { const a = x - L / 2 + 0.95 + k * 1.58, z = sz * 1.265, q = [v3(a - 0.55, 1.5, z), v3(a + 0.55, 1.5, z), v3(a + 0.55, 2.45, z), v3(a - 0.55, 2.45, z)]; if (sz < 0) q.reverse(); B.use('#ffd58a', PART.train).quad(...q); }
-    B.use('#3a3d40').box(x - 3.6, 0, 0, 2.2, 0.5, 2).box(x + 3.6, 0, 0, 2.2, 0.5, 2);
-  }
-  return B.geo();
-}
-
 // ---- the furniture of daily life ----
 const gateway = (B) => {                              // a paifang: you walk through it into the village
   for (const x of [-3.4, -1.5, 1.5, 3.4]) B.use(STONE, PART.stone).box(x, 0, 0, 0.42, Math.abs(x) < 2 ? 5.6 : 4.2, 0.42).box(x, 0, 0, 0.8, 0.7, 1.0);
@@ -132,13 +119,6 @@ const gateway = (B) => {                              // a paifang: you walk thr
   B.use('#2f4a6b').box(0, 4.48, 0, 2.6, 0.44, 0.2); for (const r of [0, Math.PI]) B.at(0, 0, 0, r, () => sign(B.use('#2f4a6b', PART.gilt), 0, 4.5, 0.11, 1.9, 0.4, [480, 382, 880, 478]));
   for (const [x, y, w] of [[0, 5.6, 4.6], [-2.6, 4.2, 2.5], [2.6, 4.2, 2.5]]) for (const sz of [-1, 1]) { const q = [v3(x - w / 2, y + 0.12, sz * 0.9), v3(x + w / 2, y + 0.12, sz * 0.9), v3(x + w * 0.42, y + 0.75, 0), v3(x - w * 0.42, y + 0.75, 0)]; if (sz < 0) q.reverse(); B.use(TILE, PART.roof).quad(...q, w, 0.4); }
   lantern(B, -2.45, 2.75, 0, 0.9); lantern(B, 2.45, 2.75, 0, 0.9);
-};
-const stall = (B, cloth, fruit) => {
-  for (const x of [-1.1, 1.1]) for (const z of [-0.7, 0.7]) B.use(WOOD).tube(v3(x, 0, z), v3(x, z < 0 ? 2.0 : 2.35, z), 0.045);
-  for (let i = 0; i < 6; i++) { const x0 = -1.3 + i * 0.4333, x1 = x0 + 0.4333; B.use(i % 2 ? '#f3ead6' : cloth, PART.cloth).quad(v3(x0, 1.9, -1.05), v3(x0, 2.4, 0.85), v3(x1, 2.4, 0.85), v3(x1, 1.9, -1.05)).quad(v3(x0, 1.66, -1.07), v3(x0, 1.9, -1.05), v3(x1, 1.9, -1.05), v3(x1, 1.66, -1.07)); }
-  B.use('#8a6a4a').box(0, 0.75, -0.3, 2.3, 0.09, 1.0).box(-0.9, 0, -0.3, 0.1, 0.75, 0.8).box(0.9, 0, -0.3, 0.1, 0.75, 0.8);
-  for (let i = 0; i < 4; i++) { const x = -0.8 + i * 0.53; B.use('#b98d55').at(x, 0.84, -0.35, 0, () => B.lathe([[0.15, 0], [0.21, 0.1], [0.19, 0.11]], 10)); for (let k = 0; k < 5; k++) B.use(fruit[(i + k) % fruit.length]).ball(x + Math.cos(k * 1.3) * 0.09, 0.96 + (k === 4 ? 0.07 : 0), -0.35 + Math.sin(k * 1.3) * 0.09, 0.062, { seg: 8 }); }
-  lantern(B, -1.15, 1.62, -0.95, 0.55, '#ffab4a'); lantern(B, 1.15, 1.62, -0.95, 0.55, '#ffab4a');
 };
 const stoneLamp = (B) => { B.use(STONE, PART.stone).lathe([[0.3, -0.3], [0.28, 0.08], [0.13, 0.14], [0.1, 0.9], [0.26, 0.98], [0.28, 1.06]], 6).use('#ffc46a', PART.lamp).lathe([[0.17, 1.06], [0.17, 1.36]], 6).use(STONE, PART.stone).lathe([[0.4, 1.34], [0.36, 1.42], [0.1, 1.62], [0.05, 1.76]], 6); };
 const haystack = (B) => { B.use('#dcb050', PART.fur).lathe([[0.85, -0.1], [0.95, 0.4], [0.85, 1.0], [0.5, 1.55], [0.1, 1.9]], 16, { u: 3 }).use('#6b4630').tube(v3(0, 1.8, 0), v3(0, 2.3, 0), 0.04); };
@@ -182,26 +162,13 @@ const boulder = (seed) => {
 export function createTown(land) {
   writeSigns();
   const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), K = v3(1, 1, 1), rng = mulberry32(515), mat = built();
-  const town = { lamps: [], movers: [], hulls: [], train: null, trainX: -400, floors: [], wheel: null };
+  const town = { lamps: [], movers: [], hulls: [], herdX: -400, floors: [], wheel: null };
   const put = (geo, x, y, z, ry = 0, sc = 1, name = 'house', m = mat) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; o.scale.setScalar(sc); o.name = name; (x - mid(-z) > 0 ? land.near : land.far).add(o); land.bins.push([o, -z - 12, -z + 12]); return o; };
   // Houses, a few kinds, turned towards the water.
   const kinds = [[6.4, 3.1, 5, {}], [8.2, 5.6, 5.6, { floors: 2 }], [5.4, 3.0, 4.6, { wing: true }], [7.2, 5.5, 5.2, { floors: 2, wing: true }]].map(([w, h, d, o], words) => { const B = new Build(); house(B, w, h, d, { ...o, words }); return [B.geo(), w, d, o.wing]; });
   const spots = [11, 20].map((d) => onBank(272, d, 1));
-  const settle = (n, s0, s1, side, d0 = 9, d1 = 22) => { for (let i = 0; i < n; i++) for (let tries = 0; tries < 12; tries++) { const s = lerp(s0, s1, (i + rng()) / n), d = lerp(d0, d1, rng()), p = onBank(s, d, side); if (spots.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 10.5) || !land.free(p.x, p.z, 4.6)) continue; spots.push(p.clone()); const [geo, w, dp, wing] = kinds[Math.floor(rng() * kinds.length)], ry = (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s) + (rng() - 0.5) * 0.7; put(geo, p.x, p.y + 0.1, p.z, ry); land.walls.push([p.x, p.z, w / 2 + 0.15, dp / 2 + 0.2, ry]); yard(p.x, p.z, dp / 2 + 1.7); land.take(p.x, p.z, w / 2 + 0.6); if (wing) { const a = w * 0.72, b = dp * 0.12, c = Math.cos(ry), n = Math.sin(ry), x = p.x + a * c + b * n, z = p.z - a * n + b * c; land.walls.push([x, z, w * 0.275 + 0.1, dp * 0.375 + 0.15, ry]); yard(x, z, dp / 2 + 1.7); land.take(x, z, w * 0.3 + 0.6); } break; } };
+  const settle = (n, s0, s1, side, d0 = 9, d1 = 22) => { for (let i = 0; i < n; i++) for (let tries = 0; tries < 12; tries++) { const s = lerp(s0, s1, (i + rng()) / n), d = lerp(d0, d1, rng()), p = onBank(s, d, side); if (spots.some((q) => Math.hypot(q.x - p.x, q.z - p.z) < 10.5) || !land.free(p.x, p.z, 4.6)) continue; spots.push(p.clone()); const [geo, w, dp, wing] = kinds[Math.floor(rng() * kinds.length)], ry = (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s) + (rng() - 0.5) * 0.7; put(geo, p.x, p.y + 0.1, p.z, ry); land.walls.push([p.x, p.z, w / 2 + 0.15, dp / 2 + 0.2, ry]); { const lx = -w / 2 + 1.1 + Math.floor(w / 3.8) * 1.9, lz = dp / 2 + 0.6, c = Math.cos(ry), n = Math.sin(ry); land.walls.push([p.x + lx * c + lz * n, p.z - lx * n + lz * c, 1.75, 0.42, ry]); } yard(p.x, p.z, dp / 2 + 1.7); land.take(p.x, p.z, w / 2 + 0.6); if (wing) { const a = w * 0.72, b = dp * 0.12, c = Math.cos(ry), n = Math.sin(ry), x = p.x + a * c + b * n, z = p.z - a * n + b * c; land.walls.push([x, z, w * 0.275 + 0.1, dp * 0.375 + 0.15, ry]); yard(x, z, dp / 2 + 1.7); land.take(x, z, w * 0.3 + 0.6); } break; } };
   settle(5, 58, 98, 1); settle(3, 20, 60, -1, 14, 24); settle(9, 232, 312, -1); settle(7, 240, 316, 1); settle(4, 344, 392, -1, 10, 20); settle(3, 350, 396, 1, 12, 22);
-
-  // The city: towers behind towers, everything at once.
-  const tower = (() => { const B = new Build(); B.use('#c4d3da').box(0, 0, 0, 1, 1, 1); return B.geo(); })();
-  const glass = painter({
-    pop: 2, popF: 46, popB: 24,
-    frag: `vec2 k = vC.r > 0.5 ? vec2(1.0, 1.35) : vec2(0.8, 1.1); float side = abs(N.x) > 0.5 ? vW.z : vW.x; vec2 q = vec2(side * 0.42, vW.y * 0.36) * k, id = floor(q), f = fract(q);
-    float h = fract(sin(dot(id + floor(vC.gb * 40.0), vec2(27.1, 61.7))) * 43758.5), win = step(0.2, f.x) * step(f.x, 0.8) * step(0.22, f.y) * step(f.y, 0.78) * step(abs(N.y), 0.5);
-    float far = max(smoothstep(190.0, 60.0, length(vW - uEye)), max(uScroll, uPool)), on = step(0.72, h + 0.1 * sin(uTime * 0.6 + h * 40.0));
-    col = mix(vec3(0.62, 0.76, 0.83), vec3(0.83, 0.87, 0.86), vC.g); col = mix(col, vec3(0.33, 0.52, 0.64), win * 0.75 * far); glow = vec3(1.0, 0.72, 0.36) * win * on * 0.45 * far; line = (1.0 - win) * 0.0 + win * 0.18 * far; line = max(line, 0.3 * step(0.94, fract(vW.y * 0.09)) * far);`,
-  });
-  const T = []; for (const side of [-1, 1]) for (let i = 0; i < 52; i++) { const s = 132 + rng() * 92, d = 30 + Math.pow(rng(), 1.2) * 100, p = onBank(s, d, side), w = 6 + rng() * 8, h = lerp(14, 74, Math.pow(rng(), 1.5)) * smooth((s - 122) / 26) * smooth((236 - s) / 26); if (h < 8) continue; T.push([p.x, p.y - 2, p.z, w, h, 6 + rng() * 8, (rng() < 0.5 ? 0 : 0.2) + (rng() - 0.5) * 0.3, side]); }
-  for (const side of [-1, 1]) { const L = T.filter((t) => t[7] === side), m = new THREE.InstancedMesh(tower, glass, L.length), c = new THREE.Color(); L.forEach(([x, y, z, w, h, d, a], i) => { m.setMatrixAt(i, M.compose(v3(x, y, z), Q.setFromAxisAngle(UP, a), v3(w, h, d))); m.setColorAt(i, c.setRGB(rng(), rng(), rng())); }); m.frustumCulled = false; m.name = 'city'; (side > 0 ? land.near : land.far).add(m); land.bins.push([m, 118, 240]); L.forEach((t) => land.walls.push([t[0], t[2], t[3] / 2, t[5] / 2, t[6]])); }
-  { const t = T.filter((q) => q[7] < 0 && q[4] > 26 && -q[2] > 150 && -q[2] < 200).sort((a, b) => b[0] - a[0])[0] || T[0], ry = t[6] + Math.PI / 2; town.tall = { s: -t[2], x: t[0] + Math.sin(ry) * (t[3] / 2 + 0.12), y: Math.min(17, t[4] * 0.62), z: t[2] + Math.cos(ry) * (t[3] / 2 + 0.12), ry }; }
 
   // The three doors.
   const [g1, g2, g3] = RIVER.gates, gate = (geo, s, name) => { const o = put(geo, mid(s), 0, -s, -heading(s), 1, name); land.far.add(o); return o; };
@@ -210,8 +177,9 @@ export function createTown(land) {
   town.moon = gate(moonBridge(R1, 7.35, stair), g1, 'moonbridge'); town.moonTop = stair.step; town.moonRise = stair.crest;
   town.viaduct = gate(longBridge(), g2, 'viaduct');
   const cb = coveredBridge(half(g3)), CL = cb.long, CE = COVER.n * COVER.run; town.covered = gate(cb.geo, g3, 'covered'); town.covered.updateMatrixWorld(); town.deckY = COVER.H; cb.lamps.forEach(([x, y, z]) => town.lamps.push(town.covered.localToWorld(v3(x, y, z))));
+  { const city = createOldCity(land, built, g2); town.tall = city.tall; town.city = city; }
   town.moon.updateMatrixWorld(); town.viaduct.updateMatrixWorld();
-  for (let i = -8; i < 8; i++) { const p = town.viaduct.localToWorld(v3((i + 1) * 13.2, 0, 0)); land.walls.push([p.x, p.z, 1.15, 2.1, town.viaduct.rotation.y]); }
+  for (let i = -8; i < 8; i++) { const p = town.viaduct.localToWorld(v3((i + 0.5) * 13.2, 0, 0)); land.walls.push([p.x, p.z, 1.15, 2.9, town.viaduct.rotation.y]); }   // where the piers are: the arches are open
   for (const x of [-half(g3) * 0.62, half(g3) * 0.62]) for (const z of [-1.5, 0, 1.5]) { const p = town.covered.localToWorld(v3(x, 0, z)); land.solids.push([p.x, p.z, 1.5, 3]); }
   // The sides of the steps and the feet of the bridges are stone; only the steps themselves let you up.
   const flank = (o, x, hw, hd, top) => { const p = o.localToWorld(v3(x, 0, 0)), s = -p.z; if (top > bankY(s, Math.abs(p.x - mid(s)) - half(s), 1) + 0.3) land.walls.push([p.x, p.z, hw, hd, o.rotation.y, top]); };
@@ -226,8 +194,10 @@ export function createTown(land) {
   const deck = (o, w, h) => { const q = v3(); return (x, z) => { o.worldToLocal(q.set(x, 0, z)); return h(q.x, q.z, w); }; };
   town.floors.push({ s: g1, r: 24, steps: true, fn: deck(town.moon, 2.1, (x, z, w) => (Math.abs(z) < w && Math.abs(x) < stair.out ? town.moonTop(x) : null)) });
   town.floors.push({ s: g3, r: 30, steps: (x, z) => Math.abs(town.covered.worldToLocal(v3(x, 0, z)).x) > CL / 2, fn: deck(town.covered, 1.95, (x, z, w) => { const e = Math.abs(x) - CL / 2; return Math.abs(z) < w && e < CE ? coverStep(e) : null; }) });
-  const cars = built(`if (vP > 6.5) { col = vec3(1.0, 0.86, 0.55); glow = vec3(1.0, 0.6, 0.2) * 0.6; lit = 0.0; }`);
-  town.train = new THREE.Mesh(train(), cars); town.train.name = 'train'; town.train.position.set(-400, 10.55, 0); town.train.visible = false; town.viaduct.add(town.train);
+  const HOOF = 10.52;
+  // White horses cross the long bridge at full gallop: a life, the old saying goes, is a white colt seen through a crack in a wall.
+  const HERD = 9, hg = horse(), ph = new Float32Array(HERD * 2), hr = mulberry32(77), lane = Array.from({ length: HERD }, (_, i) => [i * 3.4 + hr() * 2.2, (i % 3 - 1) * 0.95 + (hr() - 0.5) * 0.3, 0.96 + hr() * 0.12]); lane.forEach((_, i) => { ph[i * 2] = hr() * TAU; ph[i * 2 + 1] = 11.5 + hr() * 1.6; }); hg.setAttribute('aRun', new THREE.InstancedBufferAttribute(ph, 2));
+  town.herd = new THREE.InstancedMesh(hg, built('', { vhead: 'attribute float aTag; attribute vec2 aRun;' + GALLOP, vert: 'gallop(p, n, aTag, aRun.x + uTime * aRun.y, 1.0);' }), HERD); town.herd.frustumCulled = false; town.herd.name = 'herd'; town.herd.visible = false; town.viaduct.add(town.herd); town.herdX = -400;
 
   // A pavilion on a rock in the river, and a pagoda that can be seen from everywhere in autumn.
   const pav = new Build(); pavilion(pav, 2.1, 2.9, 6, 2); const pg = onBank(66, -2.4, -1); town.pavilion = put(pav.geo(), pg.x, 0.55, pg.z, -0.31, 1, 'pavilion'); town.floors.push({ s: 66, r: 5, fn: (x, z) => (Math.hypot(x - pg.x, z - pg.z) < 2.5 ? 0.67 : null) });
@@ -248,9 +218,8 @@ export function createTown(land) {
     // Loose things look for a place of their own; stalls and gates stand where they are meant to.
     if (name !== 'stall' && name !== 'gateway') for (let k = 1; k < 40 && (!land.free(p.x, p.z, w) || land.walls.some((q) => inWall(q, p.x, p.z, w * 0.8))); k++) { s += (k % 2 ? 1 : -1) * k * 0.6; onBank(s, d, side, p); }
     if (solid) land.solids.push([p.x, p.z, solid]); land.take(p.x, p.z, w); return put(geo, p.x, p.y - 0.02, p.z, turn, sc, name); };
-  const fruits = [['#e8772e', '#d8402c', '#f2b632'], ['#7fae4a', '#d8402c', '#e7d36a'], ['#b8475f', '#e8772e', '#7fae4a']], cloths = ['#c9483a', '#3f7f86', '#d79a35', '#5a6fa0'];
-  const stalls = cloths.map((c, i) => shape((B) => stall(B, c, fruits[i % 3])));
-  [[134, -1], [140, 1], [147, -1], [156, -1], [163, 1], [178, -1], [186, 1], [240, -1], [247, -1], [256, 1]].forEach(([s, side], i) => spot(stalls[i % 4], s, pathD(s) + 2.6, side, face(s, side) + Math.PI, 1, 'stall', 1.3));
+  const stalls = STALLS.map((_, i) => shape((B) => stall(B, i)));
+  [[134, -1, 0], [140, 1, 1], [147, -1, 2], [156, -1, 3], [163, 1, 4], [178, -1, 5], [186, 1, 6], [240, -1, 5], [247, -1, 1], [256, 1, 0]].forEach(([s, side, k]) => { const a = face(s, side) + Math.PI, o = spot(stalls[k], s, pathD(s) + 2.6, side, a, 1, 'stall'); land.walls.push([o.position.x - 0.32 * Math.sin(a), o.position.z - 0.32 * Math.cos(a), 1.42, 1.22, a]); });
   const gw = shape(gateway); for (const [s, side] of [[230, -1], [236, 1], [350, -1]]) spot(gw, s, pathD(s), side, -heading(s), 1, 'gateway');
   const lampG = shape(stoneLamp); for (let i = 0; i < 30; i++) { const s = -8 + i * 14 + rng() * 5, side = i % 2 ? 1 : -1; if (Math.abs(s - g1) < 8 || Math.abs(s - g3) < 10) continue; spot(lampG, s, pathD(s) - 1.7, side, rng(), 1, 'lamp', 0.3); }
   for (const [o, x] of [[town.moon, 20.2], [town.covered, CL / 2 + 8.6]]) for (const sx of [-1, 1]) for (const z of [-2.7, 2.7]) { const p = o.localToWorld(v3(sx * x, 0, z)), s = -p.z, side = Math.sign(p.x - mid(s)); spot(lampG, s, Math.abs(p.x - mid(s)) - half(s), side, 0, 1.1, 'lamp', 0.3); }
@@ -281,9 +250,9 @@ export function createTown(land) {
 
   town.update = (dt, t) => {
     for (const m of town.movers) { const s = m.s + (m.drift ? 7 * Math.sin(t * 0.045 * m.drift * 4 + m.t) : 0); m.o.position.set(mid(s) + m.off, 0.05 + 0.025 * Math.sin(t * 0.9 + m.t), -s); m.o.rotation.set(0.02 * Math.sin(t * 0.7 + m.t), m.turn - heading(s) + 0.05 * Math.sin(t * 0.23 + m.t), 0.018 * Math.sin(t * 0.8 + m.t * 2)); }
-    if (town.train.visible) { town.trainX += 30 * dt; town.train.position.x = town.trainX; if (town.trainX > 190) town.train.visible = false; }
+    if (town.herd.visible) { town.herdX += 19 * dt; lane.forEach(([back, z, k], i) => town.herd.setMatrixAt(i, M.compose(v3(town.herdX - back + 0.6 * Math.sin(t * 0.7 + i * 2), HOOF, z), Q.setFromAxisAngle(UP, -Math.PI / 2), v3(1.22 * k, 1.22 * k, 1.22 * k)))); town.herd.instanceMatrix.needsUpdate = true; if (town.herdX > 150) town.herd.visible = false; }
     LAMP.value = 0.92 + 0.08 * Math.sin(t * 5.1) * Math.sin(t * 2.3);
   };
-  town.sendTrain = () => { town.trainX = -150; town.train.visible = true; };
+  town.sendHerd = () => { town.herdX = -118; town.herd.visible = true; };
   return town;
 }

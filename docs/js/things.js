@@ -6,7 +6,7 @@ import { RIVER, WALK } from './config.js';
 import { Build, v3 } from './shape.js';
 import { built, PART } from './town.js';
 import { painter, U } from './paint.js';
-import { WING, paperCrane } from './fauna.js';
+import { WING, paperCrane, sittingCrow } from './fauna.js';
 import { canvasTex, glow, glowMat } from './brush.js';
 import { mid, half, onBank, groundAt, inWall } from './land.js';
 import { LEAF } from './flora.js';
@@ -62,9 +62,10 @@ export function createDream(G) {
 // ---- the worry: an ink crow. Every second you give it becomes another crow ----
 export function createWorry(G) {
   const { scene, walk, sound, captions, fauna } = G, C = { state: 'off', load: 0, peak: 0, look: 0, at: v3(), n: 0, caw: 3, told: {}, t: 0 }, g = new THREE.Group(), bird = new THREE.Group(), mat = built('own = 1.0; lit = 0.25;'), B = new Build();
-  B.use('#6b4630').tube(v3(0, -1.6, 0), v3(0, 1.25, 0), 0.07, 0.06, 7); const post = new THREE.Mesh(B.geo(), built()); g.add(post, bird); scene.add(g); g.visible = false;
-  const K = new Build().use('#17151b', PART.fur); K.at(0, 0.2, 0, 0, () => K.lathe([[0.001, -0.24], [0.1, -0.14], [0.13, 0.02], [0.08, 0.17], [0.001, 0.25]], 14), 1, -0.95); K.ball(0, 0.42, -0.17, 0.085).tube(v3(0, 0.42, -0.24), v3(0, 0.39, -0.38), 0.03, 0.004, 6).quad(v3(-0.05, 0.12, 0.16), v3(0.05, 0.12, 0.16), v3(0.07, -0.06, 0.44), v3(-0.07, -0.06, 0.44)).tube(v3(-0.04, 0.1, 0), v3(-0.04, 0, 0), 0.01).tube(v3(0.04, 0.1, 0), v3(0.04, 0, 0), 0.01).use('#f4ead0').ball(0.055, 0.45, -0.22, 0.014).ball(-0.055, 0.45, -0.22, 0.014);
-  const cr = new THREE.Mesh(K.geo(), mat); bird.add(cr); bird.position.y = 1.25; bird.scale.setScalar(1.55);
+  // An old mooring post, split at the top, with what is left of a rope and one dead branch.
+  B.use('#6b4a34', PART.plank).lathe([[0.1, -1.7], [0.088, -0.6], [0.095, 0.1], [0.08, 0.7], [0.084, 1.16], [0.07, 1.235], [0.001, 1.25]], 11, { flat: 0.92, u: 3 }).use('#5a3f2d').sweep([v3(0.04, 0.62, 0), v3(0.24, 0.86, 0.05), v3(0.34, 1.12, 0.02), v3(0.52, 1.24, 0.08)], [0.04, 0.03, 0.022, 0.008], 7, { sub: 3 }).sweep([v3(0.33, 1.08, 0.02), v3(0.3, 1.26, -0.06), v3(0.36, 1.4, -0.1)], [0.018, 0.013, 0.004], 6, { sub: 2 }); for (let i = 0; i < 4; i++) B.use(i % 2 ? '#b59a68' : '#a68b5a').at(0, 0.34 + i * 0.05, 0, i, () => B.hoop(0.104, 0, 0.026, 14), 1, 0.06); B.use('#b59a68').sweep([v3(0.1, 0.4, 0.05), v3(0.17, 0.2, 0.09), v3(0.14, -0.1, 0.1), v3(0.18, -0.34, 0.12)], [0.024, 0.024, 0.022, 0.014], 7, { sub: 3 });
+  const post = new THREE.Mesh(B.geo(), built()); g.add(post, bird); scene.add(g); g.visible = false;
+  const [K0, K1, K2] = sittingCrow(), cr = new THREE.Mesh(K0, mat), head = new THREE.Group(), jaw = new THREE.Mesh(K2, mat); head.position.set(0, 0.35, -0.13); jaw.position.set(0, 0.062, -0.09); head.add(new THREE.Mesh(K1, mat), jaw); cr.add(head); bird.add(cr); bird.position.y = 1.25; bird.scale.setScalar(1.55); let open = 0, turn = 0, tilt = 0, next = 0;
   function perch() { const s = walk.me.s + 15 + (C.n % 3) * 3, side = C.n++ % 2 ? -1 : 1, off = 3.2 + (C.n % 3); if (s > 452) return; const x = mid(s) + side * off * (s > 380 ? 1 : 1) + (walk.me.x - mid(walk.me.s)) * 0.55, y = Math.max(0, groundAt(x, -s)); g.position.set(x, y, -s); g.rotation.y = Math.PI * 0.85 * side; C.state = 'perch'; C.t = 0; g.visible = true; sound.wings(g.position, 4); }
   C.reset = () => { Object.assign(C, { state: 'off', load: 0, peak: 0, look: 0, n: 0, caw: 3, told: {}, t: 0 }); g.visible = false; fauna.crows.set(0); U.uStain.value = 0; };
   C.start = () => { if (C.state === 'off') perch(); };
@@ -75,7 +76,10 @@ export function createWorry(G) {
     C.load = clamp(C.load + (at ? 0.17 : -0.028) * dt); C.peak = Math.max(C.peak, C.load); if (at) C.look += dt;
     if (at && !C.told.name) { C.told.name = 1; captions.near(() => C.at, say(LINES.worry, G.vars), 3.2, { key: 'worry', up: 8 }); }
     if (C.load > 0.34 && !C.told.grow) { C.told.grow = 1; captions.center(say(LINES.worryGrow, G.vars), 3.8, { key: 'worry' }); } if (C.peak > 0.5 && C.load < 0.3 && !C.told.ease) { C.told.ease = 1; captions.center(say(LINES.worryEase, G.vars), 3.6, { key: 'worry' }); }
-    if (C.state === 'perch') { cr.rotation.x = 0.09 * Math.sin(t * 1.9) + (at ? -0.14 : 0); cr.rotation.y = 0.5 * Math.sin(t * 0.6); if ((C.caw -= dt * (at ? 2.2 : 1)) < 0) { C.caw = 5 + 4 * Math.random(); if (d < 30) sound.caw(C.at, 0.6 + C.load); cr.scale.y = 1.16; } cr.scale.y = damp(cr.scale.y, 1, 5, dt); bird.visible = true; if (C.at.z > me.z + 6 || d > 60) { C.state = 'away'; C.t = 0; sound.wings(C.at, 6); } }
+    if (C.state === 'perch') {
+      // It looks about in quick small turns, as birds do; it bows when it calls; and once you look at it, it looks at you.
+      if ((next -= dt) < 0) { next = 0.5 + Math.random() * 1.6; const w = deg(Math.atan2(me.x - C.at.x, C.at.z - me.z)) + deg(g.rotation.y); turn = at ? clamp(rad(-angleDiff(w, 0)), -1.5, 1.5) : (Math.random() - 0.5) * 2.2; tilt = (Math.random() - 0.5) * 0.7; }
+      if ((C.caw -= dt * (at ? 2.2 : 1)) < 0) { C.caw = 5 + 4 * Math.random(); if (d < 30) sound.caw(C.at, 0.6 + C.load); open = 1; } open = Math.max(0, open - dt * 1.9); const cry = Math.sin(Math.PI * clamp(open)); head.rotation.set(-0.28 * cry, damp(head.rotation.y, turn, 14, dt), damp(head.rotation.z, tilt, 14, dt)); jaw.rotation.x = 0.42 * cry; cr.rotation.x = 0.2 * cry + 0.02 * Math.sin(t * 1.9); bird.visible = true; if (C.at.z > me.z + 6 || d > 60) { C.state = 'away'; C.t = 0; sound.wings(C.at, 6); } }
     else { bird.visible = false; if (C.t > (G.age > 2.5 ? 9 : 5)) perch(); }
     fauna.crows.set(C.load < 0.02 ? 0 : 0.03 + 0.97 * Math.pow(C.load, 1.25)); fauna.crows.c.lerp(v3(me.x, me.y, me.z - 5), C.first ? 1 - Math.exp(-1.6 * dt) : 1); C.first = 1; U.uStain.value = damp(U.uStain.value, C.load * 0.8, 1.5, dt);
   };
@@ -118,7 +122,7 @@ export function createPhone(G) {
     if (P.state !== 'up') { const k = 1 - Math.exp(-(P.raise < 0.05 ? 30 : 4) * dt); P.yaw += angleDiff(me.yawBody + (xr ? 20 : 24), P.yaw) * k; P.pitch += (clamp(me.pitchBody, -30, 20) - 16.5 - P.pitch) * k; }
     root.visible = P.raise > 0.02; const u = clamp(P.raise - 1), r = clamp(P.raise), q = rad(P.pitch - (1 - r) * 34), y = rad(P.yaw), dist = lerp(0.46, 0.27, u); G.camera.getWorldPosition(P.at); const e = v3().copy(P.at);
     P.at.x += Math.sin(y) * Math.cos(q) * dist; P.at.y += Math.sin(q) * dist; P.at.z -= Math.cos(y) * Math.cos(q) * dist; root.position.copy(P.at); root.lookAt(e); const sh = P.state === 'buzz' && P.again > 1.1 ? Math.sin(P.t * 90) * 0.035 : 0; root.rotateZ(lerp(-0.16, 0, u) + sh); halo.material.opacity = (P.state === 'buzz' ? 0.34 + 0.16 * Math.sin(P.t * 8) : 0.5 * u);
-    post.uni.uRush.value = damp(post.uni.uRush.value, P.state === 'up' ? 0.85 : 0, P.state === 'up' ? 1.6 : 3.4, dt); post.uni.uDim.value = 0.28 * u;
+    const rush = P.state === 'up' ? 0.85 : G.thieves.pull; post.uni.uRush.value = damp(post.uni.uRush.value, rush, rush ? 1.6 : 3.4, dt); post.uni.uDim.value = 0.28 * u;
   };
   return P;
 }

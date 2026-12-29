@@ -16,7 +16,9 @@ import { createCaptions } from './captions.js';
 import { createSound } from './sound.js';
 import { createCompanion } from './companion.js';
 import { createDream, createLights, createPhone, createTree, createWorry } from './things.js';
+import { createThieves } from './thieves.js';
 import { createFinds } from './finds.js';
+import { createVerse } from './verse.js';
 import { createChild } from './child.js';
 import { createGather } from './gather.js';
 import { createJourney } from './journey.js';
@@ -30,7 +32,7 @@ G.land = createRoom(createLand()); G.sky = createSky(); G.water = createWater(en
 G.fauna = createFauna(G.land, G.water); G.air = createAir(); G.roll = createRoll();
 scene.add(G.land.root, G.sky.mesh, engine.layerOf(G.water.mesh, LAYER.surface), G.fauna.root, G.air.root, G.roll.root); engine.setWater(G.water); engine.setSnap(true);
 G.walk = createWalk(engine, G.land, G.town); G.captions = createCaptions(G); G.sound = createSound(G);
-G.companion = createCompanion(G); G.dream = createDream(G); G.worry = createWorry(G); G.phone = createPhone(G); G.tree = createTree(G, G.flora); G.lights = createLights(G); G.finds = createFinds(G); G.child = createChild(G); G.gather = createGather(G);
+G.companion = createCompanion(G); G.dream = createDream(G); G.worry = createWorry(G); G.phone = createPhone(G); G.thieves = createThieves(G); G.tree = createTree(G, G.flora); G.lights = createLights(G); G.finds = createFinds(G); G.verse = createVerse(G); G.child = createChild(G); G.gather = createGather(G);
 G.journey = createJourney(G); G.finale = createFinale(G); G.ui = createUI(G);
 engine.onUpdate((dt) => { if (!G.journey.paused) G.journey.update(dt); });
 

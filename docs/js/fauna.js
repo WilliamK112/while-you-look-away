@@ -42,6 +42,30 @@ function bird({ body = '#fff', wing = body, tip = wing, inner = wing, cover = wi
   if (legs) for (const s of [-1, 1]) B.use('#2e2d33').sweep([v3(s * 0.022, -0.045, long * 0.24), v3(s * 0.02, -0.035, long * 0.5 + legs * 0.45), v3(s * 0.014, -0.05, long * 0.5 + legs)], [0.011, 0.008, 0.006], 5, { sub: 2 });
   B.part = 0; feathers(B, { span, chord, n, hand: tip, inner, cover }); return B.geo();
 }
+// A crow sitting on its post, facing -z: layered feathers with a little blue in the black, a heavy bill, a wet eye.
+export function sittingCrow() {
+  const body = new Build(), head = new Build(), jaw = new Build(), INK = ['#1d1b23', '#24212d', '#1c2230', '#262334']; let B = body;
+  B.use('#1b1920').sweep([v3(0, 0.125, 0.2), v3(0, 0.165, 0.11), v3(0, 0.215, 0.0), v3(0, 0.285, -0.095), v3(0, 0.35, -0.135)], [0.03, 0.072, 0.102, 0.092, 0.06], 14, { sub: 4 });
+  // one feather: root, tip, half its width; bent over the body, with a pale shaft
+  const plume = (a, b, w, n, hex) => { const d = v3().subVectors(b, a), q = v3().crossVectors(d, n).normalize().multiplyScalar(w), P = (t, e, o = 0) => a.clone().addScaledVector(d, t).addScaledVector(q, e).addScaledVector(n, o); B.use(hex).quad(P(0, -0.55), P(0, 0.55), P(0.6, 1, -0.004), P(0.6, -1, -0.004)).quad(P(0.6, -1, -0.004), P(0.6, 1, -0.004), P(0.9, 0.62, -0.006), P(0.9, -0.62, -0.006)).tri(P(0.9, -0.62, -0.006), P(0.9, 0.62, -0.006), P(1, 0, -0.008)).use('#3a3846').quad(P(0.02, -0.05, 0.0025), P(0.02, 0.05, 0.0025), P(0.93, 0.03, -0.002), P(0.93, -0.03, -0.002)); };
+  for (let i = -3; i <= 3; i++) plume(v3(i * 0.01, 0.15, 0.13), v3(i * 0.03, 0.0 - Math.abs(i) * 0.004, 0.475 - Math.abs(i) * 0.018), 0.024, v3(0, 0.93, 0.36), INK[(i + 3) % 4]);
+  for (const s of [-1, 1]) {
+    // the folded wing: long flight feathers first, then three rows of shorter ones laid over their roots
+    const W = (u, v) => v3(s * (0.088 + 0.03 * Math.sin(Math.min(1, u * 1.25) * Math.PI) - 0.052 * u * u - 0.018 * v * (1 - v) * 0 + 0.012 * Math.sin(v * Math.PI)), lerp(0.315, 0.13, u) - v * lerp(0.13, 0.045, u), lerp(-0.1, 0.3, u)), N = (u, v) => v3(s * 0.94, 0.3 - v * 0.55, -0.1 + 0.2 * u).normalize();
+    for (let i = 0; i < 7; i++) { const v = i / 6, a = W(0.34, 0.15 + v * 0.8), b = v3(s * (0.036 + 0.02 * v), 0.105 - v * 0.03, 0.43 - v * 0.22); plume(a, b, 0.021, N(0.6, v), INK[i % 4]); }
+    for (let r = 0; r < 4; r++) for (let i = 0; i < 7 - r; i++) { const v = (i + 0.35 + (r % 2) * 0.3) / (7 - r), u0 = 0.36 - r * 0.115, a = W(u0, v).addScaledVector(N(u0, v), 0.004 + r * 0.0035), b = W(Math.min(1, u0 + 0.36 - r * 0.05), Math.min(1.05, v * 1.04)).addScaledVector(N(u0 + 0.3, v), 0.003 + r * 0.003); plume(a, b, 0.021 - r * 0.0012, N(u0, v), INK[(i + r) % 4]); }
+    // leg: feathered thigh, scaled shin, four toes that hold on
+    B.use('#1b1920').sweep([v3(s * 0.045, 0.17, 0.01), v3(s * 0.05, 0.115, 0.012), v3(s * 0.045, 0.07, 0.012)], [0.042, 0.03, 0.013], 8, { sub: 2 }).use('#35333b').tube(v3(s * 0.045, 0.08, 0.012), v3(s * 0.045, 0.012, 0.0), 0.0105, 0.0095, 7); for (const [a, l] of [[0, 0.062], [0.5, 0.054], [-0.5, 0.054], [Math.PI, 0.046]]) { const dx = Math.sin(a), dz = -Math.cos(a), o = v3(s * 0.045, 0.012, 0); B.sweep([o, v3(o.x + dx * l * 0.55, 0.02, dz * l * 0.55), v3(o.x + dx * l, 0.004, dz * l)], [0.0095, 0.0085, 0.006], 6, { sub: 2 }).use('#17161a').sweep([v3(o.x + dx * l, 0.004, dz * l), v3(o.x + dx * l * 1.28, -0.012, dz * l * 1.28)], [0.0055, 0.001], 5, { sub: 2 }).use('#35333b'); }
+  }
+  // breast and throat: small feathers that lie along the body, like tiles
+  for (let r = 0; r < 6; r++) for (let i = 0; i < 9; i++) { const u = r / 5, a = ((i + (r % 2) * 0.5) / 8 - 0.5) * 2.6, R = lerp(0.062, 0.1, u) + 0.0015, c = v3(0, lerp(0.335, 0.215, u), lerp(-0.128, -0.005, u)), n = v3(Math.sin(a), 0, 0).addScaledVector(v3(0, -0.74, -0.67), Math.cos(a)).normalize(), o = c.clone().addScaledVector(n, R); plume(o, o.clone().add(v3(0, -0.026, 0.036)).addScaledVector(n, 0.003), 0.013, n, INK[(i + r) % 4]); }
+  B = head;                                          // turns about the neck, 0.35 up and 0.13 forward of the feet
+  B.use('#1b1920').sweep([v3(0, -0.02, 0.012), v3(0, 0.035, -0.012), v3(0, 0.07, -0.035)], [0.062, 0.058, 0.056], 12, { sub: 3 }).ball(0, 0.074, -0.04, 0.0625, { sz: 1.14, sy: 0.96, seg: 16 }); for (const s of [-1, 1]) B.use('#5a5662').ball(s * 0.05, 0.086, -0.07, 0.0135, { sx: 0.55, seg: 10 }).use('#08070a').ball(s * 0.0535, 0.086, -0.0715, 0.0108, { sx: 0.6, seg: 10 }).use('#f6f0e0').ball(s * 0.0585, 0.0905, -0.075, 0.0032, { seg: 6 });
+  B.use('#2c2a31').sweep([v3(0, 0.075, -0.092), v3(0, 0.077, -0.135), v3(0, 0.068, -0.18), v3(0, 0.045, -0.212)], [0.029, 0.023, 0.0145, 0.002], 10, { sub: 3, wide: 0.72 }); for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 2.2; plume(v3(Math.sin(a) * 0.02, 0.09 - Math.abs(a) * 0.008, -0.088), v3(Math.sin(a) * 0.018, 0.093 - Math.abs(a) * 0.012, -0.142), 0.0055, v3(Math.sin(a), Math.cos(a), 0), INK[i % 4]); }
+  for (let i = 0; i < 7; i++) { const a = (i / 6 - 0.5) * 1.9; plume(v3(Math.sin(a) * 0.04, 0.045, -0.055 - Math.cos(a) * 0.03), v3(Math.sin(a) * 0.05, -0.045, -0.045 - Math.cos(a) * 0.035), 0.009, v3(Math.sin(a), 0, -Math.cos(a)), INK[i % 4]); }
+  B = jaw; B.use('#24222a').sweep([v3(0, -0.002, 0), v3(0, -0.004, -0.045), v3(0, -0.006, -0.098)], [0.018, 0.0125, 0.0015], 9, { sub: 3, wide: 0.72 });     // hinged at the corner of the bill
+  return [body.geo(), head.geo(), jaw.geo()];
+}
 // Folded paper: sharp creases on the body, but wings that bend a little, as thin paper does.
 export function paperCrane(size = 1, colour = '#e9b23c', fine = 6) {
   const B = new Build().use(colour), p = (x, y, z) => v3(x * size, y * size, z * size);

@@ -10,7 +10,7 @@ export class Build {
   constructor() { this.p = []; this.n = []; this.u = []; this.c = []; this.w = []; this.i = []; this.m = null; this.col = [1, 1, 1]; this.part = 0; this.live = 0; }
   vert(p, n, u, v, c = this.col, w = this.part) {
     if (this.m) { p = p.clone().applyMatrix4(this.m); n = n.clone().transformDirection(this.m); }
-    this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v); this.c.push(c[0], c[1], c[2]); this.w.push(w); return this.p.length / 3 - 1;
+    this.p.push(p.x, p.y, p.z); this.n.push(n.x, n.y, n.z); this.u.push(u, v); this.c.push(c[0], c[1], c[2]); this.w.push(w); if (this.tags) this.tags.push(this.tag || 0); return this.p.length / 3 - 1;
   }
   // Everything added inside fn is placed by this matrix.
   at(x, y, z, ry, fn, scale = 1, rx = 0, rz = 0) { const old = this.m, m = new THREE.Matrix4().compose(v3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'YXZ')), v3(scale, scale, scale)); this.m = old ? old.clone().multiply(m) : m; fn(this); this.m = old; return this; }

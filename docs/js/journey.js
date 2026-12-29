@@ -10,8 +10,9 @@ const [g1, g2, g3] = RIVER.gates, STOP = 398, LAKE = 436;
 export const yearsAt = (s) => (s < g3 ? 20 + (Math.max(0, s) * 60) / g3 : 80 + (Math.min(s, 450) - g3) / 10.5);
 const ageAt = (s) => smooth((s - g1 + 8) / 16) + smooth((s - g2 + 8) / 16) + smooth((s - g3 + 6) / 12);
 const hump = (s, a, b, e = 8) => smooth((s - a) / e) * (1 - smooth((s - b) / e));
-// Where the phone goes off, in metres along the river. The dream brings one more.
-const BUZZ = [66, 122, 148, 176, 203, 244, 290, 350];
+// What wants you, and where, in metres along the river: somebody ahead of you when you are young, money
+// and the phone when everything comes at once, a game when the light turns gold. The dream brings the phone once more.
+const CALLS = [[66, 'rider'], [122, 'phone'], [148, 'coin'], [176, 'phone'], [203, 'rider'], [244, 'game'], [290, 'coin'], [350, 'phone']];
 
 export function createJourney(G) {
   const { engine, camera, walk, captions, sound, water, town, fauna, air, roll, land, post, sky } = G, me = walk.me, rig = engine.rig;
@@ -50,8 +51,8 @@ export function createJourney(G) {
   J.begin = (o = {}) => {
     G.free = !!o.free; J.state = 'enter'; J.t = 0; engine.setIdle(false); J.xr = engine.inXR(); sound.init(); sound.setAge(0); sound.setMusic(0.0); setTimeout(() => sound.enter(), 60);
     walk.setPos(0, 0, 0); walk.look(0, 3); me.yawBody = 0; me.pitchBody = 0; walk.setOn(false); walk.setBob(!G.calm); walk.setEdge(-60); walk.setLimit(474);
-    J.edge = -9999; J.share = { person: 0, child: 0, dream: 0, worry: 0, phone: 0, small: 0, world: 0 }; J.done.clear(); J.buzzes = BUZZ.slice(); J.marks = []; J.walkT = 0; J.late = 0; J.night = false;
-    G.gather.reset(); J.t2 = J.back = 0; G.lights.reset(); G.finds.reset(); G.child.reset(); G.dream.reset(); G.worry.reset(); G.phone.reset(); G.tree.reset(); G.clock = 0; G.lost = false; G.phoneUp = false; G.edge = -9999; captions.clear();
+    J.edge = -9999; J.share = { person: 0, child: 0, dream: 0, worry: 0, phone: 0, coin: 0, rider: 0, game: 0, small: 0, world: 0 }; J.done.clear(); J.buzzes = CALLS.slice(); J.passed = 0; J.marks = []; J.walkT = 0; J.night = false;
+    G.gather.reset(); J.t2 = J.back = 0; G.lights.reset(); G.finds.reset(); G.child.reset(); G.dream.reset(); G.worry.reset(); G.phone.reset(); G.thieves.reset(); G.verse.reset(); G.tree.reset(); G.clock = 0; G.lost = false; G.phoneUp = false; G.edge = -9999; captions.clear();
     if (J.xr) { firstPerson(); U.uFront.value = 24; U.uPool.value = 0; }
   };
   function enter(dt) {
@@ -60,7 +61,7 @@ export function createJourney(G) {
     U.uEye.value.set(me.x, me.y + 1.62, me.z); U.uPool.value = 1 - smooth((u - 0.45) / 0.55); Paint.dryMap(Math.exp(-dt * 0.17)); Paint.sendMap(); dir.set(0, 0.04, -1).normalize(); Paint.look(dt, dir, smooth((u - 0.35) / 0.4)); Paint.mood(0); weather(0, dt); land.show(-60, 260);
     if (u >= 1) {
       J.state = 'walk'; J.t = 0; Paint.clearMap(); U.uPool.value = 0; U.uDraw.value = 1; firstPerson(); walk.setOn(true); sound.setMusic(1); G.companion.begin(G.gone, G.free); J.edge = -66;
-      captions.title(say(TITLES[0]), HAN[0], 4.4, undefined, '20'); sound.gate(); G.finds.on = true; G.ui.playing(true); if (G.free) U.uFront.value = 160;
+      captions.title(say(TITLES[0]), HAN[0], 4.4, undefined, '20'); sound.gate(); G.finds.on = G.verse.on = true; G.ui.playing(true); if (G.free) U.uFront.value = 160;
     }
   }
 
@@ -73,9 +74,10 @@ export function createJourney(G) {
   }
 
   // ---- what are you looking at? ----
+  const herdAt = (out = v()) => town.viaduct.localToWorld(out.set(town.herdX - 14, 12, 0));
   const cherry = [20, 34, 52, 76, 90], views = [
     ['pavilion', () => [town.pavilion.position.x, 2.5, town.pavilion.position.z], 5, 60], ['moon', () => [mid(g1), 5, -g1], 13, 70], ['viaduct', () => [mid(g2), 9, -g2], 26, 90], ['covered', () => [mid(g3), 8, -g3], 14, 80], ['pagoda', () => { const o = town.pagoda.position; return [o.x, o.y + 14, o.z]; }, 11, 150],
-    ['train', () => (town.train.visible ? town.train.getWorldPosition(v()).toArray() : null), 20, 200], ['tree', () => (G.tree.grow > 0.12 ? G.tree.at.toArray() : null), 6, 140],
+    ['horses', () => (town.herd.visible ? herdAt().toArray() : null), 16, 200], ['tree', () => (G.tree.grow > 0.12 ? G.tree.at.toArray() : null), 6, 140],
     ...cherry.map((s) => ['cherry', () => onBank(s, 3, s % 4 ? 1 : -1).setY(4).toArray(), 4, 26]), ...[124, 140, 160, 182, 200].map((s) => ['city', () => onBank(s, 26, s % 3 ? -1 : 1).setY(16).toArray(), 14, 80]), ...[131, 150, 172, 194].map((s) => ['market', () => onBank(s, 8, s % 4 ? -1 : 1).setY(1.6).toArray(), 5, 30]), ...[118, 138, 164].map((s) => ['lotus', () => onBank(s, -3, s % 4 ? 1 : -1).setY(0.4).toArray(), 3, 16]),
     ...[236, 256, 278, 300].map((s) => ['village', () => onBank(s, 17, s % 3 ? 1 : -1).setY(3).toArray(), 7, 50]), ...[228, 264, 296, 312].map((s) => ['maple', () => onBank(s, 4, s % 8 ? -1 : 1).setY(4).toArray(), 4, 26]), ...[340, 360, 384].map((s) => ['pines', () => onBank(s, 7, s % 8 ? 1 : -1).setY(4).toArray(), 5, 34]),
   ];
@@ -87,17 +89,17 @@ export function createJourney(G) {
   }
   let kind = 'world', view = null, dwell = 0;
   function account(dt) {
-    const f = G.finds.looking, k = G.phoneUp ? 'phone' : f ? 'small' : G.child.looked && !(G.companion.looked && G.companion.dist < G.child.dist) ? 'child' : G.companion.looked && G.companion.state === 'with' ? 'person' : G.dream.looked ? 'dream' : G.worry.looked ? 'worry' : 'world', w = k === 'world' ? seen(G.age) : k;
+    const f = G.finds.looking, k = G.phoneUp ? G.lured || 'phone' : f ? 'small' : G.child.looked && !(G.companion.looked && G.companion.dist < G.child.dist) ? 'child' : G.companion.looked && G.companion.state === 'with' ? 'person' : G.dream.looked ? 'dream' : G.worry.looked ? 'worry' : 'world', w = k === 'world' ? seen(G.age) : k;
     J.share[k] += dt; if (k === kind && w === view) dwell += dt; else { kind = k; view = w; dwell = 0; }
-    if (dwell > 1 && k !== 'phone' && k !== 'small' && k !== 'worry') { if (dwell - dt <= 1) G.lights.add(k, label(k, w), 1); else { const L = G.lights.looks[G.lights.looks.length - 1]; if (L) L.w += dt; } }
+    if (dwell > 1 && !G.phoneUp && k !== 'small' && k !== 'worry') { if (dwell - dt <= 1) G.lights.add(k, label(k, w), 1); else { const L = G.lights.looks[G.lights.looks.length - 1]; if (L) L.w += dt; } }
   }
   const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
   const label = (k, w) => (k === 'person' ? cap(G.vars.name) : k === 'child' ? say(END.shares.child) : k === 'dream' ? G.vars.dream : say(w));
   G.onLook = (k, at, w) => G.lights.add(k, label(k), w);
   G.onGone = (seen) => { J.marks.push({ kind: 'sail', s: 205, seen, years: Math.round(yearsAt(195)) }); };
-  G.onFind = (f) => { G.lights.add('small', say(NAMES[f.id]), 2); J.marks.push({ kind: 'small', id: f.id, s: me.s }); G.ui.found(); };
-  G.onPhone = (s0, s1, sec, yr) => { J.marks.push({ kind: 'phone', s: (s0 + s1) / 2, s0, s1, yr, sec }); if (s1 - s0 > 6) Paint.erase(s0 + 1, s1 - 1); J.quiet = 2; sound.setMusic(1); G.child.afterPhone(); };
-  G.onIgnore = () => {}; G.onLost = () => { G.lost = true; J.marks.push({ kind: 'lost', s: me.s }); }; G.arrived = () => { J.marks.push({ kind: 'dream', s: me.s, years: Math.round(yearsAt(me.s)) }); engine.haptic(0.7, 220); };
+  G.onFind = (f) => { G.lights.add('small', say(NAMES[f.id]), 2); J.marks.push({ kind: 'small', id: f.id, s: me.s }); G.verse.found(f); };
+  G.onPhone = (s0, s1, sec, yr, by = 'phone') => { J.marks.push({ kind: 'phone', by, s: (s0 + s1) / 2, s0, s1, yr, sec }); if (s1 - s0 > 6) Paint.erase(s0 + 1, s1 - 1); J.quiet = 2; sound.setMusic(1); G.child.afterPhone(); };
+  G.onIgnore = () => { J.passed++; G.gust = Math.max(G.gust || 0, 0.7); sound.passed(); once('passed', !captions.busy, () => captions.center(say(LINES.passed), 4.2)); }; G.onLost = () => { G.lost = true; J.marks.push({ kind: 'lost', s: me.s }); }; G.arrived = () => { J.marks.push({ kind: 'dream', s: me.s, years: Math.round(yearsAt(me.s)) }); engine.haptic(0.7, 220); };
 
   // ---- on foot ----
   function onFoot(dt, t) {
@@ -116,18 +118,18 @@ export function createJourney(G) {
     once('roll', !free && T > 20 && calm && (back || s - J.edge < 26 || T > 46), () => captions.center(say(LINES.roll), 5));
     once('rain', W.rain > 0.5 && G.companion.state === 'with' && G.companion.dist < 9 && calm, () => captions.near(() => G.companion.over, say(LINES.rain, G.vars), 4, { key: 'person', up: 3 }));
     if (s > 17 && T > 9) G.dream.start(); if (free ? T > 9 : s > 46 && T > 22 && !G.phoneUp) once('small', calm || s > 56, () => G.child.start()); if (!free && s > 88) G.worry.start();
-    if (!free && J.buzzes.length && s > J.buzzes[0]) { if (J.buzzes.length > 1 && s > J.buzzes[1]) J.buzzes.shift(); else if ((J.late += dt) > 0.2 && !G.phoneUp && !J.quiet) { if (G.phone.state === 'rest') { J.buzzes.shift(); G.phone.buzz(); J.quiet = 9; } } } J.quiet = Math.max(0, (J.quiet || 0) - dt);
+    if (!free && J.buzzes.length && s > J.buzzes[0][0]) { if (J.buzzes.length > 1 && s > J.buzzes[1][0]) J.buzzes.shift(); else if (!G.phoneUp && !J.quiet && G.phone.state === 'rest' && !G.thieves.busy) { const k = J.buzzes.shift()[1]; if (k === 'phone') G.phone.buzz(); else G.thieves.call(k); J.quiet = 9; } } J.quiet = Math.max(0, (J.quiet || 0) - dt);
     // Things that happen because you are there.
     for (const g of [21, 54, 92, 246, 388]) once('egret' + g, Math.abs(s - g) < 9, () => { fauna.flush(g); sound.wings(v(mid(g), 2, -g), 9); });
-    once('train', s > 164, () => { town.sendTrain(); sound.horn(); }); if (free && s > 164 && s < 260 && !town.train.visible && (J.trainT = (J.trainT || 0) + dt) > 30) { J.trainT = 0; town.sendTrain(); }
+    once('horses', s > 172, () => { town.sendHerd(); sound.neigh(herdAt()); }); if (free && s > 164 && s < 260 && !town.herd.visible && (J.herdT = (J.herdT || 0) + dt) > 30) { J.herdT = 0; town.sendHerd(); }
     once('geese', s > 236, () => { fauna.geese.s = s + 16; fauna.geese.x = -125; fauna.geese.on = true; });
     if ((J.koi = (J.koi ?? 6) - dt) < 0) { J.koi = 5 + Math.random() * 9; if (s < 212 && me.water) { const k = fauna.jump(); if (k) setTimeout(() => sound.ripple(v(k.x, 0, k.z)), 900); } }
     if (s > 340 && (free ? T > 5 : true)) G.lights.start(); once('lamps', G.lights.shown > 5 && calm, () => captions.center(say(G.lights.list.length < 9 ? LINES.few : LINES.lamps), 5, { key: 'lake' }));
     // The record of where your eyes were.
     if (!G.phoneUp) { const L = G.pitch < -2 ? Math.min(46, 1.62 / Math.tan(rad(-G.pitch))) : 40; Paint.mark(me.x, me.z, dt * 0.75, 9); for (const k of [0.45, 1]) Paint.mark(me.x + dir.x * L * k, me.z + dir.z * L * k, dt * 0.8, 6 + L * 0.2 * k); }
     account(dt);
-    const near = clamp(1 - Math.abs(s - J.edge - 4) / 60), tr = town.train.visible ? clamp(1 - Math.hypot(town.trainX - (me.x - mid(g2)), s - g2) / 130) : 0;
-    sound.update(dt, { water: me.water ? 1 : 0.55, wind: 0.35 + 0.5 * (W.a > 1.6 ? 1 : 0) + (G.gust || 0), rain: W.rain, city: hump(s, 112, 206, 14) * 0.8, cicada: hump(s, 108, 208, 14) * (1 - W.rain) * 0.8, roll: free ? 0 : near * near, train: tr * tr, birds: G.phoneUp ? 0 : [1, 0.5, 0.35, 0][Math.round(W.a)] * (1 - W.rain), rush: G.phoneUp ? 1 : 0 });
+    const near = clamp(1 - Math.abs(s - J.edge - 4) / 60), hf = town.herd.visible ? clamp(1 - Math.hypot(town.herdX - 14 - (me.x - mid(g2)), s - g2) / 125) : 0; if (hf) sound.hooves(dt, herdAt(p), hf);
+    sound.update(dt, { water: me.water ? 1 : 0.55, wind: 0.35 + 0.5 * (W.a > 1.6 ? 1 : 0) + (G.gust || 0), rain: W.rain, city: hump(s, 112, 206, 14) * 0.8, cicada: hump(s, 108, 208, 14) * (1 - W.rain) * 0.8, roll: free ? 0 : near * near, hoof: hf * hf, birds: G.phoneUp ? 0 : [1, 0.5, 0.35, 0][Math.round(W.a)] * (1 - W.rain), rush: G.phoneUp ? 1 : 0 });
     if (G.phoneUp) sound.setMusic(0.06);
     if (!free && s > LAKE - 6 && !G.phoneUp) { J.state = 'lake'; J.t = J.nag = 0; } once('shore', free && s > 462, () => captions.center(say(LINES.shore), 5));
   }
@@ -143,7 +145,7 @@ export function createJourney(G) {
     once('grown', J.back > 0.7, () => { walk.glide(null); captions.center(say(A.items.length || G.finds.count > 1 || G.companion.vit > 0.4 ? LINES.here : LINES.bare), 5.2, { key: 'lake' }); sound.lullaby('flute'); G.gust = 1; if (G.dream.state === 'done') sound.star(); J.t2 = T; });
     if (J.t2 && T > J.t2 + (xr ? 12 : 10.5) && !G.phoneUp) (xr ? toUnroll : toPaint)();
   }
-  const leave = () => { walk.glide(null); walk.setOn(false); G.finds.rest(); G.finds.on = false; captions.clear(); G.phone.reset(); G.worry.reset(); G.ui.hud(false); };
+  const leave = () => { walk.glide(null); walk.setOn(false); G.finds.rest(); G.finds.on = false; captions.clear(); G.thieves.reset(); G.phone.reset(); G.worry.reset(); G.ui.hud(false); };
   function toUnroll() { J.state = 'unroll'; J.t = 0; J.u0 = J.edge; leave(); captions.center(say(LINES.all), 4.6); sound.paper(2); sound.setMusic(0.55); }
 
   // ---- and out, the way you came in: the world goes flat and is a painting again, with you in it ----
@@ -172,7 +174,7 @@ export function createJourney(G) {
   }
   addEventListener('pointerdown', () => { if (J.state === 'paint') { const end = G.calm ? 6.6 : FLAT + HOLD + OUT; J.t = J.t < FLAT ? J.t : J.t < end ? Math.max(J.t, FLAT + HOLD) : Math.max(J.t, end + LOOK); } });
   // Straight to the unrolled scroll, from the pause card.
-  J.finish = () => { if (!['walk', 'lake'].includes(J.state)) return; J.state = 'scroll'; J.t = 0; walk.setOn(false); G.finds.rest(); captions.clear(); G.phone.reset(); G.worry.reset(); G.finds.on = false; G.ui.hud(false); sound.paper(2); G.finale.start(); };
+  J.finish = () => { if (!['walk', 'lake'].includes(J.state)) return; J.state = 'scroll'; J.t = 0; walk.setOn(false); G.finds.rest(); captions.clear(); G.thieves.reset(); G.phone.reset(); G.worry.reset(); G.finds.on = false; G.ui.hud(false); sound.paper(2); G.finale.start(); };
   // Time unrolls again, and the whole life stands up behind it.
   function unroll(dt) {
     J.t += dt; const u = easeInOut(J.t / 5.2); J.edge = lerp(J.u0, -80, u); G.edge = J.edge; roll.set(J.edge); U.uFog.value = lerp(0.0022, 0.0011, u); U.uMist.value = 1 - 0.7 * u; U.uAll.value = 0.95 * smooth((J.t - 1) / 4); land.show(-90, 700);
@@ -188,8 +190,8 @@ export function createJourney(G) {
       // Your body turns more slowly than your eyes. Whoever walks beside you follows the body.
       const off = angleDiff(G.yaw, me.yawBody), hold = G.companion.looked || G.phoneUp, lim = hold ? 75 : 55; if (Math.abs(off) > lim) me.yawBody += off - Math.sign(off) * lim; if (me.speed > 0.5 && !hold) me.yawBody += angleDiff(G.yaw, me.yawBody) * (1 - Math.exp(-1.1 * dt)); me.pitchBody = damp(me.pitchBody, G.pitch, 1.2, dt);
       if (!flat) { Paint.look(dt, dir, G.phoneUp ? 0 : 1); land.show(me.s - 130, Math.min(me.s + 270, G.front + 30)); }
-      if (flat) paint(dt); else if (J0 === 'unroll') unroll(dt); else if (J0 === 'lake') { G.age = 3; weather(me.s, dt); G.clock += dt; account(dt); lake(dt, t); sound.update(dt, { water: 0.8, wind: 0.6, rain: 0, city: 0, cicada: 0, roll: 0, train: 0, birds: 0, rush: 0 }); } else onFoot(dt, t);
-      G.companion.update(dt, t, G.age); G.child.update(dt, t); G.tree.update(dt); if (J0 !== 'unroll') { if (!flat) G.dream.update(dt, t); G.worry.update(dt, t); G.phone.update(dt); G.finds.update(dt, t); } G.lights.update(dt, t); captions.update(dt); G.ui.tick(dt);
+      if (flat) paint(dt); else if (J0 === 'unroll') unroll(dt); else if (J0 === 'lake') { G.age = 3; weather(me.s, dt); G.clock += dt; account(dt); lake(dt, t); sound.update(dt, { water: 0.8, wind: 0.6, rain: 0, city: 0, cicada: 0, roll: 0, hoof: 0, birds: 0, rush: 0 }); } else onFoot(dt, t);
+      G.companion.update(dt, t, G.age); G.child.update(dt, t); G.tree.update(dt); if (J0 !== 'unroll') { if (!flat) G.dream.update(dt, t); G.worry.update(dt, t); G.phone.update(dt); G.thieves.update(dt, t); G.finds.update(dt, t); G.verse.update(dt); } G.lights.update(dt, t); captions.update(dt); G.ui.tick(dt);
     }
     if (J.state === 'landing' || J.state === 'enter') { rig.updateMatrixWorld(true); eye.copy(U.uEye.value); G.finds.update(dt, t); }
     if (J.state === 'walk') { const r = water.uni.uRain.value; post.uni.uDim.value = Math.max(post.uni.uDim.value, 0.09 * r); }
@@ -197,6 +199,6 @@ export function createJourney(G) {
   };
   const people = (dt, t, s) => (J.state === 'paint' ? G.people.update(dt, t, -30, 400) : G.people.update(dt, t, s - 70, Math.min(s + 170, G.front - 8), [me, ...(G.companion.state === 'with' ? [G.companion] : []), ...G.child.bodies()]));
   walk.onStep((type, x, z, sp) => { sound.step(type, v(x, 0, z)); if (type === 'water') water.ring(x, z, clamp(0.55 + sp * 0.1, 0.5, 1.2)); });
-  walk.onClick(() => { if (G.phoneUp) G.phone.putDown(); }); engine.onSelect(() => { if (G.phoneUp) G.phone.putDown(); });
+  const letGo = () => { if (G.phoneUp) (G.lured ? G.thieves.drop : G.phone.putDown)(); }; walk.onClick(letGo); engine.onSelect(letGo);
   return J;
 }

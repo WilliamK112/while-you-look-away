@@ -68,7 +68,7 @@ export function createWalk(engine, land, town) {
       [x, z] = land.inside(x, z, gap); const key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL), list = cells.get(key), near = plots.get(key);
       if (near) for (const w of near) { if (w[5] !== undefined && y > w[5]) continue; const p = inWall(w, x, z, gap); if (p) [x, z] = p; }
       if (list) for (const [cx, cz, r, h] of list) { if (h !== undefined && y > h) continue; const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + gap; if (d < R && d > 0.001) { x = cx + (dx / d) * R; z = cz + (dz / d) * R; } }
-      if (y < 0.9) for (const b of town.hulls) { if (!b.o.visible) continue; const q = b.o.position, dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > (b.l + 2) ** 2) continue; const p = inWall([q.x, q.z, b.l, b.w, b.o.rotation.y], x, z, gap); if (p) [x, z] = p; }
+      if (y < 0.9) for (const b of town.hulls) { if (!b.o.visible) continue; const q = b.o.position, dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > (Math.max(b.l, b.w) + 2) ** 2) continue; const p = inWall([q.x, q.z, b.l, b.w, b.o.rotation.y], x, z, gap); if (p) [x, z] = p; }
     }
     return [x, z];
   }
