@@ -77,10 +77,10 @@ export function createFinale(G) {
 
   // Under the finished scroll, as many of the notes as there is room for.
   F.legend = () => {
-    const em = parseFloat(getComputedStyle(document.body).fontSize), y0 = innerHeight * (1 - LAST()[0]) + em * 2.7, room = document.getElementById('end').getBoundingClientRect().top - y0, rowH = em * 2.95, rows = Array(clamp(Math.floor((room + em * 0.3) / rowH), 0, 3)).fill(-1e9), L = F.notes.filter((n) => !n.age); for (const q of L) q.s0 ??= q.s;
-    for (const q of L.sort((a, b) => a.s0 - b.s0)) {
-      q.stay = true; const pic = !!q.pic; q.el.style.display = ''; q.el.className = `note legend ${q.cls || ''} ${pic ? 'pic' : ''}`; const w = q.el.offsetWidth, x = Math.min(((q.s0 - F.sc) / F.W + 0.5) * innerWidth, innerWidth - w - em), far = innerWidth * (pic ? 0.34 : 0.04);
-      let k = -1, X = 1e9; rows.forEach((v, i) => { const at = Math.max(x, v + em * 1.2); if (at < X - 1 && at - x < far && at + w < innerWidth - em * 1.4) { k = i; X = at; } }); if (k < 0) { q.el.style.display = 'none'; continue; } rows[k] = X + w; q.el.style.top = `${y0 + k * rowH}px`; q.s = F.sc + (X / innerWidth - 0.5) * F.W;
+    const em = parseFloat(getComputedStyle(document.body).fontSize), y0 = innerHeight * (1 - LAST()[0]) + em * 2.7, room = document.getElementById('end').getBoundingClientRect().top - y0, rowH = em * 3.2, rows = Array.from({ length: clamp(Math.floor((room + em * 0.3) / rowH), 0, 3) }, () => []), gap = em * 1.2, L = F.notes.filter((n) => !n.age); for (const q of L) q.s0 ??= q.s;
+    for (const q of L.sort((a, b) => !!a.pic - !!b.pic || a.s0 - b.s0)) { // long lines first, small pictures round them
+      q.stay = true; const pic = !!q.pic; q.el.style.display = ''; q.el.className = `note legend ${q.cls || ''} ${pic ? 'pic' : ''}`; const w = q.el.offsetWidth, x = clamp(((q.s0 - F.sc) / F.W + 0.5) * innerWidth, em, innerWidth - w - em), far = innerWidth * (pic ? 0.34 : 0.04), n = clamp(Math.ceil((q.el.offsetHeight - em * 0.6) / rowH), 1, Math.max(1, rows.length));
+      let k = -1, X = 1e9; for (let i = 0; i + n <= rows.length; i++) { const there = rows.slice(i, i + n).flat().sort((a, b) => a[0] - b[0]); let at = x; for (const [a, b] of there) if (at < b + gap && at + w + gap > a) at = b + gap; if (at < X - 1 && at - x < far && at + w < innerWidth - em) { k = i; X = at; } } if (k < 0) { q.el.style.display = 'none'; continue; } for (let i = k; i < k + n; i++) rows[i].push([X, X + w]); q.el.style.top = `${y0 + k * rowH}px`; q.s = F.sc + (X / innerWidth - 0.5) * F.W;
     }
     F.trim();
   };

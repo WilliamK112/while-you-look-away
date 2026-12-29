@@ -143,7 +143,7 @@ body[data-lang="zh"] .note { font-size: 1.06em; line-height: 1.5; }
 .note.child { color: #c4601a; border-color: #ee7a2b; } .note .sign { margin-right: 0.35em; }
 #notes { --keep: min(9.4vh, 16vw); } .note .keep { position: relative; display: block; width: var(--keep); height: var(--keep); margin: 0 0 0.3vh -0.15em; } .note .keep canvas { display: block; width: 100%; height: 100%; } .note .keep .seal { position: absolute; right: 0; bottom: 0; font-size: calc(var(--keep) / 4); transform: rotate(-5deg); }
 .note.down.pic { display: flex; flex-direction: column-reverse; } .note.down.pic .keep { margin: 0.3vh 0 0 -0.15em; }
-.note.legend.pic { display: flex; align-items: center; gap: 0.5em; border: 0; padding: 0; } .note.legend .keep { width: 2.5em; height: 2.5em; margin: 0; flex: none; } .note.legend .keep .seal { font-size: 0.78em; } .note > .seal { font-size: 0.8em; margin-inline-end: 0.45em; vertical-align: 0.06em; }
+.note.legend.pic { display: flex; align-items: center; gap: 0.5em; border: 0; padding: 0; } .note.legend .keep { width: calc(var(--u) * 2.5); height: calc(var(--u) * 2.5); margin: 0; flex: none; } .note.legend .keep .seal { font-size: 0.78em; } .note > .seal { font-size: 0.8em; margin-inline-end: 0.45em; vertical-align: 0.06em; }
 .note.legend { transition: opacity 1s; max-width: 17em; }
 .note.age { top: calc(100vh - var(--bot) + 0.4vh); border: 0; padding: 0; font-weight: 600; font-size: 1.3em; white-space: nowrap; } .note.age b { font: 400 1.5em/1 var(--brush); margin-right: 0.24em; } .note.age .ln { display: inline-flex; gap: 0.16em; margin-inline-start: 0.7em; vertical-align: 0.02em; } .ln .seal { font-size: 0.82em; } body.ended .note .ln { display: none; }
 
