@@ -4,7 +4,7 @@
 
 You step into a flat Chinese ink painting, it opens into a place you can walk through, and you walk through one life. Colour comes to whatever you look at and leaves whatever you don't.
 
-**[Open it in your browser](https://williamk112.github.io/while-you-look-away/)**. A walk takes about five minutes. Headphones recommended.
+**[Open it in your browser](https://williamk112.github.io/while-you-look-away/)**. A walk takes about four minutes, longer if you explore. Headphones recommended.
 
 ## What happens
 
@@ -13,18 +13,18 @@ The river is a life: a spring village at twenty, an old walled city in summer ra
 - **Someone you love** walks beside you under a red umbrella. If you never look at them, they fall behind.
 - **The thing you keep putting off** is a golden paper crane. It waits up a bank or on top of a bridge, so you have to leave the road to reach it.
 - **A worry** is a crow. The longer you look at it, the more of them there are.
-- **Four things steal your years:** your phone, a gold coin that rolls away, a rider who calls that everybody else is ahead, and a game of Go that never ends. Keep watching and the years go by. The phone is the only modern thing in this world, on purpose.
+- **Four things steal your years:** your phone, a gold coin that rolls away, a rider who calls that everybody else is ahead, and a game of Go that never ends. Keep watching and the years go by. While you look down at the phone, a modern city grows on the far bank. The phone and that city are the only modern things in this world, on purpose.
 - **A small child** joins you, runs ahead to show you things, and is taller every time you look back. One day there is a boat.
 - **A tree** you planted at twenty grows only while you aren't watching.
 - **Twenty-eight small things** are waiting along the way: a frog, a fox in the snow, two old people sharing an orange. A red ring closes round what you notice. You keep it as a small painting, with a seal that carries one character of a poem: *Spring has its hundred flowers, and autumn has its moon. Summer has its cool wind, and winter has its snow. If no idle worry hangs upon your heart, every season is the best season of your life.* (Wumen, Song dynasty)
 - **A white wall** shows what you found, and pale sketches of what you walked past.
-- **Time** rolls the painting up behind you. You can look back, but you can't go back.
+- **Time** rolls the painting up behind you, and the river runs one way. You can look back for as long as you like. If you walk back, every step is harder than the last, until the current carries you to where you turned round.
 
-At the end you turn round, and everyone and everything you really looked at is standing under your tree. Then the world goes flat again: it becomes a painting with you in it, and unrolls into one long scroll, coloured only where you looked. Then it asks what you would change if this were the next ten years. Draw a bamboo slip, and it gives you one small thing to do today. You can save your scroll as a picture.
+At the end you turn round, and everyone and everything you really looked at is standing under your tree. You go in among the reeds, thin at first and then so thick that you can hardly see the others, and with every step more of you turns to gold dust. Then the world goes flat again. It becomes a painting with one blank in it, in the shape of you, and unrolls into one long scroll, coloured only where you looked. Under it, your walk is counted as a hundred steps: so many for the scenery, so many for the person you love. It asks what you would paint differently if these were your next ten years. Draw a bamboo slip, and it gives you one small thing to do today. You can keep your scroll as a picture.
 
-The story is told in pictures first, so it can be followed without reading: a red umbrella, a golden crane, a crow, a child who grows up. The words come in English, 中文, Español, Français, Português, Deutsch, 日本語, 한국어, العربية and हिन्दी. The translations were written by an AI and have not been checked by native speakers yet; corrections are welcome in `docs/js/lang/`.
+The story is told in pictures first, so it can be followed without reading: a red umbrella, a golden crane, a crow, a child who grows up. The words come in English, 中文, Español, Français, Português, Deutsch, 日本語, 한국어, العربية and हिन्दी. Each line was rewritten for its language by an AI rather than translated word for word. Native speakers have not checked them yet; corrections are welcome in `docs/js/lang/`.
 
-"Wander freely" leaves out the clock, everything that steals time and the worry, so you can explore all four seasons and look for the small things.
+"Wander at leisure" leaves out the clock, everything that steals time, the worry and the ending, so you can explore all four seasons and look for the small things.
 
 ## Controls
 
@@ -38,7 +38,7 @@ Tab or Esc pauses and shows your wall. M turns the sound off and on. The headset
 
 ## Your answers
 
-You can type a name, a thing you keep putting off and a worry, or skip all three. The piece never sends or stores what you type: it lives on the open page and is gone when you close or reload it. Your words leave the page only if you save your scroll or copy a message. If an answer suggests that someone may hurt themselves, a helpline is shown first.
+You can type a name, a thing you keep putting off and a worry, or skip all three. The piece never sends or stores what you type: it lives on the open page and is gone when you close or reload it. Your words leave the page only if you save your scroll or copy a message. If an answer suggests that someone may hurt themselves, a helpline is shown first, and the ending changes: nobody fades away.
 
 ## Run it yourself
 
