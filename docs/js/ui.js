@@ -7,6 +7,7 @@ import { mid } from './land.js';
 import { icon } from './icons.js';
 import { createWall, seal } from './wall.js';
 import { createEnding } from './ending.js';
+import { chop, createInscription, hand, letterPaper, upright } from './inscribe.js';
 
 const $ = (s) => document.querySelector(s);
 // If someone types this, the piece stops being a piece and gives a number to call.
@@ -23,9 +24,13 @@ const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls)
 export function createUI(G) {
   const cards = ['landing', 'crisis', 'paused', 'end'], body = document.body, inputs = { name: $('#inName'), dream: $('#inDream'), worry: $('#inWorry') };
   G.wall = createWall(G); const show = (id) => cards.forEach((c) => $('#' + c).classList.toggle('show', c === id));
+  const ink = (G.ink = createInscription()), root = document.documentElement; root.style.setProperty('--fleck', letterPaper());
+  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => chop(c, c.dataset.seal, 'open' in c.dataset)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游境').then(stamps).catch(() => 0);
+  let tall = false;                                // upright verses on a painting carry no stops
+  addEventListener('resize', () => { if (tall !== upright() && $('#landing').classList.contains('show')) words(); });
   function words() {
-    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = say(UI[e.dataset.t]); }); document.querySelectorAll('[data-i]').forEach((e) => { e.innerHTML = icon(e.dataset.i); }); document.querySelectorAll('[data-ph]').forEach((e) => { e.placeholder = say(UI[e.dataset.ph]); });
-    $('#selLang').value = lang.now; $('#lines').innerHTML = [...new Set([CALL[lang.now], '988'])].filter(Boolean).map((n) => `<a href="tel:${n.replace(/\D/g, '')}" dir="ltr">${n}</a> · `).join('') + '<a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>'; $('#keys').textContent = say(TOUCH ? UI.keysTouch : UI.keys); document.title = say(UI.title); body.dataset.lang = lang.now; mute(G.sound.muted);
+    document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = say(UI[e.dataset.t]); }); tall = upright(); if (tall) $('#landing').querySelectorAll('.eyebrow, .sub, .ln span[data-t], .chop small').forEach((e) => { e.textContent = e.textContent.replace(/[。？；]/g, '').replace(/[，、]/g, '\u2002'); }); document.querySelectorAll('[data-i]').forEach((e) => { e.innerHTML = icon(e.dataset.i); }); document.querySelectorAll('[data-ph]').forEach((e) => { e.placeholder = say(UI[e.dataset.ph]); });
+    $('#selLang').value = lang.now; $('#lines').innerHTML = [...new Set([CALL[lang.now], '988'])].filter(Boolean).map((n) => `<a href="tel:${n.replace(/\D/g, '')}" dir="ltr">${n}</a> · `).join('') + '<a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>'; $('#keys').textContent = say(TOUCH ? UI.keysTouch : UI.keys); document.title = say(UI.title); body.dataset.lang = lang.now; root.style.setProperty('--hand', `"${lang.now === 'ko' ? 'Noto Serif KR' : hand(lang.now)[1]}"`); if ($('#landing').classList.contains('show')) ink.write(); mute(G.sound.muted);
   }
   // Each script brings its own letters, and only when it is wanted.
   const SCRIPT = { zh: ['Noto Serif SC', 'noto-serif-sc', [400, 500]], ja: ['Noto Serif JP', 'noto-serif-jp', [400, 600]], ko: ['Noto Serif KR', 'noto-serif-kr', [400, 600]], ar: ['Amiri', 'amiri', [400, 700]], hi: ['Noto Serif Devanagari', 'noto-serif-devanagari', [400, 600]] }, got = new Set(['zh']);
@@ -42,13 +47,13 @@ export function createUI(G) {
   let how = null;
   function answers() {
     const raw = Object.fromEntries(Object.entries(inputs).map(([k, e]) => [k, e.value.trim().slice(0, 60)])), bad = (t) => CRISIS.some((re) => re.test(t)), flag = Object.values(raw).some(bad), def = { name: UI.whoDef, dream: UI.dreamDef, worry: UI.worryDef };
-    G.typed = {}; for (const k of Object.keys(raw)) { const t = bad(raw[k]) ? '' : raw[k]; G.typed[k] = !!t; G.vars[k] = t || say(def[k]); } G.gone = $('#inGone').checked && G.typed.name; G.calm = $('#optCalm').checked; for (const e of Object.values(inputs)) e.value = ''; return flag;
+    G.typed = {}; for (const k of Object.keys(raw)) { const t = bad(raw[k]) ? '' : raw[k]; G.typed[k] = !!t; G.vars[k] = t ? (k === 'name' ? t : t[0].toUpperCase() + t.slice(1)) : say(def[k]); } G.gone = $('#inGone').checked && G.typed.name; G.calm = $('#optCalm').checked; for (const e of Object.values(inputs)) e.value = ''; return flag;
   }
   function go(o) {
-    how = o; const flag = answers(); G.sound.init(); if (flag) { show('crisis'); return; } start();
+    how = o; const flag = (G.gentle = answers()); G.sound.init(); if (flag) { show('crisis'); return; } start();
   }
   function start() {
-    show(null); body.classList.remove('menu'); body.classList.add('playing'); document.activeElement?.blur?.();
+    ink.leave(); show(null); body.classList.remove('menu'); body.classList.add('playing'); document.activeElement?.blur?.();
     if (how.vr) { G.engine.enterXR('immersive-vr').then(() => G.journey.begin(how)).catch(() => { G.walk.lock(); G.journey.begin(how); }); return; }
     G.walk.lock(); G.journey.begin(how);
   }
@@ -90,7 +95,9 @@ export function createUI(G) {
   // ---- the last card ----
   function save(b) { const old = b.textContent; b.textContent = say(UI.loading); setTimeout(() => { G.finale.picture().toBlob((blob) => { b.textContent = old; const u = URL.createObjectURL(blob); if (FRAMED) { const w = open(u, '_blank'); if (w) return; } const a = el('a'); a.href = u; a.download = 'while-you-look-away.jpg'; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000); }, 'image/jpeg', 0.93); }, 60); }
   const last = createEnding(G, { save, leave, wallOpen: () => { G.wall.open(true); body.classList.add('gallery'); show('paused'); } });
-  function ending() { const draw = last(); show('end'); body.classList.add('ended'); draw(); G.engine.setIdle(true); addEventListener('resize', () => { if ($('#end').classList.contains('show')) draw(); }); }
+  // Lettering may still be on its way, and windows change their size: set the last page out again when they do.
+  let again = null; const settle = () => { if (again && $('#end').classList.contains('show')) again(); }; addEventListener('resize', () => { settle(); setTimeout(settle, 250); });
+  function ending() { const draw = last(); show('end'); body.classList.add('ended'); draw(); again = () => { draw(); if (G.finale.done) G.finale.legend(); }; G.engine.setIdle(true); document.fonts?.ready.then(settle); setTimeout(settle, 700); }
   $('#scene').addEventListener('click', () => { if (body.classList.contains('scroll') && !body.classList.contains('ended')) G.finale.skip(); });
 
   body.classList.toggle('touch', TOUCH); words(); speak(wanted, false);

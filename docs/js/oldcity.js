@@ -56,7 +56,8 @@ const KINDS = {
 
 export function createOldCity(land, built, gate2) {
   const rng = mulberry32(1127), mat = built('', { pop: 2, popF: 46, popB: 24 }), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), lots = new Map(), C = { tall: null };
-  const add = (kind, s, d, side, sc = 1, turn = 0, sink = 0) => { const p = onBank(s, d, side), ry = (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s) + turn, k = kind + ':' + side; if (!lots.has(k)) lots.set(k, []); lots.get(k).push(M.compose(v3(p.x, p.y - 0.25 - sink, p.z), Q.setFromAxisAngle(UP, ry), v3(sc, sc, sc)).clone()); return [p, ry]; };
+  const add = (kind, s, d, side, sc = 1, turn = 0, sink = 0) => { const p = onBank(s, d, side), ry = (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s) + turn, k = kind + ':' + side, [w, l] = KINDS[kind]; if ([[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].some(([i, j]) => { const a = i * w * sc * 0.45, b = j * l * sc * 0.45, x = p.x + a * Math.cos(ry) + b * Math.sin(ry), z = p.z - a * Math.sin(ry) + b * Math.cos(ry); return land.peaks.some(([X, Z, R]) => Math.hypot(X - x, Z - z) < R * 0.92); })) return [p, ry];      // no house grows out of a rock
+    if (!lots.has(k)) lots.set(k, []); lots.get(k).push(M.compose(v3(p.x, p.y - 0.25 - sink, p.z), Q.setFromAxisAngle(UP, ry), v3(sc, sc, sc)).clone()); return [p, ry]; };
   // Rows behind rows, with streets between. The further back, the taller, so that each looks over the one before.
   const ROWS = [[31.5, ['shop', 'hall', 'shop', 'inn', 'shop'], 1], [43, ['inn', 'shop', 'hall', 'shop'], 1.08], [56, ['shop', 'watch', 'inn', 'hall'], 1.2], [72, ['inn', 'shop', 'watch', 'inn'], 1.35], [92, ['watch', 'inn', 'inn'], 1.6], [116, ['inn', 'watch'], 1.9]];
   for (const side of [-1, 1]) ROWS.forEach(([d, set, sc], r) => {

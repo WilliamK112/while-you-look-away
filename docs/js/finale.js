@@ -69,12 +69,12 @@ export function createFinale(G) {
 
   // Under the finished scroll, as many of the notes as there is room for.
   F.legend = () => {
-    const em = parseFloat(getComputedStyle(document.body).fontSize), y0 = innerHeight * (1 - LAST()[0]) + em * 2.7, room = document.getElementById('end').getBoundingClientRect().top - y0 - em, rowH = em * 3.1, rows = Array(clamp(Math.floor(room / rowH), 0, 3)).fill(-1e9);
-    for (const q of [...F.notes].filter((n) => !n.age).sort((a, b) => a.s - b.s)) {
-      q.stay = true; const pic = q.el.querySelector('canvas'); if (pic) pic.hidden = false; q.el.className = `note legend ${q.cls || ''} ${q.seal ? 'mark' : ''} ${pic ? 'pic' : ''}`; const w = q.el.offsetWidth, x = Math.min(((q.s - F.sc) / F.W + 0.5) * innerWidth, innerWidth - w - em), far = innerWidth * (pic ? 0.34 : 0.04);
-      let k = -1, X = 1e9; rows.forEach((v, i) => { const at = Math.max(x, v + em * 1.2); if (at < X - 1 && at - x < far && at + w < innerWidth - em * 0.4) { k = i; X = at; } }); if (k < 0) { q.el.remove(); q.gone = true; continue; } rows[k] = X + w; q.el.style.top = `${y0 + k * rowH}px`; q.s = F.sc + (X / innerWidth - 0.5) * F.W;
+    const em = parseFloat(getComputedStyle(document.body).fontSize), y0 = innerHeight * (1 - LAST()[0]) + em * 2.7, room = document.getElementById('end').getBoundingClientRect().top - y0, rowH = em * 2.95, rows = Array(clamp(Math.floor((room + em * 0.3) / rowH), 0, 3)).fill(-1e9), L = F.notes.filter((n) => !n.age); for (const q of L) q.s0 ??= q.s;
+    for (const q of L.sort((a, b) => a.s0 - b.s0)) {
+      q.stay = true; const pic = q.el.querySelector('canvas'); if (pic) pic.hidden = false; q.el.style.display = ''; q.el.className = `note legend ${q.cls || ''} ${q.seal ? 'mark' : ''} ${pic ? 'pic' : ''}`; const w = q.el.offsetWidth, x = Math.min(((q.s0 - F.sc) / F.W + 0.5) * innerWidth, innerWidth - w - em), far = innerWidth * (pic ? 0.34 : 0.04);
+      let k = -1, X = 1e9; rows.forEach((v, i) => { const at = Math.max(x, v + em * 1.2); if (at < X - 1 && at - x < far && at + w < innerWidth - em * 1.4) { k = i; X = at; } }); if (k < 0) { q.el.style.display = 'none'; continue; } rows[k] = X + w; q.el.style.top = `${y0 + k * rowH}px`; q.s = F.sc + (X / innerWidth - 0.5) * F.W;
     }
-    F.notes = F.notes.filter((q) => !q.gone); F.trim();
+    F.trim();
   };
   // The card grows when you choose something: notes it would cover step aside.
   F.trim = () => { const y = document.getElementById('end').getBoundingClientRect().top; for (const q of F.notes) if (q.stay || q.age) q.el.style.visibility = q.el.getBoundingClientRect().bottom > y ? 'hidden' : 'visible'; };
@@ -88,7 +88,8 @@ export function createFinale(G) {
     r.setPixelRatio(pr); r.setSize(size.x, size.y, false); engine.refit(); post.uni.uFrame.value.copy(old); F.sc = sc; F.W = sw;
     const F0 = faces(), px = (s) => L + ((s - S0) / (S1 - S0)) * tw * n; x.direction = lang.rtl ? 'rtl' : 'ltr'; x.textBaseline = 'middle'; x.fillStyle = '#2c2a2d'; x.textAlign = 'left'; x.font = F0.title(112); x.fillText(say(UI.title), L, 130); const w = x.measureText(say(UI.title)).width; x.fillStyle = '#c5301f'; x.fillRect(L + w + 40, 92, 72, 72); x.fillStyle = '#fbf1de'; x.font = `58px ${FONTS.brush}`; x.textAlign = 'center'; x.fillText('见', L + w + 76, 131);
     const rows = [-1e9, -1e9, -1e9], step = 168; x.font = F0.text(42); x.textAlign = 'left'; for (const q of note) if (!q.age) {
-      const l = balance(x, q.text, 520).slice(0, 2), side = q.pic ? 150 : q.ic ? 74 : 0, wd = side + Math.max(...l.map((y) => x.measureText(y).width)), X0 = Math.min(px(q.s), c.width - M - wd), k = rows.findIndex((v) => v < X0 - 30); if (k < 0) continue; rows[k] = X0 + wd; const y = top + th + 178 + k * step;
+      let room = 520, l = balance(x, q.text, room); while (l.length > 3 && room < 1400) l = balance(x, q.text, (room += 80));
+      const side = q.pic ? 150 : q.ic ? 74 : 0, wd = side + Math.max(...l.map((y) => x.measureText(y).width)), X0 = Math.min(px(q.s), c.width - M - wd), k = rows.findIndex((v) => v < X0 - 30); if (k < 0) continue; rows[k] = X0 + wd; const y = top + th + 178 + k * step;
       x.strokeStyle = 'rgba(44,42,45,0.4)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(X0 - 10, top + th - 14); x.lineTo(X0 - 10, y + (q.pic ? 50 : 20)); x.stroke(); if (q.pic) x.drawImage(q.pic, X0, y - 68, 136, 136); else if (q.ic) drawIcon(x, q.ic, X0, y, 58);
       x.fillStyle = { phone: '#54728f', dream: '#a87412', person: '#c5301f', child: '#c4601a' }[q.cls] || '#2c2a2d'; l.forEach((v, j) => x.fillText(v, X0 + side, y + (j - (l.length - 1) / 2) * 50));
     }

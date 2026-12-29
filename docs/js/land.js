@@ -174,7 +174,8 @@ export function createLand() {
   function show(from, to) { for (const [m, a, b] of bins) m.visible = b > from && a < to; }
   // Things you can't walk through: [x, z, radius].
   const solids = [], walls = [];
-  return { root, near, far, bins, show, solids, walls, inside, fenceD };
+  const peaks = [-1, 1].flatMap((side) => spots[side].flat()).map(([x, , z, r]) => [x, z, r]);
+  return { root, near, far, bins, show, solids, walls, inside, fenceD, peaks };
 }
 
 export { mergeGeometries };

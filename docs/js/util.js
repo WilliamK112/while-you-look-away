@@ -50,7 +50,9 @@ export function bag(rng, items) {
 
 export const cap = (s) => (s ? s[0].toUpperCase() + s.slice(1) : s);
 // "{name} is here." with name "someone" gives "Someone is here."; mid-sentence it stays as typed.
-export const fill = (s, vars) => s.replace(/\{(\w+)\}/g, (_, k, at) => { const v = String(vars[k] ?? ''); return at === 0 || /[.!?]\s$/.test(s.slice(0, at)) ? cap(v) : v; });
+// Korean says 이 after a closed syllable and 가 after an open one: written (이)가 in the texts.
+const shut = (c) => (c >= '가' && c <= '힣' ? (c.charCodeAt(0) - 0xac00) % 28 > 0 : /[013678bcdfghjklmnpqrstvwxz]/i.test(c)), josa = (s) => (s.includes(')') ? s.replace(/(.)\((은|이|을)\)(는|가|를)/g, (_, c, a, b) => c + (shut(c) ? a : b)) : s);
+export const fill = (s, vars) => josa(s.replace(/\{(\w+)\}/g, (_, k, at) => { const v = String(vars[k] ?? ''); return at === 0 || /[.!?]\s$/.test(s.slice(0, at)) ? cap(v) : v; }));
 
 const CJK = /[　-鿿＀-￯]/;
 // Word wrap that also breaks between Chinese and Japanese characters.

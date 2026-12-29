@@ -124,6 +124,21 @@ export function swingSeat(B) {
   B.use('#96583a', PART.plank).box(0, -2.78, 0, 0.86, 0.055, 0.32); for (const s of [-1, 1]) B.use(GOLD).box(s * 0.43, -2.785, 0, 0.03, 0.065, 0.33); B.use('#b23a2a').box(0, -2.727, 0, 0.5, 0.03, 0.27);
 }
 
+// ---- the girl with the kite: its line runs through her lifted hand, down to a reel in the other ----
+export const LINE_AT = v3(0.2, 1.52, -0.375);
+export function kiteGirl(B, figure) {
+  figure(B, { robe: '#e2703a', sash: '#f2c14e', bun: false, arms: 'reel' });
+  for (const s of [-1, 1]) B.use('#2a272c').ball(s * 0.085, 1.625, 0.02, 0.046).use('#d8301f').ball(s * 0.085, 1.592, 0.012, 0.03);
+  B.at(-0.07, 1.13, -0.34, 0, () => { B.use('#8a5a38').tube(v3(-0.115, 0, 0), v3(0.115, 0, 0), 0.012, 0.012, 7).use('#f4e6c0').tube(v3(-0.056, 0, 0), v3(0.056, 0, 0), 0.048, 0.048, 14).use('#a5452f'); for (const x of [-0.07, 0.056]) B.tube(v3(x, 0, 0), v3(x + 0.014, 0, 0), 0.078, 0.078, 16); });
+  B.use('#4a4348').tube(v3(-0.05, 1.17, -0.36), LINE_AT, 0.006, 0.006, 4);
+}
+// The line itself. It hangs a little, and is as thin as a hair from wherever you see it.
+export const kiteLine = (B) => { B.use('#4a4348'); for (let i = 0; i < 16; i++) B.tube(v3(0, 0, i / 16), v3(0, 0, (i + 1) / 16), 1, 1, 4); };
+export function stretch(line) {
+  const P = line.geometry.attributes.position, S = Array.from({ length: P.count }, (_, i) => [P.getZ(i), P.getX(i), P.getY(i)]), d = v3(), n = v3(), m = v3(), p = v3(); line.frustumCulled = false;
+  return (a, b, eye, zoom = 1) => { d.subVectors(b, a); n.set(d.z, 0, -d.x).normalize(); m.crossVectors(d, n).normalize(); S.forEach(([u, x, y], i) => { p.copy(a).addScaledVector(d, u); p.y -= 2.2 * u * (1 - u); const r = Math.max(0.0022, 0.00165 * zoom * p.distanceTo(eye)); p.addScaledVector(n, x * r).addScaledVector(m, y * r); P.setXYZ(i, p.x, p.y, p.z); }); P.needsUpdate = true; };
+}
+
 // ---- a swallow made of paper and bamboo ----
 export function swallowKite(B) {
   const red = '#d8402c', ink = '#2b2b38', gold = '#f2c14e', pale = '#f8eed8', teal = '#2f7f86', skin = (hex, at, nu, nv, up = 0) => B.use(hex).sheet((u, v) => { const p = at(u, v); p.z += up; return p; }, nu, nv, 0.03 + up * 2);

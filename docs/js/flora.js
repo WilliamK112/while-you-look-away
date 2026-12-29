@@ -1,6 +1,8 @@
 // Everything that grows: trees for each season, reeds, lotus, and the rows of small trees at the
 // foot of the mountains. Leaves are clusters painted once with a brush and pressed on many times.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { REED, plumeSheet, reedGeometry } from './reed.js';
 import { painter, U } from './paint.js';
 import { LAKE, mid, half, bankY, fenceD, onBank, pathD, inWall } from './land.js';
 import { hides } from './places.js';
@@ -145,7 +147,23 @@ export function createFlora(land) {
     return p;
   };
   const row = (n, s0, s1, d0, d1, sc0, sc1, big = 0.7) => Array.from({ length: n }, (_, i) => { const side = rng() < 0.5 ? -1 : 1, s = s0 + ((i + rng() * 0.8) / n) * (s1 - s0), d = d0 + (d1 - d0) * Math.pow(rng(), 1.3), p = d < fenceD(s, side) - 1.4 ? room(s, d, side, big) : room(Math.min(s, 402), Math.min(d, 9), side, big); return [p.x, p.y, p.z, rng() * TAU, lerp(sc0, sc1, rng())]; });
-  const plant = (shapes, wood, leaf, list, name) => { for (const it of list) land.take(it[0], it[2], (name === 'bamboo' ? 1.1 : 0.5) * it[4]), land.solids.push([it[0], it[2], (name === 'bamboo' ? 0.9 : 0.34) * it[4]]); const per = shapes.map(() => []); list.forEach((it, i) => per[i % shapes.length].push(it)); shapes.forEach((t, i) => { add(t.wood, wood, per[i], name); add(t.leaf, leaf, per[i], name); }); };
+  // A crown needs room as well: clear of roofs and flags, out of the way of a door, and not grown into the next tree.
+  // It turns first, then it moves a little; and where there is no room at all, no tree.
+  const crowns = [], gapTo = ([x, z, w, d, a], X, Z) => { const c = Math.cos(a), n = Math.sin(a), p = (X - x) * c - (Z - z) * n, q = (X - x) * n + (Z - z) * c; return Math.hypot(Math.max(Math.abs(p) - w, 0), Math.max(Math.abs(q) - d, 0)); };
+  const crownOf = (g) => { const p = g.attributes.position, n = p.count; let x = 0, z = 0; for (let i = 0; i < n; i++) { x += p.getX(i) / n; z += p.getZ(i) / n; } return [x, z, Array.from({ length: n }, (_, i) => Math.hypot(p.getX(i) - x, p.getZ(i) - z)).sort((a, b) => a - b)[Math.floor(n * 0.88)]]; };
+  const settle = (it, [cx, cz, cr], name) => {
+    const [x0, , z0, a0, k, fixed] = it, R = cr * k, s0 = -z0, side = x0 > mid(s0) ? 1 : -1, d0 = Math.abs(x0 - mid(s0)) - half(s0), out = d0 > fenceD(s0, side) - 0.5, p = v3();
+    for (let i = 0; i < 8 + 18 * 6; i++) {
+      const ring = i < 8 ? 0 : 1 + Math.floor((i - 8) / 18), dir = Math.floor((i - 8) / 3) * TAU / 6 + ring * 0.5, a = a0 + (ring ? (i % 3) * TAU / 3 : i * TAU / 8), s = ring ? s0 + Math.cos(dir) * ring * 2.1 : s0, d = ring ? d0 + Math.sin(dir) * ring * 1.3 : d0; onBank(s, d, side, p);
+      if (ring && (out ? d < fenceD(s, side) + 1.5 : d < 0.7 || d > fenceD(s, side) - 1.4 || Math.abs(d - pathD(s)) < 1.3 || s > 414 || hides(s, d, side))) continue;
+      if (ring && (!land.free(p.x, p.z, 0.5 * k) || land.walls.some((w) => inWall(w, p.x, p.z, 0.9)))) continue;
+      const c = Math.cos(a), n = Math.sin(a), X = p.x + (cx * c + cz * n) * k, Z = p.z + (cz * c - cx * n) * k;
+      if (!fixed && (land.roofs.some((r) => gapTo(r, X, Z) < R * 0.9) || crowns.some(([x, z, r, of]) => Math.hypot(x - X, z - Z) < (R + r) * (of === name ? 0.56 : 0.8)) || (out && land.peaks.some(([x, z, r]) => Math.hypot(x - p.x, z - p.z) < r * 0.92)))) continue;
+      crowns.push([X, Z, R, name]); return [p.x, p.y, p.z, a, k];
+    }
+    rng(); rng(); return null;
+  };
+  const plant = (shapes, wood, leaf, list, name) => { const C = shapes.map((t) => crownOf(t.leaf)); list = list.map((it, i) => { const q = settle(it, C[i % shapes.length], name); return q && [q, i % shapes.length]; }).filter(Boolean); const per = shapes.map(() => []); for (const [it, i] of list) per[i].push(it); list = list.map((q) => q[0]); for (const it of list) land.take(it[0], it[2], (name === 'bamboo' ? 1.1 : 0.5) * it[4]), land.solids.push([it[0], it[2], (name === 'bamboo' ? 0.9 : 0.34) * it[4]]); shapes.forEach((t, i) => { add(t.wood, wood, per[i], name); add(t.leaf, leaf, per[i], name); }); };
 
   const dark = bark('#4a3a36'), grey = bark('#6b6259'), green = bark('#6f9a5b');
   const blossom = [5, 12].map((s) => tree(s, { h: 5.4, r: 0.2, levels: 3, kids: [2, 3], angle: [0.45, 1.0], gnarl: 0.55, up: 0.1, leaf: LEAF.blossom, size: 1.25, per: 6, spread: 0.7, lean: 0.8 }));
@@ -169,7 +187,7 @@ export function createFlora(land) {
   // Bamboo behind the fence, so that you look into green and not at the foot of a hill.
   const behind = (n, s0, s1) => Array.from({ length: n }, (_, i) => { const side = i % 2 ? 1 : -1, s = s0 + ((i + rng() * 0.9) / n) * (s1 - s0), p = onBank(s, fenceD(s, side) + 1.9 + rng() * 2.6, side, v3()); return [p.x, p.y, p.z, rng() * TAU, 0.8 + rng() * 0.5]; });
   plant(cane, green, foliage('#6fae5e'), behind(34, -24, 212), 'bamboo'); plant(cane, green, foliage('#a9b25a'), behind(12, 218, 322), 'bamboo');
-  const q = onBank(362, 1.6, -1, v3()); plant(plum, dark, foliage('#e23c55'), [...row(12, 326, 414, 1.0, 9, 0.8, 1.3), [q.x, q.y, q.z, 0.6, 1.25]], 'plum');
+  const q = onBank(362, 1.6, -1, v3()); plant(plum, dark, foliage('#e23c55'), [...row(12, 326, 414, 1.0, 9, 0.8, 1.3), [q.x, q.y, q.z, 0.6, 1.25, true]], 'plum');
 
   // Rows of small trees far back, one touch of the brush each.
   const dab = new THREE.BufferGeometry(); { const B = new Build(), r2 = mulberry32(9); for (let i = 0; i < 17; i++) { const a = r2() * TAU, d = Math.sqrt(r2()) * 0.95, y = 1.25 + r2() * 1.35 * (1 - d * 0.45), t = 0.72 + 0.2 * (y - 1.2) + r2() * 0.16, c = v3(Math.cos(a) * d, y, Math.sin(a) * d); card(B, c, 0.95 + r2() * 0.45, LEAF.broad, v3(c.x, (y - 1.5) * 0.9, c.z).normalize(), [t, t, t * 0.94], 0.4, r2); } dab.copy(B.geo()); }
@@ -191,17 +209,18 @@ export function createFlora(land) {
     }
     return B.geo();
   })();
-  const plume = (() => { const B = new Build(), r2 = mulberry32(16); for (let k = 0; k < 5; k++) { const a = r2() * TAU, h = 1.15 + r2() * 0.7, top = v3(Math.cos(a) * 0.35, h, Math.sin(a) * 0.35); tube(B, v3(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1), top, 0.007, 0.005, 0, 1.2, 3); tube(B, top, top.clone().add(v3(Math.cos(a) * 0.09, 0.24, Math.sin(a) * 0.09)), 0.022, 0.006, 1.2, 1.7, 5); } return B.geo(); })();
+  const plume = mergeGeometries([[21, 0.3, 0, 0.66], [22, 2.5, 0.16, 0.54], [23, 4.4, -0.14, 0.6]].map(([k, a, x, q]) => reedGeometry(k, { segs: 4, leaves: 5, cuts: 4 }).rotateY(a).scale(q, q, q).translate(x, 0, x * 0.7)));
   const blade = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'col = vC * mix(pal(uGrass, ageAt(vW.z)), pal(uMid, ageAt(vW.z)), 0.3); lit = 0.7;' });
   const reedM = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'float g = ageAt(vW.z); col = mix(vec3(0.62, 0.42, 0.24), vec3(0.86, 0.9, 0.97), smoothstep(2.3, 2.9, g)); lit = 0.7;' });
+  const silkM = painter({ side: THREE.DoubleSide, alphaToCoverage: true, vhead: SWAY, vert: WIND + '\n  vK = step(0.97, color.r);', world: windWorld, uniforms: { ...uni, uSilk: { value: plumeSheet() } }, fhead: 'uniform sampler2D uSilk;', frag: REED, end: 'gl_FragColor.a = cov;' });
   // No reeds through a boat, a landing stage, a wall or a flight of steps.
   const clash = (x, z) => !land.free(x, z, -0.25) || land.walls.some((w) => inWall(w, x, z, 0.2));
   const shore = (n, d0, d1, s0 = -40, s1 = 440) => Array.from({ length: n }, () => { const side = rng() < 0.5 ? -1 : 1, clump = rng(), s = s0 + rng() * (s1 - s0), d = d0 + (d1 - d0) * clump * clump, p = onBank(s, d, side, v3()), sc = 0.7 + rng() * 0.8; return clash(p.x, p.z) ? null : [p.x, Math.max(-0.12, p.y - 0.02), p.z, rng() * TAU, sc]; }).filter(Boolean);
-  add(tuft, blade, shore(2600, -0.7, 9), 'grass'); add(plume, reedM, shore(420, -0.8, 1.4), 'reeds');
-  // The lake has no fence: tall reeds stand round it, three and four deep, white with frost.
-  const ring = []; for (let i = 0; i < 640; i++) { const a = -Math.PI / 2 + rng() * Math.PI, r = LAKE.r + 0.2 + Math.pow(rng(), 1.4) * 3.4; ring.push([mid(LAKE.s) + Math.sin(a) * r, -0.25, -(LAKE.s + Math.cos(a) * r), rng() * TAU, 1.35 + rng() * 0.75]); }
+  add(tuft, blade, shore(2600, -0.7, 9), 'grass'); add(plume, silkM, shore(420, -0.8, 1.4), 'reeds');
+  // Along the lake's edge, where the fence leaves off; what stands beyond is the marsh (see marsh.js).
+  const ring = [];
   for (let i = 0; i < 150; i++) { const side = i % 2 ? 1 : -1, s = 411 + rng() * 18, d = fenceD(s, side) + rng() * 2.4, p = onBank(s, d, side, v3()); ring.push([p.x, Math.max(-0.25, p.y - 0.05), p.z, rng() * TAU, 1.3 + rng() * 0.7]); }
-  add(tuft, reedM, ring, 'reeds'); add(plume, reedM, ring.filter((_, i) => i % 2), 'reeds');
+  add(tuft, reedM, ring, 'reeds'); add(plume, silkM, ring.filter((_, i) => i % 2), 'reeds');
 
   // Lotus: a summer's worth, thick along both edges, a few beside your feet. The leaf is a shallow dish
   // with a wavy rim; those that lie on the water have a notch, those that stand have a stem that reaches it.

@@ -1,11 +1,7 @@
 // Where the small things are: metres along the river, metres back from the water, which bank
 // (-1 left, 1 right), and how much room each one needs. Trees, rocks and carts keep clear of them.
-import { RIVER } from './config.js';
 import { half, heading, mid, onBank, pathD } from './land.js';
 import { clamp } from './util.js';
-
-// The stones with the poem stand by the water, a few steps before each bridge, and before the lake.
-const stone = (g, side) => [g - (g > 390 ? 0 : 8.5 + side * (half(g) + 2) * Math.sin(heading(g))), 2.2, side, 1.7], stones = (g, i) => ({ [`stone${i}l`]: stone(g, -1), [`stone${i}r`]: stone(g, 1) });
 
 export const PLACES = {
   // spring
@@ -16,8 +12,6 @@ export const PLACES = {
   fireflies: [237, 3.4, -1, 1.3], buffalo: [256, 3.4, -1, 2.1], elders: [287, pathD(287) + 1.7, -1, 1.5], deer: [306, 4.6, 1, 1.8],
   // winter
   fox: [337, 3.4, -1, 1.8], rabbit: [345, 4.4, 1, 1.0], stove: [356, pathD(356) - 2.4, 1, 1.5], plum: [362, 1.6, -1, 0], ducks: [385, -2.8, -1, 2.0],
-  // the poem
-  ...Object.assign({}, ...[...RIVER.gates, 396].map(stones)),
 };
 // What stops you, seen from the thing itself: x along the river, z toward the water. [x, z, r] is round,
 // [x, z, half length, half depth, turn] is long.
@@ -37,5 +31,7 @@ export function createRoom(land) {
   for (const [s, d, side, r] of Object.values(PLACES)) if (r) { const p = onBank(s, d, side); take(p.x, p.z, r); }
   for (const id of Object.keys(BODY)) { const [s, d, side] = PLACES[id], p = onBank(s, d, side); setDown(id, p.x, p.z, (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s), land.walls, land.solids); }
   // guests: what comes to the lake on the last evening.
-  return Object.assign(land, { guests: { walls: [], posts: [] }, take, free, taken: all, sideOf: (x, z) => (x < mid(-z) ? -1 : 1) });
+  // roofs: what stands taller than a person, as [x, z, half length, half depth, turn]. The crown of a tree keeps clear of it.
+  const roofs = [['swing', 2.0, 1.7], ['nest', 1.7, 1.7], ['plum', 1.5, 1.5]].map(([id, w, d]) => { const [s, back, side] = PLACES[id], p = onBank(s, back, side); return [p.x, p.z, w, d, (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s), id]; });
+  return Object.assign(land, { guests: { walls: [], posts: [] }, take, free, taken: all, roofs, sideOf: (x, z) => (x < mid(-z) ? -1 : 1) });
 }

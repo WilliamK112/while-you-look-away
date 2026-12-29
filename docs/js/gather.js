@@ -7,7 +7,7 @@ import { built, PART } from './town.js';
 import { figure } from './people.js';
 import { mid } from './land.js';
 import { setDown } from './places.js';
-import { Paint } from './paint.js';
+import { Paint, painter } from './paint.js';
 import { clamp, damp, deg, lerp, rad, smooth } from './util.js';
 
 // Where things stand: metres from you towards the tree, metres to the right, and a turn.
@@ -27,6 +27,8 @@ export function createGather(G) {
   // A little hill of snow for the tree, a table for the noodles, and you, as somebody else would paint you.
   const hill = solid((B) => B.use('#f3f7ff').lathe([...HILL].reverse(), 40)), table = solid((B) => { B.use('#7a5238').box(0.05, 0.74, 1.36, 1.7, 0.08, 0.7); for (const x of [-0.7, 0.8]) for (const z of [1.1, 1.62]) B.box(x, 0, z, 0.08, 0.74, 0.08); });
   A.you = solid((B) => { B.fine = 1.7; figure(B, { robe: '#4a4f7a', sash: '#c8402e', hair: '#f0ece2', arms: 'down' }); B.use('#6d4a32').tube(v3(-0.36, 0.02, -0.3), v3(-0.3, 1.02, -0.12), 0.018, 0.016, 6).use('#3a2b2b').ball(0.085, 0.035, -0.03, 0.055, { sz: 1.9, sy: 0.7 }).ball(-0.085, 0.035, -0.1, 0.055, { sz: 1.9, sy: 0.7 }); }, built('own = 1.0; glow += vC * 0.12 * uNight;', { pop: 0 }));
+  // And how the picture has it: you looked at everything, never at yourself. Where you stood, the paper is still bare.
+  A.blank = solid((B) => { B.fine = 1.7; figure(B, { robe: '#ffffff', sash: '#ffffff', arms: 'down' }); }, painter({ pop: 0, side: THREE.DoubleSide, frag: 'own = 1.0; lit = 0.0; col = vec3(0.905, 0.835, 0.70); dens = 0.0; line = 0.0; air = 0.0;' }));
   const dir = v3(), side = v3(), spot = (d, l, out = v3()) => out.set(A.at.x + dir.x * d + side.x * l, 0, A.at.z + dir.z * d + side.z * l), facing = (x, z) => deg(Math.atan2(A.at.x - x, z - A.at.z));
   // It is all as solid here as where you found it, and the hill carries you.
   const { walls, posts } = land.guests, empty = () => { walls.length = posts.length = 0; };
@@ -52,14 +54,14 @@ export function createGather(G) {
     const K = G.child; if (['home', 'gather', 'back', 'gone', 'sail'].includes(K.state)) { const a = spot(6.9, -1.5), b = spot(5.0, -0.55); K.gather([a.x, a.z], [b.x, b.z]); }
   }
   A.start = () => { A.on = true; A.seen = false; A.t = 0; lay(); };
-  A.reset = () => { A.on = A.seen = false; empty(); for (const o of [hill, table, A.you]) o.visible = false; for (const f of G.finds.list) { if (f.was) { f.root.position.copy(f.was[0]); f.root.rotation.y = f.was[1]; f.was = null; } f.home = null; } G.tree.home = null; G.companion.goal = null; };
+  A.reset = () => { A.on = A.seen = false; empty(); for (const o of [hill, table, A.you, A.blank]) o.visible = false; for (const f of G.finds.list) { if (f.was) { f.root.position.copy(f.was[0]); f.root.rotation.y = f.was[1]; f.was = null; } f.home = null; } G.tree.home = null; G.companion.goal = null; };
   // The tree is what you turn towards.
   A.update = (dt) => {
     if (!A.on) return; A.t += dt; const T = G.tree, off = T.home ? G.gazeAngle(v3(T.home[0], 5, T.home[2])) : 0;
     if (!A.seen) { if (off < 50) { A.seen = true; const D = find('dandelion'); if (D?.home) D.t = 0; for (const g of [...A.items, hill]) Paint.mark(g.position.x, g.position.z, 1, 6); Paint.mark(me.x, me.z, 1, 12); } else if (Math.hypot(me.x - A.at.x, me.z - A.at.z) > 3) lay(); }
-    for (const g of A.items) g.visible = true; hill.visible = true; A.you.visible = false;
+    for (const g of A.items) g.visible = true; hill.visible = true; A.you.visible = A.blank.visible = false;
   };
   // The old one in the picture, standing where you stand.
-  A.paint = (on) => { A.you.visible = on; A.you.position.set(me.x, me.y, me.z); A.you.rotation.y = rad(-deg(Math.atan2(dir.x, -dir.z))); hill.visible = true; for (const g of A.items) g.visible = true; };
-  A.dir = dir; A.side = side; A.spot = spot; return A;
+  A.paint = (on, size = 1) => { const Y = G.farewell.on ? A.blank : A.you; Y.visible = on; Y.position.set(me.x, me.y, me.z); Y.scale.setScalar(size); Y.rotation.y = rad(-deg(Math.atan2(dir.x, -dir.z))); hill.visible = true; for (const g of A.items) g.visible = true; };
+  A.dir = dir; A.D = 0; A.side = side; A.spot = spot; return A;
 }

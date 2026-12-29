@@ -56,7 +56,7 @@ export class Build {
     end(0, -1); for (let i = 0; i <= n; i++) { const u = i / n, e = 0.5 / n, a = Math.max(0, u - e), b = Math.min(1, u + e), ds = C.getPoint(a).distanceTo(C.getPoint(b)) || 1, k = (at(r, b) - at(r, a)) / ds; ring(C.getPoint(u), C.getTangent(u), at(r, u), -k / Math.sqrt(1 + k * k), u); }
     if (!cuff) end(1, 1); else {
       const p = C.getPoint(1), T = C.getTangent(1), q = at(r, 1), was = this.col, R = (hex, L) => { if (hex) { const c = new THREE.Color(hex); this.col = [c.r, c.g, c.b]; } for (const [o, k, lean] of L) ring(p.clone().addScaledVector(T, o * q), T, q * k, lean, 1); };
-      R(cuff[0], [[-0.5, 1.0, -0.9], [-0.5, 1.09, -0.5], [-0.05, 1.1, 0.1], [0, 1.04, 0.95], [0, 0.9, 0.95]]); R(cuff[1], [[0, 0.88, -0.2], [-0.13, 0.8, 0.5], [-0.17, 0.42, 0.97], [-0.17, 0.001, 0.99]]); this.col = was;
+      const w = cuff[2] ?? 0.5; R(cuff[0], [[-w, 1.0, -0.9], [-w, 1.09, -0.5], [-0.05, 1.1, 0.1], [0, 1.04, 0.95], [0, 0.9, 0.95]]); R(cuff[1], [[0, 0.88, -0.2], [-0.13, 0.8, 0.5], [-0.17, 0.42, 0.97], [-0.17, 0.001, 0.99]]); this.col = was;
     }
     for (let i = 0; i < rings.length - 1; i++) for (let k = 0; k < sides; k++) { const a = rings[i], b = rings[i + 1]; this.i.push(a[k], a[k + 1], b[k], a[k + 1], b[k + 1], b[k]); }
     return this;

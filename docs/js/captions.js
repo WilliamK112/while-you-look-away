@@ -28,7 +28,7 @@ export function createCaptions(G) {
     ctx.font = font; ctx.direction = rtl ? 'rtl' : 'ltr'; const lines = balance(ctx, text, max), lh = px * F.line, w = Math.max(...lines.map((l) => ctx.measureText(l).width)), pad = px * 0.95, nf = `${Math.round(px * 2.1)}px ${FONTS.brush}`, nw = num ? ((ctx.font = nf), ctx.measureText(num).width) : 0, hx = (han ? px * 3.1 : 0) + (num ? nw + px * 0.7 : 0), sx = st.seal ? px * 1.25 : 0;
     c.width = Math.ceil(w + pad * 2 + hx + sx); c.height = Math.ceil(Math.max(lines.length * lh, han ? px * 3 : 0) + pad * 1.5);
     const paper = night ? '10,16,38' : '249,243,230', ink = night ? '#f3e2b2' : '#231f22';
-    const put = (fn) => { ctx.shadowColor = `rgba(${paper},0.95)`; ctx.fillStyle = ink; for (const b of [px * 0.75, px * 0.4, px * 0.2]) { ctx.shadowBlur = b; fn(); } ctx.shadowBlur = 0; fn(); };
+    const put = (fn) => { ctx.shadowColor = `rgba(${paper},0.95)`; ctx.fillStyle = ink; for (const b of [px * 0.75, px * 0.75, px * 0.4, px * 0.4, px * 0.2]) { ctx.shadowBlur = b; fn(); } ctx.shadowBlur = 0; fn(); };
     ctx.direction = rtl ? 'rtl' : 'ltr'; ctx.textBaseline = 'middle'; ctx.textAlign = han ? 'left' : 'center';
     const y0 = c.height / 2 - ((lines.length - 1) * lh) / 2;
     put(() => { ctx.font = font; lines.forEach((l, i) => ctx.fillText(l, han ? pad + hx : (c.width + (rtl ? sx : -sx)) / 2, y0 + lh * i)); });
@@ -43,6 +43,8 @@ export function createCaptions(G) {
     scene.add(engine.layerOf(mesh, 3));
     const P = { mesh, kind, st, t: 0, hold, yaw: g.yaw, pitch: g.pitch, off: [0, 0], at: null, hw: deg(Math.atan((c.width * k) / 2 / st.dist)), hh: deg(Math.atan((c.height * k) / 2 / st.dist)), key: o.key, ...place };
     if (P.off[1] !== undefined && !P.at) for (let i = 0; i < 5; i++) { const q = panels.find((x) => !x.at && x.t < x.hold && Math.abs(x.off[1] - P.off[1]) < x.hh + P.hh); if (!q) break; P.off = [P.off[0], q.off[1] + (q.hh + P.hh) * 0.86]; }
+    // One line at a time in one place: what stood there goes first.
+    if (!P.at) for (const q of panels) if (!q.at && q.t >= q.hold && Math.abs(q.off[1] - P.off[1]) < q.hh + P.hh) { q.t = Math.max(q.t, q.hold + 0.36); P.t = Math.min(P.t, (q.t - q.hold - 0.8) * 0.8); }
     panels.push(P); if (panels.length > 7) kill(panels[0]); position(P); return P;
   }
   function position(P) {

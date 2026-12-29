@@ -25,7 +25,7 @@ export function sleeve(B, shoulder, elbow, hand, { robe, trim = '#f4eee0', skin 
   B.use(skin).sweep([end.clone().addScaledVector(d, -0.05 * k), hand.clone().addScaledVector(d, 0.032 * k), hand.clone().addScaledVector(d, 0.07 * k).add(v3(0, -0.012 * k, 0))], [0.026 * k, 0.034 * k, 0.02 * k], 7, { sub: 2, wide: 0.8 });
   return B;
 }
-// Faces -z. arms: 'down', 'hold' (umbrella), 'wave', 'front', 'back'
+// Faces -z. arms: 'down', 'hold' (umbrella), 'wave', 'front', 'back', 'reel' (a kite's line)
 export function figure(B, { robe = '#4f739b', sash = '#c8b27a', hair = '#2a272c', skin = '#eecfb2', bun = true, hat = null, brolly = null, pole = null, staff = false, arms = 'down', sit = false, collar = '#f4eee0', hairPart = 0, legs = null, scarf = null, turban = null, beard = null, brim = null, cape = null, pack = null, kid = null, chair = null } = {}) {
   const dy = sit ? -0.42 : 0, P = (x, y, z) => v3(x, y + dy, z);
   if (chair) {   // Wheels, a seat, a back to lean on.
@@ -58,6 +58,7 @@ export function figure(B, { robe = '#4f739b', sash = '#c8b27a', hair = '#2a272c'
   const down = (sx) => arm(sx, [sx * 0.235, 1.03, 0.02], [sx * 0.2, 0.83, -0.08]);
   if (arms === 'hold') { arm(1, [0.25, 1.07, -0.03], [0.16, 1.17, -0.21]); down(-1); B.use(skin).ball(0.157, 1.176 + dy, -0.218, 0.04, { sy: 1.15, seg: 10 }); } else if (arms === 'wave') { arm(1, [0.32, 1.36, -0.04], [0.36, 1.62, -0.08]); down(-1); }
   else if (arms === 'flute') { arm(1, [0.27, 1.2, -0.1], [0.22, 1.42, -0.15]); arm(-1, [-0.23, 1.16, -0.16], [0.07, 1.4, -0.2]); B.use('#b9843c').tube(P(-0.05, 1.462, -0.118), P(0.44, 1.44, -0.17), 0.013, 0.012, 8).use('#c5301f').tube(P(0.42, 1.44, -0.168), P(0.44, 1.28, -0.17), 0.005, 0.009, 4); }
+  else if (arms === 'reel') { arm(1, [0.31, 1.24, -0.13], [0.2, 1.47, -0.33]); arm(-1, [-0.24, 1.04, -0.1], [-0.08, 1.09, -0.27]); }
   else if (arms === 'fiddle') arm(-1, [-0.27, 1.05, -0.12], [-0.115, 1.2, -0.262]);         // the other arm holds the bow, and moves
   else if (arms === 'front') { arm(1, [0.23, 1.04, -0.08], [0.06, 1.04, -0.24]); arm(-1, [-0.23, 1.04, -0.08], [-0.06, 1.04, -0.24]); } else if (arms === 'back') { arm(1, [0.22, 1.04, 0.1], [0.05, 0.98, 0.18]); arm(-1, [-0.22, 1.04, 0.1], [-0.05, 0.98, 0.18]); } else { down(1); down(-1); }
   if (brolly) B.at(0.157 - 0.05 * 0.84, 1.176 + 0.84 + dy, -0.218 + 0.12 * 0.84, 0, () => umbrella(B, brolly, 0.6, 1.04), 1, 0.12, 0.05);

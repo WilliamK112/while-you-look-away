@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { WALK, RIVER } from './config.js';
 import { mid, half, groundAt, inWall } from './land.js';
 import { steady } from './mouse.js';
-import { clamp, rad, deg, damp, angleDiff, lerp, TOUCH } from './util.js';
+import { clamp, rad, deg, damp, angleDiff, easeInOut, lerp, smooth, TOUCH } from './util.js';
 
 export function createWalk(engine, land, town) {
   const { camera, rig } = engine, canvas = engine.renderer.domElement;
@@ -98,9 +98,30 @@ export function createWalk(engine, land, town) {
   // A free place on the way you came, so many metres back.
   const behind = (d) => { let k = trail.length - 1, x = me.x, z = me.z; for (; k > 0 && d > 0; k--) { d -= Math.hypot(trail[k][0] - x, trail[k][1] - z); [x, z] = trail[k]; } return trail[Math.max(0, k)] || [me.x, me.z, me.y]; };
   const place = (x, z) => fit(x, -clamp(-z, Math.max(edge, BACK), limit), me.y);
-  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; trail.length = 0; }
+  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; trail.length = 0; Object.assign(tide, { far: -z, k: 0, strain: 0, path: null }); }
   // On a stair you climb: slower, one step and then the next.
   const onSteps = () => { const s = me.deck && me.deck.steps; return !!s && (s === true || s(me.x, me.z)); }; let lastH = 0, risers = 0;
+
+  // The river runs one way. The first steps back are easy; then each one costs more, and between two of them
+  // you slide; and whoever still won't turn round is carried to where they turned, along the way they came.
+  const EASY = 3.5, tide = { on: false, far: -20, reach: 17, k: 0, strain: 0, ph: 0, path: null, L: 0, t: 0, T: 1, carried: 0, trying: false };
+  function against(dt, tx, tz) {
+    const b = Math.max(0, tide.far - me.s), u = (tide.k = clamp((b - EASY) / (tide.reach - EASY))), w = smooth(0.5 + 0.5 * Math.sin((tide.ph += dt * 2.7))); tide.trying = tz > 0.2;
+    if (tide.trying) { tz = tz * (1 - smooth(u)) - u * u * (0.15 + 6 * w * w); tx *= lerp(1, 0.55, u); } else if (u > 0.35) tz -= (u - 0.35) * (0.5 + 1.1 * w);
+    tide.strain = tide.trying && u > 0.5 ? tide.strain + dt : Math.max(0, tide.strain - dt * 0.6); if (tide.strain > 3.8) carry(); return [tx, tz];
+  }
+  function carry() {
+    let best = 0; trail.forEach((p, i) => { if (p[1] < trail[best][1]) best = i; }); tide.strain = 0; if (!trail.length || -trail[best][1] < me.s + 2.5) return;
+    const path = [[me.x, me.z, me.y, 0]]; let i = trail.length, L = 0;
+    while (i > best) { const a = path[path.length - 1]; let j = best; while (j < i - 1 && !(Math.abs(trail[j][2] - a[2]) < 0.4 && clear(a[0], a[1], trail[j][0], trail[j][1], a[2]))) j++; const p = trail[j]; L += Math.hypot(p[0] - a[0], p[1] - a[1]); path.push([p[0], p[1], p[2], L]); i = j; }
+    Object.assign(tide, { path, L, t: 0, T: engine.inXR() ? Math.max(2, L / 1.7) : clamp(L / 5, 1.8, 3.8), carried: tide.carried + 1 }); me.vx = me.vz = 0;
+  }
+  function carried(dt, xr) {
+    const P = tide.path, u = clamp((tide.t += dt) / tide.T), d = (xr ? u : easeInOut(u)) * tide.L; let i = 1; while (i < P.length - 1 && P[i][3] < d) i++;
+    const a = P[i - 1], b = P[i], m = clamp((d - a[3]) / Math.max(0.01, b[3] - a[3])), q = xr ? 1 : 1 - Math.exp(-10 * dt); me.x += (lerp(a[0], b[0], m) - me.x) * q; me.z += (lerp(a[1], b[1], m) - me.z) * q; me.s = -me.z;
+    const g = floorAt(me.x, me.z, Math.max(me.y, lerp(a[2], b[2], m))); me.y = damp(me.y, g[0] + (xr || !bobOn ? 0 : 0.28 * Math.sin(Math.PI * u)), 8, dt); me.deck = g[1]; me.water = g[0] < 0.03 && !g[1]; me.speed = damp(me.speed, 0, 6, dt);
+    tide.k = clamp((tide.far - me.s - EASY) / (tide.reach - EASY)); if (u >= 1) { tide.path = null; me.vz = -0.5; }
+  }
 
   const f = new THREE.Vector3(), l = new THREE.Vector3();
   function update(dt) {
@@ -108,7 +129,8 @@ export function createWalk(engine, land, town) {
     if (script) { owedX = owedY = 0; me.yaw = damp(me.yaw, script.yaw, script.rate, dt); me.pitch = damp(me.pitch, script.pitch, script.rate, dt); } else follow(dt);
     let head = rad(me.yaw);
     if (xr) { camera.getWorldDirection(f); head = Math.atan2(f.x, -f.z); }
-    if (on && !ride) {
+    if (tide.path) { carried(dt, xr); apply(xr); return; }
+    if (on && !ride && !me.still) {
       const K = (a, b) => (keys.has(a) || keys.has(b) ? 1 : 0);
       my = K('KeyW', 'ArrowUp') - K('KeyS', 'ArrowDown'); mx = K('KeyD', '') - K('KeyA', '');
       if (!script) me.yaw += (K('ArrowRight', '') - K('ArrowLeft', '')) * 85 * dt;
@@ -117,8 +139,8 @@ export function createWalk(engine, land, town) {
       if (xr) { const q = engine.sticks(dt); mx += q.x; my += q.y; }
     }
     const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; }
-    const stair = onSteps(), v = (xr ? WALK.walkXR : WALK.walk) * run * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
-    const tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v, k = 1 - Math.exp(-7 * dt);
+    const stair = onSteps(), v = (me.slow ?? 1) * (xr ? WALK.walkXR : WALK.walk) * run * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
+    let tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v; const k = 1 - Math.exp(-7 * dt); if (tide.on && !ride) [tx, tz] = against(dt, tx, tz); if (me.drift && !ride) { tx += me.drift[0]; tz += me.drift[1]; }
     me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
     let x = me.x + me.vx * dt, z = me.z + me.vz * dt;
     if (ride) {                                       // eyes on the phone: your feet follow the river by themselves
@@ -134,7 +156,7 @@ export function createWalk(engine, land, town) {
       if (Math.abs(h - lastH) > 0.05) { if (stair && Math.abs(h - lastH) < 0.45) risers++; lastH = h; }
       if (stair ? risers >= (me.speed > 3.4 ? 3 : 2) || me.step > 1.1 : me.step > (me.speed > 5 ? 1.15 : 0.78)) { risers = 0; me.step = 0; lift = -lift || 1; const side = 0.13 * Math.sign(lift); steps.forEach((fn) => fn(me.water ? 'water' : deck && !deck.snow ? 'stone' : me.s > 330 ? 'snow' : 'grass', me.x + Math.cos(head) * side, me.z + Math.sin(head) * side, me.speed)); }
     }
-    apply(xr);
+    if (me.s > tide.far) tide.far = me.s; apply(xr);
   }
   let bobT = 0, bob = 0, lastT = 0; const was = new THREE.Vector3(), real = new THREE.Vector3();
   function apply(xr) {
@@ -148,7 +170,7 @@ export function createWalk(engine, land, town) {
     camera.rotation.set(rad(me.pitch), rad(-me.yaw), 0, 'YXZ');
   }
   return {
-    me, update, apply, lock, unlock, setPos, floorAt, fit, clear, stepTo, room, guide, behind, keys,
+    me, update, apply, lock, unlock, setPos, floorAt, fit, clear, stepTo, room, guide, behind, keys, tide,
     get locked() { return locked; }, get on() { return on; }, get riding() { return !!ride; },
     setOn: (v) => { on = v; if (!v) { keys.clear(); drag = stick = null; me.vx = me.vz = 0; } },
     setEdge: (v) => { edge = v; }, setLimit: (v) => { limit = v; },

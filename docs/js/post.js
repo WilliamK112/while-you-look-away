@@ -5,7 +5,7 @@ import { U, GLSL } from './paint.js';
 
 const VS = 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }';
 const FS = `
-varying vec2 vUv; uniform sampler2D tCol, tDep; uniform vec2 uPx, uNF; uniform float uAspect, uMargin, uLines, uRush, uDim, uZ0, uZ1, uSoft; uniform vec4 uFrame;
+varying vec2 vUv; uniform sampler2D tCol, tDep; uniform vec2 uPx, uNF; uniform float uThin, uAspect, uMargin, uLines, uRush, uDim, uZ0, uZ1, uSoft; uniform vec4 uFrame; uniform vec3 uVeil;
 ${GLSL}
 float z(vec2 p){ float d = texture(tDep, p).r; return uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)); }
 void main(){
@@ -21,12 +21,12 @@ void main(){
   vec2 q2 = uPx * 2.6; vec4 t2 = (vec4(z(uv - vec2(q2.x, 0.0)), z(uv + vec2(q2.x, 0.0)), z(uv - vec2(0.0, q2.y)), z(uv + vec2(0.0, q2.y))) - z0) / max(z0 - uZ0, uZ1);
   float thin = max(smoothstep(0.02, 0.06, min(abs(t2.x), abs(t2.y))) * step(0.0, t2.x * t2.y), smoothstep(0.02, 0.06, min(abs(t2.z), abs(t2.w))) * step(0.0, t2.z * t2.w));
   float zn = max(min(z0, min(min(zl, zr), min(zu, zd))) - uZ0, 0.0);
-  float ln = smoothstep(0.03, 0.16, e) * clamp(k, 0.0, 1.0) * exp(-pow(zn * uFog, 1.35)) * uLines * (0.55 + 0.75 * f.g) * (1.0 - uRush) * (1.0 - thin * mix(0.86, 0.45, uNight));
+  float ln = smoothstep(0.03, 0.16, e) * clamp(k, 0.0, 1.0) * exp(-pow(zn * uFog, 1.35)) * uLines * (0.55 + 0.75 * f.g) * (1.0 - uRush) * (1.0 - thin * mix(0.86, uThin, uNight));
   vec3 o = mix(c.rgb, uInk, clamp(ln, 0.0, 0.85));
   o *= 1.0 + (f.b - 0.5) * 0.075 + (n.b - 0.5) * 0.05;                       // the sheet
   vec2 b0 = (uv - uFrame.xy) * sc, b1 = (uFrame.zw - uv) * sc; float wash = (nl(uv * sc * vec2(0.42, 0.3) + 0.21).g - 0.5) * 0.9 + (n.r - 0.5) * 0.35;
   float m = min(min(b0.x + wash * uSoft, b1.x), min(b0.y, b1.y)) + (nl(uv * sc * vec2(0.55, 0.9) + 0.6).g - 0.5) * 0.045 + (nl(uv * sc * vec2(3.0, 7.0)).r - 0.5) * 0.028 + (f.b - 0.5) * 0.008;
-  o = mix(uPaper * (1.0 + (f.b - 0.5) * 0.06), o, mix(1.0, smoothstep(0.004, 0.022 + uSoft * 0.5 * smoothstep(0.25, 0.0, b0.x - 0.1), m), uMargin));
+  o = mix(uPaper * (1.0 + (f.b - 0.5) * 0.06), o, mix(1.0, smoothstep(0.004, 0.022 + uSoft * 0.5 * smoothstep(0.25, 0.0, b0.x - 0.1), m) * mix(uVeil.z, 1.0, smoothstep(uVeil.x, uVeil.y, uv.x + wash * 0.07)), uMargin));
   o *= 1.0 - uDim;
   gl_FragColor = vec4(o, 1.0);
   #include <colorspace_fragment>
@@ -34,7 +34,7 @@ void main(){
 
 export function createPost(renderer) {
   let rt = null;
-  const uni = { ...U, tCol: { value: null }, tDep: { value: null }, uPx: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(0.1, 1500) }, uAspect: { value: 1 }, uMargin: { value: 1 }, uLines: { value: 1 }, uRush: { value: 0 }, uDim: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0.2 }, uSoft: { value: 0 }, uFrame: { value: new THREE.Vector4(0, 0, 1, 1) } };
+  const uni = { ...U, tCol: { value: null }, tDep: { value: null }, uPx: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(0.1, 1500) }, uAspect: { value: 1 }, uMargin: { value: 1 }, uThin: { value: 0.45 }, uLines: { value: 1 }, uRush: { value: 0 }, uDim: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0.2 }, uSoft: { value: 0 }, uVeil: { value: new THREE.Vector3(-1, -0.5, 1) }, uFrame: { value: new THREE.Vector4(0, 0, 1, 1) } };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false }));
   quad.frustumCulled = false;
   const scene = new THREE.Scene(), cam = new THREE.Camera(); scene.add(quad);

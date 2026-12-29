@@ -2,7 +2,7 @@
 // from afar that something is there. Look, and a red ring closes round it, the way a reader marks a
 // line he loves; the page leans in, and it comes to life.
 import { teaTable } from './pavilion.js';
-import { BOW_AT, bench, blanket, bowArm, erhu, lowWall, musicSeat, orange, swallowKite, swingFrame, swingSeat } from './craft.js';
+import { BOW_AT, LINE_AT, bench, blanket, bowArm, erhu, kiteGirl, kiteLine, lowWall, stretch, musicSeat, orange, swallowKite, swingFrame, swingSeat } from './craft.js';
 import { CAT_TAIL, cat, catHead, catOpen, catShut, catTail, dog, dogHead, dogLeg, dogTail } from './creatures.js';
 import * as THREE from 'three';
 import { Build, v3, UP } from './shape.js';
@@ -29,12 +29,15 @@ export function createFinds(G) {
   const local = (g, x, y, z) => (v) => g.localToWorld(v.set(x, y, z));
 
   // ---- spring ----
-  { const g = spot(24, 12, -1), kite = new THREE.Group(); mesh((B) => B.vivid(kid({ robe: '#e2703a', arms: 'wave' })), g).rotation.y = 2.4;
-    mesh((B) => B.vivid(() => swallowKite(B)), kite); g.add(kite);
-    const line = mesh((B) => B.use('#4a4348').tube(v3(0, 0, 0), v3(0, 0, 1), 0.012, 0.012, 3), g), a = v3(0.25, 1.15, 0), q = v3(), eye = v3(); let yaw = null, tip = 0.5;   // a kite shows its face to whoever is looking up
-    add('kite', { s: 24, root: g, size: 2.1, range: 48, focus: (v) => kite.getWorldPosition(v), update(dt, t, k, f) { const r = 1.2 + 2.6 * k, w = 0.6 + 1.2 * k; q.set((f.home ? 5.6 : 5) + Math.sin(t * w) * r, (f.home ? 8.4 : 11) + Math.sin(t * w * 2) * r * 0.5, (f.home ? 3 : 7) + Math.cos(t * w * 0.7)); kite.position.copy(q); kite.scale.setScalar(2.2);
-      g.worldToLocal(engine.camera.getWorldPosition(eye)).sub(q); const to = Math.atan2(eye.x, eye.z); yaw = yaw === null ? to : yaw + rad(angleDiff(deg(to), deg(yaw))) * (1 - Math.exp(-1.5 * dt)); tip = damp(tip, clamp(Math.atan2(-eye.y, Math.hypot(eye.x, eye.z)), 0.1, 0.8), 1.5, dt);
-      kite.rotation.set(tip + 0.1 * Math.sin(t * w * 1.7), yaw + 0.2 * Math.sin(t * w * 0.6), 0.28 * Math.cos(t * w) * (1 + k), 'YXZ'); line.position.copy(a); line.lookAt(kite.getWorldPosition(v3())); line.scale.z = q.distanceTo(a); } }); }
+  { const g = spot(24, 12, -1), kite = new THREE.Group(), girl = mesh((B) => B.vivid(() => B.at(0, 0, 0, 0, () => kiteGirl(B, figure), 0.68)), g), line = mesh(kiteLine, g), a = v3(), b = v3(), q = v3(), eye = v3(), to3 = v3(), pull = stretch(line); mesh((B) => B.vivid(() => swallowKite(B)), kite); kite.scale.setScalar(2.2); g.add(kite);
+    let yaw = null, tip = 0.5, ph = 0;                 // it keeps its own slow time, so that looking at it doesn't make it jump
+    add('kite', { s: 24, root: g, size: 2.1, range: 48, focus: (v) => kite.getWorldPosition(v), update(dt, t, k, f) {
+      ph += dt * (0.5 + 0.28 * k); const r = 1.1 + 0.8 * k; q.set((f.home ? 5.6 : 5) + Math.sin(ph) * r, (f.home ? 8.4 : 11) + Math.sin(ph * 2) * r * 0.42, (f.home ? 3 : 7) + Math.cos(ph * 0.7) * 0.8);
+      // It shows its face to whoever is looking up, and leans the way it is going.
+      to3.subVectors(g.worldToLocal(engine.camera.getWorldPosition(eye)), q); const to = Math.atan2(to3.x, to3.z); yaw = yaw === null ? to : yaw + rad(angleDiff(deg(to), deg(yaw))) * (1 - Math.exp(-1.5 * dt)); tip = damp(tip, clamp(Math.atan2(-to3.y, Math.hypot(to3.x, to3.z)), 0.1, 0.8), 1.5, dt);
+      kite.position.copy(q); kite.rotation.set(tip + 0.06 * Math.sin(ph * 1.7), yaw + 0.14 * Math.sin(ph * 0.6), -0.2 * Math.cos(ph) * (0.7 + 0.3 * k), 'YXZ'); kite.updateMatrix();
+      // She turns with it. The line runs from her hand to its breast.
+      girl.rotation.set(0.05 + 0.03 * Math.sin(ph * 2), Math.atan2(-q.x, -q.z), 0, 'YXZ'); girl.updateMatrix(); a.copy(LINE_AT).multiplyScalar(0.68).applyMatrix4(girl.matrix); b.set(0, 0.12, 0.02).applyMatrix4(kite.matrix); pull(a, b, eye, Math.min(0.62, Math.tan(rad(engine.camera.fov) / 2))); } }); }
   { const g = spot(40, 9.4, 1), sw = new THREE.Group(); mesh(swingFrame, g); sw.position.y = 3.45; g.add(sw);
     mesh((B) => { swingSeat(B); B.at(0, -2.7, 0, Math.PI, () => B.vivid(() => figure(B, { robe: '#e04a5e', sash: '#f2c14e', sit: true, arms: 'front' })), 0.78); }, sw);
     add('swing', { s: 40, root: g, size: 1.6, focus: local(sw, 0, -2.1, 0), update(dt, t, k) { sw.rotation.x = Math.sin(t * 1.9) * (0.24 + 0.55 * k); } }); }

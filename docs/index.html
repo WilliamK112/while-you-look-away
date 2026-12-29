@@ -32,7 +32,7 @@
   <!-- After the import map, or Safari and Firefox refuse the map. -->
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js">
   <script>
-    'main engine pace post paint land places sky water flora town parts pavilion craft bridges boats market oldcity horse people fauna creatures air edge roll brush shape mouse walk captions sound companion child gather stroke things thieves finds wild verse journey finale ui wall ending icons text util config'.split(' ').forEach(function (f) {
+    'main engine pace post paint land places sky water flora town parts pavilion craft bridges boats market oldcity horse people fauna creatures air edge roll brush shape mouse walk captions sound companion child gather stroke things thieves finds wild verse journey finale ui wall ending slips inscribe tide towers reed marsh farewell icons text util config'.split(' ').forEach(function (f) {
       var l = document.createElement('link'); l.rel = 'modulepreload'; l.href = './js/' + f + '.js'; document.head.appendChild(l);
     });
   </script>
@@ -43,22 +43,25 @@
 
   <main id="ui">
     <section id="landing" class="card show" aria-labelledby="title">
-      <p class="eyebrow" data-t="eyebrow">A walk through one life</p>
-      <div class="name"><h1 id="title" data-t="title">While You Look Away</h1><span class="side" aria-hidden="true">看不见的时候<i>见</i></span></div>
-      <p class="sub" data-t="sub">You are inside a painting. Wherever you look, colour comes. Wherever you don’t, it fades.</p>
+      <h1 id="title" class="heard" data-t="title">While You Look Away</h1>
+      <p class="eyebrow" data-t="eyebrow">One scroll, one life</p>
+      <canvas id="ink" aria-hidden="true"></canvas>
+      <span class="side" aria-hidden="true">看不见的时候<i>见</i></span>
+      <p class="sub" data-t="sub">What you look at takes on colour.
+What you look away from goes back to ink.</p>
       <div class="ask">
-        <label for="inName"><span class="sign" data-i="person"></span><span data-t="who">Who walks beside you?</span></label><input id="inName" type="text" maxlength="24" autocomplete="off" spellcheck="false" data-ph="whoPh" placeholder="A name">
-        <label class="check"><input type="checkbox" id="inGone"><span data-t="gone">This person is no longer with us</span></label>
-        <label for="inDream"><span class="sign" data-i="dream"></span><span data-t="dream">What do you keep putting off?</span></label><input id="inDream" type="text" maxlength="48" autocomplete="off" spellcheck="false" data-ph="dreamPh" placeholder="Learn piano, call home…">
-        <label for="inWorry"><span class="sign" data-i="worry"></span><span data-t="worry">What weighs on you?</span></label><input id="inWorry" type="text" maxlength="48" autocomplete="off" spellcheck="false" data-ph="worryPh" placeholder="A few words">
+        <div class="ln"><label for="inName"><span class="sign" data-i="person"></span><span data-t="who">Beside me walks</span></label><input id="inName" type="text" maxlength="24" autocomplete="off" spellcheck="false" data-ph="whoPh" placeholder="a name I love">
+          <label class="check"><input type="checkbox" id="inGone"><span data-t="gone">and walks now only in memory</span></label></div>
+        <div class="ln"><label for="inDream"><span class="sign" data-i="dream"></span><span data-t="dream">and one day I will</span></label><input id="inDream" type="text" maxlength="48" autocomplete="off" spellcheck="false" data-ph="dreamPh" placeholder="learn the piano, call home…"></div>
+        <div class="ln"><label for="inWorry"><span class="sign" data-i="worry"></span><span data-t="worry">though my heart still carries</span></label><input id="inWorry" type="text" maxlength="48" autocomplete="off" spellcheck="false" data-ph="worryPh" placeholder="a word or two"></div>
       </div>
       <div class="actions">
-        <button id="btnBegin" class="primary"><b data-t="begin">Step into the painting</b><small data-t="about">about 4 minutes</small></button>
-        <button id="btnFree" class="ghost"><b data-t="free">Wander freely</b><small data-t="nolimit">no time, all four seasons</small></button>
-        <button id="btnVR" class="ghost" hidden><b data-t="vr">Enter VR</b></button>
+        <button id="btnBegin" class="chop"><canvas data-seal="入画" aria-hidden="true"></canvas><span><b data-t="begin">Step into the painting</b><small data-t="about">four minutes, four seasons</small></span></button>
+        <button id="btnFree" class="chop second"><canvas data-seal="漫游" data-open aria-hidden="true"></canvas><span><b data-t="free">Wander at leisure</b><small data-t="nolimit">no clock, no ending</small></span></button>
+        <button id="btnVR" class="chop second" hidden><canvas data-seal="入境" data-open aria-hidden="true"></canvas><span><b data-t="vr">Enter VR</b></span></button>
       </div>
       <p class="fine" id="keys">W A S D to walk · mouse to look · Shift to run · click to let go · Tab for your wall</p>
-      <p class="fine"><span data-t="private">Everything is optional. Nothing you type is stored or sent.</span> <label class="check"><input type="checkbox" id="optCalm"><span data-t="motion">Less motion</span></label></p>
+      <p class="fine"><span data-t="private">Leave any of it blank. What you write is never kept, and never sent.</span> <label class="check"><input type="checkbox" id="optCalm"><span data-t="motion">Gentler motion</span></label></p>
     </section>
     <script>
       // A tap before the 3D part is ready is remembered; if it can't start, say so.
