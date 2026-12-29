@@ -129,17 +129,17 @@ export function createPhone(G) {
 
 // ---- the tree: planted, then left alone, which is what it needed ----
 export function createTree(G, flora) {
-  const { scene, walk, captions } = G, T = { grow: 0, at: v3(), moved: false, on: false, told: false, watched: 0 }, g = new THREE.Group();
+  const { scene, walk, captions } = G, T = { grow: 0, at: v3(), moved: false, on: false, told: false, watched: 0, bloom: 1 }, g = new THREE.Group(), open = { value: 1 };
   const t = flora.tree(27, { h: 10, r: 0.62, trunk: 0.36, levels: 4, kids: [3, 3], angle: [0.5, 1.05], shrink: 0.72, gnarl: 0.5, up: 0.1, leaf: LEAF.blossom, size: 1.35, per: 5, spread: 0.9, lean: 0.3 });
   const wood = new THREE.Mesh(t.wood, painter({ pop: 0, keep: true, frag: 'vec4 b = nz(vec2(vUv.x * 2.0, vUv.y)); col = vec3(0.3, 0.21, 0.2) * (0.75 + 0.6 * b.a); line = smoothstep(0.55, 0.9, 1.0 - abs(dot(N, V))) * 0.7; air *= 0.5;' }));
-  const leaf = new THREE.Mesh(t.leaf, painter({ pop: 0, keep: true, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { uLeafs: { value: flora.sheet } }, fhead: 'uniform sampler2D uLeafs;', frag: 'vec4 t = texture(uLeafs, vUv); float cov = clamp((t.a - 0.42) / max(fwidth(t.a), 0.001) + 0.5, 0.0, 1.0); if (cov < 0.05) discard; N = normalize(vN); col = vC * t.rgb * mix(vec3(0.98, 0.66, 0.74), vec3(1.0, 0.86, 0.9), tx.r); lit = 0.45; own = max(wet(vW), 0.55); air *= 0.5; glow = vec3(0.1, 0.05, 0.07) * uNight;', end: 'gl_FragColor.a = cov;' }));
+  const leaf = new THREE.Mesh(t.leaf, painter({ pop: 0, keep: true, side: THREE.DoubleSide, alphaToCoverage: true, uniforms: { uLeafs: { value: flora.sheet }, uBloom: open }, fhead: 'uniform sampler2D uLeafs; uniform float uBloom;', frag: 'vec4 t = texture(uLeafs, vUv); float cov = clamp((t.a - 0.42) / max(fwidth(t.a), 0.001) + 0.5, 0.0, 1.0); if (cov < 0.05 || (uBloom < 0.999 && nz(vW.xy * 0.21 + vW.z * 0.29).r > uBloom * 1.2 - 0.05)) discard; N = normalize(vN); col = vC * t.rgb * mix(vec3(0.98, 0.66, 0.74), vec3(1.0, 0.86, 0.9), tx.r); lit = 0.45; own = max(wet(vW), 0.55); air *= 0.5; glow = vec3(0.1, 0.05, 0.07) * uNight; if (uBloom < 0.999) glow += vec3(0.9, 0.5, 0.2) * uBloom * (1.0 - uBloom) * 2.4;', end: 'gl_FragColor.a = cov;' }));
   for (const m of [wood, leaf]) { m.frustumCulled = false; m.name = 'tree'; } g.add(wood, leaf); g.visible = false; scene.add(g);
   const p0 = onBank(13, 4.6, 1); T.group = g;
   // On the unrolled scroll it stands where you planted it, as big as it has grown.
   T.plant = (size = lerp(0.5, 1.45, smooth(T.grow))) => { g.position.copy(p0); g.position.y -= 0.1; g.scale.setScalar(size); g.visible = true; };
-  T.reset = () => { Object.assign(T, { home: null, grow: 0, moved: false, on: true, told: false, watched: 0 }); T.plant(0.13); g.visible = true; };
+  T.reset = () => { Object.assign(T, { bloom: 1, home: null, grow: 0, moved: false, on: true, told: false, watched: 0 }); T.plant(0.13); g.visible = true; };
   T.update = (dt) => {
-    if (!T.on) { g.visible = false; return; } const me = walk.me; T.at.copy(g.position); T.at.y += 5 * g.scale.x; const seen = G.gazeAngle(T.at) < 14 && !G.phoneUp; if (seen) T.watched += dt;
+    open.value = T.bloom; if (!T.on) { g.visible = false; return; } const me = walk.me; T.at.copy(g.position); T.at.y += 5 * g.scale.x; const seen = G.gazeAngle(T.at) < 14 && !G.phoneUp; if (seen) T.watched += dt;
     T.grow = clamp(T.grow + (seen && !T.moved ? -0.02 : 1 / 190) * dt);
     if (!T.told && Math.hypot(p0.x - me.x, p0.z - me.z) < 13 && G.gazeAngle(v3(p0.x, p0.y + 1, p0.z)) < 20 && !captions.busy) { T.told = true; captions.near(v3(p0.x, p0.y + 1.2, p0.z), say(LINES.seed, G.vars), 4.6, { key: 'tree', up: 9 }); }
     // When its place has been rolled up it goes on growing, behind everything, taller than time.

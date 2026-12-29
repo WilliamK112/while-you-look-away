@@ -18,7 +18,7 @@ function field({ n, box, fall, drift = [0, 0], size, spin = 1, frag, end = '', g
     vec3 v = vec3(${drift[0].toFixed(2)}, -${fall.toFixed(2)} * (0.75 + 0.5 * k2), ${drift[1].toFixed(2)});
     vec3 at = sd * bx + v * uTime + uOff + vec3(sin(uTime * (0.5 + k) + k2 * 40.0), 0.0, cos(uTime * (0.6 + k2) + k * 40.0)) * ${(0.5 * spin).toFixed(2)};
     vec3 c = uEye + mod(at - uEye, bx) - bx * vec3(0.5, 0.42, 0.5); float sz = ${size.toFixed(3)} * (0.6 + 0.8 * k2) * step(k, uAmt) * smoothstep(-0.05, 0.25, c.y);
-    vec3 e = abs(c - uEye) / bx; sz *= smoothstep(0.5, 0.42, max(e.x, e.z));
+    vec3 e = abs(c - uEye) / bx; sz *= smoothstep(0.5, 0.42, max(e.x, e.z)) * smoothstep(0.5, 1.9, length(c - uEye));
     ${bill ? `vec3 f = normalize(c - uEye), rt = normalize(vec3(-f.z, 0.0, f.x)), up = vec3(0.0, 1.0, 0.0); w.xyz = c + (rt * position.x + up * position.y) * sz;`
       : `float a1 = uTime * (1.0 + 2.2 * k) * ${spin.toFixed(2)} + k * 40.0, a2 = uTime * (0.7 + 1.6 * k2) * ${spin.toFixed(2)} + k2 * 40.0; vec3 q = position * sz; q.xy = mat2(cos(a1), -sin(a1), sin(a1), cos(a1)) * q.xy; q.yz = mat2(cos(a2), -sin(a2), sin(a2), cos(a2)) * q.yz; w.xyz = c + q;`}`,
     frag, end, ...opts,

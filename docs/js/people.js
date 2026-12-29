@@ -25,7 +25,7 @@ export function sleeve(B, shoulder, elbow, hand, { robe, trim = '#f4eee0', skin 
   B.use(skin).sweep([end.clone().addScaledVector(d, -0.05 * k), hand.clone().addScaledVector(d, 0.032 * k), hand.clone().addScaledVector(d, 0.07 * k).add(v3(0, -0.012 * k, 0))], [0.026 * k, 0.034 * k, 0.02 * k], 7, { sub: 2, wide: 0.8 });
   return B;
 }
-// Faces -z. arms: 'down', 'hold' (umbrella), 'wave', 'front', 'back', 'reel' (a kite's line)
+// Faces -z. arms: 'down', 'hold' (umbrella), 'cane', 'wave', 'front', 'back', 'reel' (a kite's line)
 export function figure(B, { robe = '#4f739b', sash = '#c8b27a', hair = '#2a272c', skin = '#eecfb2', bun = true, hat = null, brolly = null, pole = null, staff = false, arms = 'down', sit = false, collar = '#f4eee0', hairPart = 0, legs = null, scarf = null, turban = null, beard = null, brim = null, cape = null, pack = null, kid = null, chair = null } = {}) {
   const dy = sit ? -0.42 : 0, P = (x, y, z) => v3(x, y + dy, z);
   if (chair) {   // Wheels, a seat, a back to lean on.
@@ -56,7 +56,7 @@ export function figure(B, { robe = '#4f739b', sash = '#c8b27a', hair = '#2a272c'
   }
   if (!sit && !legs) { B.use(sash).ball(0.05, 0.985, -0.142, 0.03, { sx: 1.4, seg: 8 }); for (const [x, y, z] of [[0.02, 0.62, -0.2], [0.09, 0.55, -0.195]]) B.sweep([v3(0.05, 0.975, -0.142), v3((x + 0.05) / 2, 0.8, -0.178), v3(x, y, z)], [0.014, 0.02, 0.012], 5, { sub: 2, wide: 1.5 }); B.use('#8fc3a0').at(-0.075, 0.8, -0.178, 0, () => B.hoop(0.026, 0, 0.009, 10), 1, Math.PI / 2 - 0.12).use('#c5301f').tube(v3(-0.075, 0.96, -0.142), v3(-0.075, 0.826, -0.176), 0.004, 0.004, 3).tube(v3(-0.075, 0.774, -0.182), v3(-0.075, 0.68, -0.19), 0.008, 0.013, 5); }
   const down = (sx) => arm(sx, [sx * 0.235, 1.03, 0.02], [sx * 0.2, 0.83, -0.08]);
-  if (arms === 'hold') { arm(1, [0.25, 1.07, -0.03], [0.16, 1.17, -0.21]); down(-1); B.use(skin).ball(0.157, 1.176 + dy, -0.218, 0.04, { sy: 1.15, seg: 10 }); } else if (arms === 'wave') { arm(1, [0.32, 1.36, -0.04], [0.36, 1.62, -0.08]); down(-1); }
+  if (arms === 'hold') { arm(1, [0.25, 1.07, -0.03], [0.16, 1.17, -0.21]); down(-1); B.use(skin).ball(0.157, 1.176 + dy, -0.218, 0.04, { sy: 1.15, seg: 10 }); } else if (arms === 'cane') { arm(1, [0.275, 1.05, -0.05], [0.245, 0.97, -0.25]); down(-1); } else if (arms === 'wave') { arm(1, [0.32, 1.36, -0.04], [0.36, 1.62, -0.08]); down(-1); }
   else if (arms === 'flute') { arm(1, [0.27, 1.2, -0.1], [0.22, 1.42, -0.15]); arm(-1, [-0.23, 1.16, -0.16], [0.07, 1.4, -0.2]); B.use('#b9843c').tube(P(-0.05, 1.462, -0.118), P(0.44, 1.44, -0.17), 0.013, 0.012, 8).use('#c5301f').tube(P(0.42, 1.44, -0.168), P(0.44, 1.28, -0.17), 0.005, 0.009, 4); }
   else if (arms === 'reel') { arm(1, [0.31, 1.24, -0.13], [0.2, 1.47, -0.33]); arm(-1, [-0.24, 1.04, -0.1], [-0.08, 1.09, -0.27]); }
   else if (arms === 'fiddle') arm(-1, [-0.27, 1.05, -0.12], [-0.115, 1.2, -0.262]);         // the other arm holds the bow, and moves

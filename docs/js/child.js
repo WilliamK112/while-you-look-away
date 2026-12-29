@@ -75,8 +75,8 @@ export function createChild(G) {
   C.reset = () => { K.way = S.way = null; Object.assign(C, { state: 'off', t: 0, age: 1, seen: 1, marks: [], look: 0, bye: 0, looked: false, leads: false, told: {}, idle: 0, away: 0, hello: 99 }); for (const q of [K, S]) Object.assign(q, { pt: 0, skip: null, f: null, vx: 0, vz: 0, v: 0, goal: null }); big.root.visible = tiny.root.visible = boat.visible = drop.visible = rule.visible = false; line.set(0, 0, 0); pool.set(0, 0); ruleT = 99; };
   C.hide = () => { big.root.visible = tiny.root.visible = boat.visible = drop.visible = rule.visible = false; line.set(0, 0, 0); pool.set(0, 0); };
 
-  // On the last evening they are under the tree before you turn round.
-  C.gather = (a, b) => { if (C.state !== 'gather') { C.state = 'gather'; C.t = 0; C.age = 40; line.set(0, 0, 0); K.aboard = S.aboard = false; K.y = S.y = 0; ruleT = 99; } Object.assign(K, { x: a[0], z: a[1], goal: a, yaw: to(K, me.x, me.z) }); Object.assign(S, { x: b[0], z: b[1], goal: b, yaw: to(S, me.x, me.z) }); };
+  // On the last evening they are under the tree; run: they go there on their own feet.
+  C.gather = (a, b, run = false) => { if (C.state !== 'gather') { C.state = 'gather'; C.t = 0; C.age = 40; line.set(0, 0, 0); K.aboard = S.aboard = false; if (!run) K.y = S.y = 0; ruleT = 99; } K.goal = a; S.goal = b; if (!run) for (const [q, p] of [[K, a], [S, b]]) { Object.assign(q, { x: p[0], z: p[1], vx: 0, vz: 0 }); q.yaw = to(q, me.x, me.z); } };
 
   // ---- getting about ----
   // Nobody stands inside anybody, not even while they wave.

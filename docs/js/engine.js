@@ -64,7 +64,7 @@ export function createEngine(canvas) {
     if (water) water.reflect(scene, camera);
     camera.layers.set(LAYER.world); camera.layers.enable(LAYER.surface);
     post.render(scene, camera); if (shots.length) shots.splice(0).forEach((fn) => fn(canvas));
-    camera.layers.set(LAYER.over); renderer.clearDepth(); renderer.render(scene, camera);
+    camera.layers.set(LAYER.over); renderer.clearDepth(); const { near, far } = camera, long = near > 1; if (long) { camera.near = 0.1; camera.far = 50; camera.updateProjectionMatrix(); } renderer.render(scene, camera); if (long) { camera.near = near; camera.far = far; camera.updateProjectionMatrix(); }
     camera.layers.enable(LAYER.world); camera.layers.enable(LAYER.surface);
   }
 

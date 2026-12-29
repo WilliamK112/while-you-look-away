@@ -27,7 +27,7 @@ export function createCompanion(G) {
   for (const m of [fig, top, ...feet]) { m.frustumCulled = false; m.name = 'companion'; } body.add(fig, top, ...feet); root.add(body); scene.add(root); root.visible = false;
 
   const C = { root, vit: 1, x: 1.6, z: -2.4, y: 0, s: 2.4, yaw: 0, v: 0, looked: false, look: 0, dwell: 0, state: 'off', gone: false, ph: 0, said: new Set(), lostAge: null, seams: 0, dist: 0, chest: v3(), over: v3(), told: {}, free: false, share: 0 };
-  C.begin = (gone, free) => { Object.assign(C, { vit: gone ? 0 : 1, state: 'with', gone, free, look: 0, lostAge: null, seams: 0, told: {}, share: 0 }); C.said.clear(); uGold.value = 0; C.goal = null; fig.visible = feet[0].visible = feet[1].visible = true;
+  C.begin = (gone, free) => { Object.assign(C, { vit: gone ? 0 : 1, state: 'with', gone, free, look: 0, lostAge: null, seams: 0, told: {}, share: 0, late: false, abreast: 0, look0: 0 }); C.said.clear(); uGold.value = 0; C.goal = null; fig.visible = feet[0].visible = feet[1].visible = true;
     // Someone who has died: the colour never quite comes back, and the river shows no reflection.
     uHere.value = gone ? 0.62 : 1; root.traverse((o) => o.layers.set(gone ? 4 : 0)); C.x = walk.me.x + 1.7; C.z = walk.me.z - 4.2; C.y = 0; root.visible = true; };
   // What is left of somebody you lost sight of: a red umbrella on the snow.
@@ -40,18 +40,18 @@ export function createCompanion(G) {
     const me = walk.me, dx = C.x - me.x, dz = C.z - me.z, dist = Math.hypot(dx, dz); C.dist = dist; C.s = -C.z;
     C.chest.set(C.x, C.y + 1.25, C.z); C.over.set(C.x, Math.min(C.y + 2.62 + 0.012 * dist, me.y + 1.62 + dist * 0.33), C.z); const a = G.gazeAngle(C.chest), wide = clamp(deg(Math.atan(0.75 / Math.max(dist, 1))), 5, 22);
     C.looked = a < wide && !G.phoneUp && dist < 90; C.dwell = C.looked ? C.dwell + dt : 0; if (C.looked) C.look += dt;
-    uAge.value = smooth((age - 1.5) / 1.2);
+    const last = C.late || C.goal; uAge.value = last ? 1 : smooth((age - 1.5) / 1.2);
     if (C.state === 'with') {
       if (!C.gone) {
-        const v0 = C.vit; C.vit = clamp(C.vit + (C.looked ? 0.42 : C.free ? 0 : -0.017) * dt);
+        const v0 = C.vit; C.vit = clamp(C.vit + (C.looked ? 0.42 : C.free || last ? 0 : -0.017) * dt);
         if (C.looked && v0 < 0.42 && C.dwell > 1.1 && (C.away || 0) > 7) { C.vit = Math.max(C.vit, 0.7); C.away = 0; C.seams++; uGold.value = Math.min(1, uGold.value + 0.5); sound.seam(C.chest); captions.near(() => C.over, say(LINES.back, G.vars), 3.6, { key: 'person', up: 3 }); G.onLook('person', C.chest, 1); }
         if (C.vit < 0.42) C.away = (C.away || 0) + dt; if (C.vit > 0.75) { C.away = 0; C.told.behind = 0; }
-        if (C.vit < 0.34) tell('behind', say(LINES.behind, G.vars));
+        if (C.vit < 0.34 && !last) tell('behind', say(LINES.behind, G.vars));
       }
       // Beside you and a little ahead while you care; further and further back when you don't.
-      const near = C.gone ? 1 : smooth(C.vit * 1.5), h = rad(me.yawBody), rain = C.share, side = Math.min(lerp(1.6, 0.82, rain), engine.inXR() ? 9 : Math.tan(rad(camera.fov / 2)) * camera.aspect * 2.1), lead = lerp(-32, lerp(3.7, 1.15, rain), near), idle = me.speed < 0.4 ? 0.84 : 1;
+      const near = C.gone ? 1 : smooth(C.vit * 1.5), h = rad(me.yawBody), rain = C.share, side = Math.min(lerp(1.6, 0.82, rain), engine.inXR() ? 9 : Math.tan(rad(camera.fov / 2)) * camera.aspect * 2.1), lead = lerp(-32, lerp(3.7, 1.15, rain), near), idle = me.speed < 0.4 ? 0.84 : 1, ab = C.abreast || 0;
       // At your right hand; at your left if there is a wall; and where the way is narrow, a step behind you.
-      const at = (sd, ld) => [me.x + Math.cos(h) * sd + Math.sin(h) * ld, me.z + Math.sin(h) * sd - Math.cos(h) * ld], SLOT = [[side, lead * idle], [-side, lead * idle], [side, 0.5], [-side, 0.5], [0.25, -1.5]], fits = (p) => { const f = walk.fit(p[0], p[1], me.y, 0.55); return Math.hypot(f[0] - p[0], f[1] - p[1]) < 0.2 && Math.abs(walk.floorAt(p[0], p[1], me.y)[0] - me.y) < 0.95 && walk.clear(me.x, me.z, p[0], p[1], me.y); };
+      const at = (sd0, ld0, sd = lerp(sd0, Math.sign(sd0) * 1.2, ab), ld = lerp(ld0, 0.12, ab)) => [me.x + Math.cos(h) * sd + Math.sin(h) * ld, me.z + Math.sin(h) * sd - Math.cos(h) * ld], SLOT = [[side, lead * idle], [-side, lead * idle], [side, 0.5], [-side, 0.5], [0.25, -1.5]], fits = (p) => { const f = walk.fit(p[0], p[1], me.y, 0.55); return Math.hypot(f[0] - p[0], f[1] - p[1]) < 0.2 && Math.abs(walk.floorAt(p[0], p[1], me.y)[0] - me.y) < 0.95 && walk.clear(me.x, me.z, p[0], p[1], me.y); };
       if (near >= 0.6 && !C.goal) { C.slotT = (C.slotT || 0) - dt; if (C.slotT < 0) { C.slotT = 0.16; const now = C.slot || 0; if (fits(at(...SLOT[now]))) { C.calm = (C.calm || 0) + 0.16; if (now && C.calm > 1.1) { const better = SLOT.findIndex((q) => fits(at(...q))); if (better < now) { C.slot = better; C.calm = 0; } } } else { const i = SLOT.findIndex((q) => fits(at(...q))); C.slot = i < 0 ? 4 : i; C.calm = 0; } } } else C.slot = 0;
       let [gx, gz] = at(...SLOT[C.slot || 0]);
       if (C.goal) { gx = C.goal[0]; gz = C.goal[1]; } else if (near < 0.6) { const s = me.s + lead; gx = lerp(mid(s) + 1.2, gx, near); gz = lerp(-s, gz, near); }
@@ -64,9 +64,9 @@ export function createCompanion(G) {
       // Don't stand on your toes.
       const near2 = Math.hypot(C.x - me.x, C.z - me.z); if (near2 < 0.66) walk.stepTo(C, C.x + ((C.x - me.x) / (near2 || 1)) * (0.66 - near2), C.z + ((C.z - me.z) / (near2 || 1)) * (0.66 - near2), 0.4); if (!C.goal) walk.room(C, [me, ...(G.child?.bodies?.() || [])], 0.58, 0.4, dt);
       const yaw = C.v > 0.25 ? deg(Math.atan2(C.vx, -C.vz)) : C.goal || (C.looked && dist < 6) ? deg(Math.atan2(-dx, dz)) : me.yawBody; C.yaw += angleDiff(yaw, C.yaw) * (1 - Math.exp(-3.4 * dt));
-      if (!C.gone && !C.free && G.edge > -200 && C.s < G.edge + 7) { C.state = 'taken'; C.lostAge = G.years(); C.t0 = 0; sound.lost(C.chest); captions.center(say(LINES.taken, G.vars), 4.4); G.onLost(); }
+      if (!C.gone && !C.free && !C.late && !C.goal && G.edge > -200 && C.s < G.edge + 7) { C.state = 'taken'; C.lostAge = G.years(); C.t0 = 0; sound.lost(C.chest); captions.center(say(LINES.taken, G.vars), 4.4); G.onLost(); }
       // What they say, if you give them a moment.
-      const k = Math.min(3, Math.round(age)), pool = C.gone ? TALK_GONE[k] : TALK[k]; if (C.dwell > 1.5 && dist < 9 && !captions.busy && (C.next || 0) < t) { const i = pool.findIndex((_, j) => !C.said.has(k + ':' + j)); if (i >= 0) { C.said.add(k + ':' + i); C.next = t + 9; captions.near(() => C.over, say(pool[i], G.vars), 3.4, { kind: 'talk', key: 'person', up: 3 }); sound.call(C.chest); } }
+      const k = Math.min(3, Math.round(last ? 3 : age)), pool = C.gone ? TALK_GONE[k] : TALK[k]; if (C.dwell > 1.5 && dist < 9 && !captions.busy && !(C.late && G.farewell.on) && (C.next || 0) < t) { const i = pool.findIndex((_, j) => !C.said.has(k + ':' + j)); if (i >= 0) { C.said.add(k + ':' + i); C.next = t + 9; captions.near(() => C.over, say(pool[i], G.vars), 3.4, { kind: 'talk', key: 'person', up: 3 }); sound.call(C.chest); } }
     } else if (C.state === 'taken') { C.t0 += dt; C.vit = Math.max(0, C.vit - dt * 0.3); C.v = 0; if (C.t0 > 6) root.visible = false; }
     // On the ground, over the bridges with you, or on the water.
     const f = walk.floorAt(C.x, C.z, C.y); C.y = damp(C.y, f[0], 12, dt);
@@ -79,7 +79,7 @@ export function createCompanion(G) {
     if (Math.floor(p0 / Math.PI) !== Math.floor(C.ph / Math.PI) && C.v > 0.3 && f[0] < 0.03 && dist < 30 && !C.gone) water.ring(C.x, C.z, 0.55);
     const sh = C.share, you = C.lean = damp(C.lean ?? 1, (C.slot || 0) % 2 && C.slot < 4 ? -1 : 1, 2, dt); top.rotation.set(lerp(0.26, 0.03, sh) + 0.02 * Math.sin(t * 1.3), 0, lerp(-0.03, 0.28 * you, sh) + 0.02 * Math.sin(t * 1.1)); top.scale.setScalar(lerp(1, 1.45, sh)); top.position.set(0, lerp(0.88, 1.14, sh) + 0.015 * Math.abs(st) * pace, 0).applyEuler(top.rotation).add(HAND).applyEuler(fig.rotation).add(fig.position);
     // On the last evening those who are gone are here too, in full colour.
-    if (C.goal && C.gone) { uVit.value = damp(uVit.value, C.look0 && C.looked ? 1 : uVit.value, 0.9, dt); if (C.looked) C.look0 = 1; uHere.value = damp(uHere.value, 1, 0.9, dt); root.traverse((o) => o.layers.set(0)); } else uVit.value = C.gone ? 0 : damp(uVit.value, clamp(C.vit * 1.25), 3, dt);
+    if ((C.goal || C.late) && C.gone) { uVit.value = damp(uVit.value, C.look0 && C.looked ? 1 : uVit.value, 0.9, dt); if (C.looked) C.look0 = 1; uHere.value = damp(uHere.value, 1, 0.9, dt); root.traverse((o) => o.layers.set(0)); } else uVit.value = C.gone ? 0 : damp(uVit.value, clamp(C.vit * 1.25), 3, dt);
   };
   return C;
 }

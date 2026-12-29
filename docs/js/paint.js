@@ -134,7 +134,7 @@ float wet(vec3 p){
   vec3 d = normalize(p - uEye);
   float m = texture(uGaze, vec2(atan(d.x, -d.z) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5)).r;
   m = max(m, uAll);
-  if (uPool > 0.001) m = max(m, uPool * texture(uMap, (vec2(-p.z, p.x) - uMapRect.xy) * uMapRect.zw).r);
+  if (uPool > 0.001) { vec2 mq = (vec2(-p.z, p.x) - uMapRect.xy) * uMapRect.zw, me = abs(mq - 0.5); m = max(m, uPool * texture(uMap, mq).r * step(max(me.x, me.y), 0.5)); }
   float n = nl(d.xz * 0.8 + d.y * vec2(0.9, -0.6)).r * 0.7 + nl(d.xz * 2.7 - d.y * vec2(1.3, 2.1)).g * 0.3;
   return smoothstep(0.2, 0.6, m + (n - 0.5) * 0.75 * smoothstep(0.0, 0.25, m));
 }

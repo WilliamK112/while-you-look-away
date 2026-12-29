@@ -31,7 +31,7 @@ export const AGES = [
   {
     age: 80, title: "Eighty. What's left is what you looked at.", season: 'winter',
     paper: '#121a34', ink: '#dfca90', wash: 0.2,
-    skyTop: '#080f2a', skyHor: '#3a5587', cloud: '#22315f', sun: '#fff6dd', sunAz: -13, sunEl: 21, sunR: 0.042, glow: 0.3,
+    skyTop: '#080f2a', skyHor: '#3a5587', cloud: '#22315f', sun: '#fff6dd', sunAz: 13, sunEl: 21, sunR: 0.042, glow: 0.3,
     lit: '#b9ccf5', shade: '#26386c', water: '#16244c',
     hi: '#f1f6ff', mid: '#8ea7d3', low: '#33497e', grass: '#c4d3ee', leaf: '#f3f7ff',
   },

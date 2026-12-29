@@ -44,7 +44,7 @@ void main(){
   float fl = q.y * 0.55 + (a.r - 0.5) * 5.0 + (b.g - 0.5) * 0.9, ln = smoothstep(0.045, 0.0, abs(fract(fl) - 0.5)) * smoothstep(0.52, 0.7, nz(q * vec2(0.05, 0.02) + 3.7).r);
   o = mix(o, uInk, ln * 0.3 * smoothstep(70.0, 8.0, dist));
   o = mix(o, mix(uInk, vec3(1.0), 0.55 + 0.45 * uNight), clamp(ring, 0.0, 1.0) * 0.5);
-  if (uIce > 0.0) { float ic = smoothstep(0.55, 0.62, nz(q * 0.05).r + (nz(q * 0.3).g - 0.5) * 0.2) * uIce * (uScroll > 0.5 ? smoothstep(2.4, 3.0, age) : 1.0); o = mix(o, mix(uPaper, vec3(0.72, 0.8, 0.95), c), ic * 0.6); }
+  if (uIce > 0.0) { float ic = smoothstep(0.55, 0.62, nz(q * 0.05).r * 0.62 + nz(mat2(0.8, 0.6, -0.6, 0.8) * q * 0.0173 + 0.31).g * 0.42 + (nz(q * 0.3).g - 0.5) * 0.2) * (uScroll > 0.5 ? 1.0 : smoothstep(190.0, 60.0, dist)) * uIce * (uScroll > 0.5 ? smoothstep(2.4, 3.0, age) : 1.0); o = mix(o, mix(uPaper, vec3(0.72, 0.8, 0.95), c), ic * 0.6); }
   float air = airAt(vec3(vW.x, 6.0, vW.z));
   o = mix(o, mix(uPaper, skyCol(normalize(vec3(-V.x, 0.012, -V.z))), c), air * 0.9);
   if (uScroll < 0.5) o *= 1.0 - 0.62 * exp(-max(-vW.z - uRoll, 0.0) * 0.16);

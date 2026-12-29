@@ -8,7 +8,7 @@ import { clamp, rad, deg, damp, angleDiff, easeInOut, lerp, smooth, TOUCH } from
 
 export function createWalk(engine, land, town) {
   const { camera, rig } = engine, canvas = engine.renderer.domElement;
-  const me = { x: 0, y: 0, z: 0, s: 0, vx: 0, vz: 0, speed: 0, yaw: 0, pitch: 0, water: true, deck: null, walked: 0, step: 0 };
+  const me = { x: 0, y: 0, z: 0, s: 0, vx: 0, vz: 0, speed: 0, yaw: 0, pitch: 0, water: true, deck: null, walked: 0, step: 0, out: 0 };
   let on = false, locked = false, drag = null, stick = null, ride = null, script = null, wantLock = false, bobOn = true, lift = 0;
   const keys = new Set(), clicks = [], steps = [], lockFns = [];
   const typing = () => { const t = document.activeElement; return t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA'); };
@@ -139,7 +139,7 @@ export function createWalk(engine, land, town) {
       if (xr) { const q = engine.sticks(dt); mx += q.x; my += q.y; }
     }
     const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; }
-    const stair = onSteps(), v = (me.slow ?? 1) * (xr ? WALK.walkXR : WALK.walk) * run * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
+    const stair = onSteps(), v = Math.min((me.slow ?? 1) * (xr ? WALK.walkXR : WALK.walk) * run, (me.cap ?? 99) * (run > 1 ? 1.35 : 1)) * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
     let tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v; const k = 1 - Math.exp(-7 * dt); if (tide.on && !ride) [tx, tz] = against(dt, tx, tz); if (me.drift && !ride) { tx += me.drift[0]; tz += me.drift[1]; }
     me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
     let x = me.x + me.vx * dt, z = me.z + me.vz * dt;
@@ -168,9 +168,15 @@ export function createWalk(engine, land, town) {
     rig.position.set(me.x, me.y, me.z); rig.rotation.set(0, 0, 0);
     camera.position.set(Math.cos(rad(me.yaw)) * Math.sin(bobT * 0.5) * 0.014 * bob, (camera.userData.eye || WALK.eye) + Math.abs(Math.sin(bobT * 0.5)) * 0.032 * bob, Math.sin(rad(me.yaw)) * Math.sin(bobT * 0.5) * 0.014 * bob);
     camera.rotation.set(rad(me.pitch), rad(-me.yaw), 0, 'YXZ');
+    // out: how far the view has stepped back out of you. Your hand still turns it, now round the one who walks there.
+    if (me.out > 0.001) { const o = me.out, y = rad(me.yaw), p = rad(clamp(me.pitch, -55, 32)), c = Math.cos(y), n = Math.sin(y), d = (me.back ?? 5) * o, l = 1.05 * o * clamp(camera.aspect - 0.45, 0.15, 1), k = Math.cos(p) * d; camera.position.multiplyScalar(1 - o); camera.position.x += -n * k + c * l; camera.position.z += c * k + n * l; camera.position.y = Math.max(0.95 - me.y, lerp(WALK.eye, me.high ?? 1.5, o) - Math.sin(p) * d);
+      // Not through the trunk of the tree.
+      if (me.trunk) { const X = me.x + camera.position.x - me.trunk[0], Z = me.z + camera.position.z - me.trunk[2], q = Math.hypot(X, Z) || 1, need = 0.75 * me.trunk[3] + 0.5; if (q < need) { camera.position.x += (X / q) * (need - q); camera.position.z += (Z / q) * (need - q); } } }
   }
+  // The feet stand still and only the eyes go on looking about.
+  function gaze(dt) { follow(dt); const K = (a) => (keys.has(a) ? 1 : 0); me.yaw += (K('ArrowRight') - K('ArrowLeft')) * 85 * dt; me.speed = 0; me.vx = me.vz = 0; }
   return {
-    me, update, apply, lock, unlock, setPos, floorAt, fit, clear, stepTo, room, guide, behind, keys, tide,
+    me, update, apply, gaze, lock, unlock, setPos, floorAt, fit, clear, stepTo, room, guide, behind, keys, tide,
     get locked() { return locked; }, get on() { return on; }, get riding() { return !!ride; },
     setOn: (v) => { on = v; if (!v) { keys.clear(); drag = stick = null; me.vx = me.vz = 0; } },
     setEdge: (v) => { edge = v; }, setLimit: (v) => { limit = v; },
