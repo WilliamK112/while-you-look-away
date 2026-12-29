@@ -13,6 +13,7 @@ import { createOldCity } from './oldcity.js';
 import { GALLOP, horse } from './horse.js';
 import { STALLS, door, eaves, lattice, pottedPlant, stall } from './market.js';
 import { COVER, coverStep, coveredBridge, longBridge, moonBridge, moonStair } from './bridges.js';
+import { APO, OPEN, POST, pavilionFloor, stoneLamp, waterPavilion } from './pavilion.js';
 import { sampan, wheelFrame, wheelGeo, wheelWater } from './boats.js';
 export { PART, sampan };
 
@@ -53,15 +54,15 @@ export const built = (extra = '', { vhead = '', fhead = '', vert = '', uniforms 
 });
 export const LAMP = { value: 1 };
 // What is written along the river: couplets beside the doors, shop flags, the name over the gate.
-const DOORS = [['慢走风随袖', '回头月满川', '且行且看'], ['灯下人等你', '门前水自流', '早些回家'], ['一年花几日', '一日看几回', '莫负春光'], ['山高云作伴', '夜静雪敲门', '岁岁平安']], FLAGS = ['吃茶去', '桂花糕', '听雨楼', '老酒馆'], GATE = '慢慢走', SHOP = '果瓷面绸扇包';
+const DOORS = [['慢走风随袖', '回头月满川', '且行且看'], ['灯下人等你', '门前水自流', '早些回家'], ['一年花几日', '一日看几回', '莫负春光'], ['山高云作伴', '夜静雪敲门', '岁岁平安']], FLAGS = ['吃茶去', '桂花糕', '听雨楼', '老酒馆'], GATE = '慢慢走', REST = ['兴阑啼鸟换', '坐久落花多', '且停亭'], SHOP = '果瓷面绸扇包';
 const SIGN = { value: null };
 function writeSigns() {
-  const { ctx, tex } = canvasTex(1024, 512, { mips: true }), all = [...DOORS.flat(), ...FLAGS, GATE, SHOP].join('');
+  const { ctx, tex } = canvasTex(1024, 512, { mips: true }), all = [...DOORS.flat(), ...FLAGS, ...REST, GATE, SHOP].join('');
   const draw = () => {
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, 1024, 512); ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const down = (t, x, y, w, h, px) => { ctx.font = `${px}px ${FONTS.brush}`; [...t].forEach((ch, i) => ctx.fillText(ch, x + w / 2, y + ((i + 0.5) / t.length) * h)); }, along = (t, x, y, w, h, px) => { ctx.font = `${px}px ${FONTS.brush}`; [...t].forEach((ch, i) => ctx.fillText(ch, x + ((i + 0.5) / t.length) * w, y + h / 2)); };
     DOORS.forEach(([r, l, top], i) => { down(r, i * 96, 6, 48, 324, 52); down(l, i * 96 + 48, 6, 48, 324, 52); along(top, 0, 336 + i * 44, 336, 44, 42); });
-    FLAGS.forEach((t, i) => down(t, 480 + i * 100, 10, 100, 330, 92)); along(GATE, 480, 380, 400, 100, 88); [...SHOP].forEach((ch, i) => down(ch, 886 + (i % 2) * 68, 8 + Math.floor(i / 2) * 68, 64, 64, 56)); tex.needsUpdate = true;
+    FLAGS.forEach((t, i) => down(t, 480 + i * 100, 10, 100, 330, 92)); along(GATE, 480, 380, 400, 100, 88); REST.forEach((t, i) => (i < 2 ? down(t, 384 + i * 48, 6, 48, 324, 52) : along(t, 339, 339, 140, 50, 46))); [...SHOP].forEach((ch, i) => down(ch, 886 + (i % 2) * 68, 8 + Math.floor(i / 2) * 68, 64, 64, 56)); tex.needsUpdate = true;
   };
   draw(); for (const s of [300, 2000, 6000, 15000]) setTimeout(() => document.fonts?.load(`52px ${FONTS.brush}`, all).then((f) => f.length && draw()), s);
   tex.anisotropy = 8; SIGN.value = tex;
@@ -88,13 +89,6 @@ function house(B, w, h, d, { floors = 1, wing = false, words = 0 } = {}) {
   door(B, dx, z + 0.03); for (const s of [-1, 1]) { sign(B.use(RED, PART.sign), dx + s * 0.93, 0.5, z + 0.04, 0.23, 1.5, [words * 96 + (s < 0 ? 48 : 0), 2, words * 96 + (s < 0 ? 96 : 48), 334]); lantern(B, dx + s * 0.96, 2.02, z + 0.66, 0.6); B.at(dx + s * 1.5, -0.12, z + 0.48, words, () => pottedPlant(B, words * 2 + (s > 0 ? 1 : 0), s > 0 ? 1 : 0.85)); } sign(B.use(RED, PART.sign), dx, 2.095, z + 0.155, 1.05, 0.14, [0, 336 + words * 44, 336, 380 + words * 44]);
   if (wing) B.at(w * 0.72, 0, d * 0.12, 0, () => house(B, w * 0.55, h * 0.72, d * 0.75));
 }
-// A roof with turned-up corners over a ring of posts. n sides.
-function pavilion(B, r, h, n = 6, tiers = 1) {
-  B.use(STONE, PART.stone).lathe([[r * 1.35, -1.2], [r * 1.3, 0.1], [r * 1.25, 0.12], [0.01, 0.12]], n);
-  for (let k = 0; k < n; k++) { const a = (k / n) * TAU; B.use(RED).tube(v3(Math.cos(a) * r * 0.86, 0.1, Math.sin(a) * r * 0.86), v3(Math.cos(a) * r * 0.86, h, Math.sin(a) * r * 0.86), 0.09, 0.08, 7); }
-  for (let t = 0; t < tiers; t++) roof(B, r * (1.42 - t * 0.5), h + t * 0.95, 1.25 - t * 0.1, n);
-  B.use(RED).ball(0, h + tiers * 0.95 + 0.42, 0, 0.15).tube(v3(0, h + tiers * 0.95 + 0.5, 0), v3(0, h + tiers * 0.95 + 0.95, 0), 0.05, 0.01);
-}
 // The pagoda: a gallery round every storey, red posts, a small bell at each corner. The top storey is
 // open, and in it hangs the great bell. Returns where.
 function pagoda(B, tiers = 7) {
@@ -120,7 +114,6 @@ const gateway = (B) => {                              // a paifang: you walk thr
   for (const [x, y, w] of [[0, 5.6, 4.6], [-2.6, 4.2, 2.5], [2.6, 4.2, 2.5]]) for (const sz of [-1, 1]) { const q = [v3(x - w / 2, y + 0.12, sz * 0.9), v3(x + w / 2, y + 0.12, sz * 0.9), v3(x + w * 0.42, y + 0.75, 0), v3(x - w * 0.42, y + 0.75, 0)]; if (sz < 0) q.reverse(); B.use(TILE, PART.roof).quad(...q, w, 0.4); }
   lantern(B, -2.45, 2.75, 0, 0.9); lantern(B, 2.45, 2.75, 0, 0.9);
 };
-const stoneLamp = (B) => { B.use(STONE, PART.stone).lathe([[0.3, -0.3], [0.28, 0.08], [0.13, 0.14], [0.1, 0.9], [0.26, 0.98], [0.28, 1.06]], 6).use('#ffc46a', PART.lamp).lathe([[0.17, 1.06], [0.17, 1.36]], 6).use(STONE, PART.stone).lathe([[0.4, 1.34], [0.36, 1.42], [0.1, 1.62], [0.05, 1.76]], 6); };
 const haystack = (B) => { B.use('#dcb050', PART.fur).lathe([[0.85, -0.1], [0.95, 0.4], [0.85, 1.0], [0.5, 1.55], [0.1, 1.9]], 16, { u: 3 }).use('#6b4630').tube(v3(0, 1.8, 0), v3(0, 2.3, 0), 0.04); };
 const banner = (B, hex, k = 0) => { B.use('#6b4630').tube(v3(0, -0.3, 0), v3(0, 5.2, 0), 0.05, 0.03).tube(v3(0, 4.9, 0), v3(0, 4.9, -0.75), 0.02); const n = 7; for (let i = 0; i < n; i++) { const P = (t, z) => v3(0.13 * Math.sin(t * 5) * t, 4.86 - t * 3.0, z), a = i / n, b = (i + 1) / n; for (const s of [-1, 1]) { const x0 = 480 + k * 100, u = (z) => (s > 0 ? -0.1 - z : z + 0.72) / 0.62, V = (t, z) => B.vert(P(t, z).add(v3(s * 0.008, 0, 0)), v3(s, 0, 0), (x0 + u(z) * 100) / 1024, 1 - (4 + t * 340) / 512); B.use(hex, PART.gilt); const j = V(a, -0.72); V(b, -0.72); V(b, -0.1); V(a, -0.1); B.i.push(j, j + 1, j + 2, j, j + 2, j + 3); } } };
 const laundry = (B) => { for (const x of [-1.8, 1.8]) B.use('#8a6a4a').tube(v3(x, -0.2, 0), v3(x, 2.1, 0), 0.04); B.tube(v3(-1.8, 2.0, 0), v3(1.8, 2.0, 0), 0.012); ['#e9e1cf', '#5f86a8', '#c9584a', '#e2c070'].forEach((c, i) => { const x = -1.4 + i * 0.8; for (let k = 0; k < 4; k++) { const P = (t, u) => v3(x + u * 0.6, 1.98 - t * 1.05, 0.12 * Math.sin(t * 3 + i) * t); B.use(c, PART.cloth).quad(P(k / 4, 0), P((k + 1) / 4, 0), P((k + 1) / 4, 1), P(k / 4, 1)); } }); };
@@ -200,8 +193,9 @@ export function createTown(land) {
   town.herd = new THREE.InstancedMesh(hg, built('', { vhead: 'attribute float aTag; attribute vec2 aRun;' + GALLOP, vert: 'gallop(p, n, aTag, aRun.x + uTime * aRun.y, 1.0);' }), HERD); town.herd.frustumCulled = false; town.herd.name = 'herd'; town.herd.visible = false; town.viaduct.add(town.herd); town.herdX = -400;
 
   // A pavilion on a rock in the river, and a pagoda that can be seen from everywhere in autumn.
-  const pav = new Build(); pavilion(pav, 2.1, 2.9, 6, 2); const pg = onBank(66, -2.4, -1); town.pavilion = put(pav.geo(), pg.x, 0.55, pg.z, -0.31, 1, 'pavilion'); town.floors.push({ s: 66, r: 5, fn: (x, z) => (Math.hypot(x - pg.x, z - pg.z) < 2.5 ? 0.67 : null) });
-  land.take(pg.x, pg.z, 3.1);
+  const pg = onBank(66, -2.4, -1), TURN = -0.31, PY = 0.55; town.pavilion = put(waterPavilion(new Build()).geo(), pg.x, PY, pg.z, TURN, 1, 'pavilion'); town.pavilion.updateMatrixWorld(); town.floors.push({ s: 66, r: 5, fn: (x, z) => { const c = Math.cos(TURN), n = Math.sin(TURN), dx = x - pg.x, dz = z - pg.z, y = pavilionFloor(dx * c - dz * n, dx * n + dz * c); return y === null ? null : y + PY; } });
+  for (let k = 0; k < 6; k++) { const a = ((k + 0.5) / 6) * TAU, r = POST * APO + 0.06, p = town.pavilion.localToWorld(v3(Math.cos(a) * r, 0, Math.sin(a) * r)); if (!OPEN.includes(k)) land.walls.push([p.x, p.z, 0.9, 0.24, Math.PI / 2 - a + TURN, 1.62]); const q = town.pavilion.localToWorld(v3(Math.cos((k / 6) * TAU) * POST, 0, Math.sin((k / 6) * TAU) * POST)); land.solids.push([q.x, q.z, 0.13]); } land.solids.push([pg.x, pg.z, 0.56, 1.3]); for (const s of [-1, 1]) land.solids.push([pg.x, pg.z + s * 0.95, 0.27, 1.2]);
+  land.take(pg.x, pg.z, 3.1); { const q = town.pavilion.localToWorld(v3(Math.cos((2.5 / 6) * TAU) * 3.5, 0, Math.sin((2.5 / 6) * TAU) * 3.5)); land.take(q.x, q.z, 1.5); }
   const pag = new Build(), bell = pagoda(pag), pp = onBank(272, 30, 1), tb = new Build(), ground = (x) => groundAt(pp.x + x, pp.z) - pp.y, T0 = terrace(tb, ground, half(272) + 30 - (pathD(272) + half(272)) - 0.8), TH = pp.y + TERRACE.h;
   town.pagoda = put(pag.geo(), pp.x, TH, pp.z, Math.PI / 8, 1.15, 'pagoda'); town.court = put(tb.geo(), pp.x, pp.y, pp.z, 0, 1, 'terrace'); town.burner = v3(...T0.burner).add(pp);
   land.solids.push([pp.x, pp.z, 3.95], [pp.x, pp.z, TERRACE.r - 0.1, TH - 0.62]); land.solids.push([pp.x + T0.burner[0], pp.z + T0.burner[2], 0.6]); land.take(pp.x + T0.burner[0], pp.z + T0.burner[2], 1.2); land.take(pp.x, pp.z, 7.4); yard(pp.x, pp.z, 9.2); yard(pp.x - 5, pp.z, 8);

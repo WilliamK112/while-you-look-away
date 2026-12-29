@@ -1,6 +1,7 @@
 // Small things along the way. Each keeps one touch of red or gold that never fades, so you can tell
 // from afar that something is there. Look, and a red ring closes round it, the way a reader marks a
 // line he loves; the page leans in, and it comes to life.
+import { teaTable } from './pavilion.js';
 import * as THREE from 'three';
 import { Build, v3, UP } from './shape.js';
 import { built, PART } from './town.js';
@@ -34,7 +35,7 @@ export function createFinds(G) {
     mesh((B) => { for (const x of [-0.32, 0.32]) B.use('#8a6a4a').tube(v3(x, 0, 0), v3(x, -2.7, 0), 0.02); B.use('#7a5238').box(0, -2.76, 0, 0.8, 0.06, 0.3); B.at(0, -2.72, 0, Math.PI, () => B.vivid(() => figure(B, { robe: '#e04a5e', sash: '#f2c14e', sit: true, arms: 'front' })), 0.78); }, sw);
     add('swing', { s: 40, root: g, size: 1.6, focus: local(sw, 0, -2.1, 0), update(dt, t, k) { sw.rotation.x = Math.sin(t * 1.9) * (0.24 + 0.55 * k); } }); }
   { const g = new THREE.Group(); g.position.copy(town.pavilion.position); g.position.y = 0.67; land.far.add(g); land.bins.push([g, 56, 76]);
-    mesh((B) => { B.use('#7a5238').lathe([[0.1, 0], [0.12, 0.5], [0.52, 0.6], [0.52, 0.66], [0.01, 0.66]], 18); for (const s of [-1, 1]) { B.use('#e8e4d4').at(s * 0.24, 0.66, 0.05, 0, () => B.lathe([[0.03, 0], [0.055, 0.03], [0.06, 0.09], [0.05, 0.09], [0.045, 0.06], [0.01, 0.06]], 12)); B.use('#8b7a62').at(s * 0.95, 0, 0, 0, () => B.lathe([[0.18, 0], [0.24, 0.2], [0.18, 0.4], [0.01, 0.4]], 14)); } B.vivid(() => B.use('#c8402a').at(0, 0.66, -0.12, 0, () => B.lathe([[0.07, 0], [0.16, 0.08], [0.145, 0.19], [0.05, 0.23], [0.03, 0.29], [0.01, 0.3]], 16)).tube(v3(0.13, 0.76, -0.12), v3(0.26, 0.88, -0.12), 0.026, 0.014)); }, g); const st = steam(g, 0.24, 0.76, 0.05);
+    g.rotation.y = Math.PI / 2; mesh(teaTable, g); const st = steam(g, 0.24, 0.76, 0.05);
     add('tea', { s: 66, root: g, size: 0.75, range: 14, focus: local(g, 0, 0.8, 0), update: (dt, t, k) => st(t, k) }); }
   { const g = spot(80, 4.2, 1), head = new THREE.Group(), tail = new THREE.Group(); mesh((B) => B.use('#b9b3a4', PART.stone).box(0, -0.3, 0, 2.6, 0.95, 0.5), g); g.add(head, tail);
     mesh((B) => B.vivid(() => B.use('#ea8430', PART.fur).at(0, 0.8, 0, 0, () => B.lathe([[0.001, -0.3], [0.13, -0.22], [0.16, 0], [0.13, 0.2], [0.001, 0.28]], 14), 1, 0, Math.PI / 2).use('#fff').ball(0.31, 0.675, 0.15, 0.036).ball(0.22, 0.672, 0.165, 0.036)), g); head.position.set(0.3, 0.88, 0.05);

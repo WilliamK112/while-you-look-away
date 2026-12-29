@@ -13,6 +13,8 @@ import { clamp, damp, deg, lerp, rad, smooth } from './util.js';
 const PLACE = {
   tea: [8.6, 3.3, 0], elders: [10.4, 5.6, -0.3], music: [9.8, -4.9, 0.35], rabbit: [6.8, -3.5, 0.4], cat: [12.6, -8.2, 0.35], noodles: [12.8, 9.0, -0.4],
   swing: [17, -8.5, 0.3], kite: [15, -14, 0.4], bell: [19, 12.5, -0.35],
+  stove: [6.7, 5.3, 0], fox: [5.7, -5.5, 0], deer: [15.2, -5.3, 0], buffalo: [8.3, 9.8, 0], nest: [11.4, -12.6, 0], dandelion: [4.7, -3.4, 0], butterfly: [10.4, -1.3, 0], fireflies: [12.5, 1.3, 0],
+  frog: [3.7, 3.3, 0], lotus: [4.6, 4.6, 0], dragonfly: [3.4, -5.2, 0], ducks: [8.7, -8.7, 0],
 };
 const FAR = 21;
 
@@ -43,7 +45,7 @@ export function createGather(G) {
   // The tree is what you turn towards.
   A.update = (dt) => {
     if (!A.on) return; A.t += dt; const T = G.tree, off = T.home ? G.gazeAngle(v3(T.home[0], 5, T.home[2])) : 0;
-    if (!A.seen) { if (off < 50) { A.seen = true; for (const g of [...A.items, hill]) Paint.mark(g.position.x, g.position.z, 1, 6); Paint.mark(me.x, me.z, 1, 12); } else if (Math.hypot(me.x - A.at.x, me.z - A.at.z) > 3) lay(); }
+    if (!A.seen) { if (off < 50) { A.seen = true; const D = find('dandelion'); if (D?.home) D.t = 0; for (const g of [...A.items, hill]) Paint.mark(g.position.x, g.position.z, 1, 6); Paint.mark(me.x, me.z, 1, 12); } else if (Math.hypot(me.x - A.at.x, me.z - A.at.z) > 3) lay(); }
     for (const g of A.items) g.visible = true; hill.visible = true; A.you.visible = false;
   };
   // The old one in the picture, standing where you stand.

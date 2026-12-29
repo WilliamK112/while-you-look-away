@@ -80,7 +80,8 @@ export function createPeople(land, town) {
   const list = kinds.map(() => []);
   const walker = (kind, o) => { list[kind].push({ ph: rng() * 6, size: 0.95 + rng() * 0.12, ...o }); return list[kind][list[kind].length - 1]; };
   // Along the paths: more of them, and faster, in the middle of life.
-  const crowd = (n, s0, s1, v0, v1) => { for (let i = 0; i < n; i++) walker(Math.floor(rng() * kinds.length), { s: lerp(s0, s1, rng()), s0, s1, side: rng() < 0.5 ? -1 : 1, v: (rng() < 0.5 ? -1 : 1) * lerp(v0, v1, rng()), d: (rng() - 0.5) * 1.1 }); };
+  let deck = []; const deal = () => { if (!deck.length) { deck = kinds.map((_, i) => i); for (let i = deck.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [deck[i], deck[j]] = [deck[j], deck[i]]; } } return deck.pop(); };      // everybody once, before anybody comes twice
+  const crowd = (n, s0, s1, v0, v1) => { for (let i = 0; i < n; i++) walker(deal(), { s: lerp(s0, s1, rng()), s0, s1, side: rng() < 0.5 ? -1 : 1, v: (rng() < 0.5 ? -1 : 1) * lerp(v0, v1, rng()), d: (rng() - 0.5) * 1.1 }); };
   crowd(9, -20, 98, 0.5, 0.9); crowd(26, 122, 208, 1.1, 1.9); crowd(13, 224, 316, 0.4, 0.8); crowd(4, 332, 388, 0.3, 0.5);
   // Across the bridges.
   for (let i = 0; i < 9; i++) walker([0, 8, 6, 15, 4, 9, 12, 2, 7][i], { on: town.moon, top: town.moonRise, x: lerp(-15, 15, (i + rng() * 0.7) / 9), v: (i % 3 ? 1 : -1) * (0.45 + rng() * 0.25), w: 19, z: (i % 3 ? 0.8 : -0.8) });

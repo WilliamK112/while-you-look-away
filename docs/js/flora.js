@@ -56,11 +56,17 @@ function card(B, c, size, kind, normal, tint, sway, rng, { flat = false, tall = 
 export function tree(seed, o) {
   const rng = mulberry32(seed), wood = new Build(), leaf = new Build(), ends = [];
   const g = o.gnarl ?? 0.3;
+  // where it comes out of the ground it is wider, and five roots hold on to the slope
+  function roots(p, d, r, thin) {
+    const k = r * 4, P = (t) => p.clone().addScaledVector(d, t), T = [[-2, 1.95], [-0.4, 1.66], [0.45, 1.36], [1.2, 1.17], [2.3, 1.06], [3.6, 1.0]].map(([t, w]) => [t * r, w * (r - thin * Math.max(0, t * r))]); for (let i = 0; i < T.length - 1; i++) tube(wood, P(T[i][0]), P(T[i + 1][0]), T[i][1], T[i + 1][1], 0, 0, 10);
+    for (let i = 0; i < 5; i++) { const a = seed * 1.7 + (i / 5) * TAU + 0.5 * Math.sin(seed + i * 2.3), far = r * (2.9 + Math.sin(seed * 3 + i * 5) * 0.8), at = (q, y) => P(Math.max(0, y + 0.1) / Math.max(0.5, d.y)).add(v3(Math.cos(a) * q, Math.min(0, y + 0.1), Math.sin(a) * q)); wood.sweep([at(r * 0.55, 0.5 * k), at(r * 1.3, 0.1), at(far, -0.1), at(far * 1.35, -0.42)], [r * 0.4, r * 0.46, r * 0.3, r * 0.1], 7, { sub: 2 }); }
+  }
   function grow(p, d, len, r, level) {
     const parts = level === 0 ? 4 : 3, a = p.clone(), dir = d.clone(); let r0 = r;
     for (let i = 0; i < parts; i++) {
       dir.add(v3(rng() - 0.5, (rng() - 0.5) * 0.6, rng() - 0.5).multiplyScalar(g)).addScaledVector(UP, (o.up ?? 0.12) * (level ? 1 : 0.6)).normalize();
       const b = a.clone().addScaledVector(dir, len / parts), r1 = r * lerp(1, level === 0 ? 0.62 : 0.4, (i + 1) / parts), h = o.h;
+      if (level === 0 && i === 0) roots(a, dir, r0, (r0 - r1) / (len / parts));
       tube(wood, a.clone().addScaledVector(dir, -r0 * 0.75), b, r0, r1, Math.pow(clamp(a.y / h), 1.6), Math.pow(clamp(b.y / h), 1.6), level === 0 ? 8 : 5);
       a.copy(b); r0 = r1;
       if (level > 0 && level >= o.levels - 1 && i < parts - 1) ends.push([a.clone(), 0.6]);
@@ -73,7 +79,8 @@ export function tree(seed, o) {
       grow(a, nd, len * (o.shrink ?? 0.68) * (0.8 + rng() * 0.4), r0 * 0.78, level + 1);
     }
   }
-  grow(v3(0, -0.15, 0), v3((rng() - 0.5) * (o.lean ?? 0.4), 1, (rng() - 0.5) * (o.lean ?? 0.4)).normalize(), o.h * (o.trunk ?? 0.42), o.r, 0);
+  const up = v3((rng() - 0.5) * (o.lean ?? 0.4), 1, (rng() - 0.5) * (o.lean ?? 0.4)).normalize(), foot = v3(0, -0.15, 0);
+  grow(foot, up, o.h * (o.trunk ?? 0.42), o.r, 0);
   const c0 = v3(); ends.forEach(([p]) => c0.add(p)); c0.multiplyScalar(1 / Math.max(1, ends.length)); c0.y -= o.h * 0.12;
   for (const [p, k] of ends) for (let i = 0; i < Math.round((o.per ?? 5) * k); i++) {
     const s = o.spread ?? 0.6, q = p.clone().add(v3((rng() - 0.5) * 2 * s, (rng() - 0.5) * (o.flat ? 0.35 : 1.5) * s, (rng() - 0.5) * 2 * s)), n = v3().subVectors(q, c0).normalize(), t = lerp(o.tint?.[0] ?? 0.78, o.tint?.[1] ?? 1.12, rng());

@@ -39,14 +39,16 @@ export function createEnding(G, { save, leave, wallOpen }) {
     if (write) { const t = el('textarea'); t.value = say(END.act.personMsg, G.vars); t.setAttribute('aria-label', say(END.copy)); paper.append(t, btn(say(END.copy), (b) => { navigator.clipboard?.writeText(t.value).then(() => { b.textContent = say(END.copied); }, () => { t.select(); document.execCommand?.('copy'); b.textContent = say(END.copied); }); }, 'plain')); }
   }
   function choose() {
-    const S = G.journey.share, lure = LURES.reduce((a, b) => (S[b] > S[a] ? b : a)), box = el('div', 'choose'), slips = el('div', 'slips'), paper = el('div', 'fortune', ''); paper.append(el('p', 'faint', T('take'))); paper.setAttribute('aria-live', 'polite');
-    for (const k of ['person', 'dream', lure, 'worry', 'small']) { const text = say(END.choose[k === 'person' && G.gone ? 'personGone' : k], G.vars), b = btn('', () => { slips.querySelectorAll('button').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }); deed(paper, k); G.finale.trim(); G.sound.stamp(null, 0.8); }, `slip${text.length > 8 ? ' long' : ''}`); b.append(el('span', '', text), seal('愿')); b.setAttribute('aria-label', text); b.setAttribute('aria-pressed', 'false'); slips.append(b); } box.append(slips, paper); return box;
+    const S = G.journey.share, lure = LURES.reduce((a, b) => (S[b] > S[a] ? b : a)), tall = ['zh', 'ja', 'ko'].includes(lang.now), box = el('div', 'choose'), slips = el('div', 'slips'), paper = el('div', 'fortune', ''); paper.append(el('p', 'faint', T('take'))); paper.setAttribute('aria-live', 'polite');
+    for (const k of ['person', 'dream', lure, 'worry', 'small']) { const text = say(END.choose[k === 'person' && G.gone ? 'personGone' : k], G.vars), [head, rest] = k === 'dream' && tall ? text.split(/(?<=[：:])\s*/) : [text], b = btn('', () => { slips.querySelectorAll('button').forEach((o) => { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); }); deed(paper, k); G.finale.trim(); G.sound.stamp(null, 0.8); }, `slip${text.length > (tall ? 6 : 8) ? ' long' : ''}`); b.append(el('span', '', rest && text.length > 6 && rest.length < 9 ? `${head}\n${rest}` : text), seal('愿')); b.setAttribute('aria-label', text); b.setAttribute('aria-pressed', 'false'); slips.append(b); } box.append(slips, paper); return box;
   }
+  // However long the wish is, it has to fit on its slip.
+  const snug = (box) => box.querySelectorAll('.slip').forEach((b) => { const t = b.firstChild; t.style.fontSize = ''; if (!box.classList.contains('tall')) return; for (let k = b.classList.contains('long') ? 0.86 : 1; k > 0.42 && t.getBoundingClientRect().width > b.clientWidth * 0.95; k -= 0.05) t.style.fontSize = `${k}em`; });
   return () => {
     const box = document.getElementById('end'), n = G.finds.count, m = G.finds.total, A = el('div', 'half'), B = el('div', 'mid'), C = el('div', 'half'), tall = ['zh', 'ja', 'ko'].includes(lang.now); box.textContent = ''; box.classList.toggle('tall', tall); box.append(A, B, C); const mountains = range();
     A.append(el('h2', '', T('head')), mountains); if (G.journey.passed) A.append(el('p', 'fine', T(G.journey.passed === 1 ? 'passedOne' : 'passed', { n: G.journey.passed })));
     const w = btn('', () => wallOpen(), 'toWall'); w.append(G.wall.poem(), el('span', 'cap', say(LINES.found, { n, m })), el('span', 'go', T('openWall'))); B.append(w);
     const foot = el('div', 'actions'); foot.append(btn(say(END.save), save, 'primary'), btn(say(END.again), leave), btn(say(END.free), () => { sessionStorage.setItem('wylw-free', '1'); leave(); })); C.append(el('p', 'q', T('ask')), choose(), foot, el('p', 'fine', `${T('final')} ${T('done')}`));
-    return () => mountains.draw();
+    return () => { mountains.draw(); snug(box); };
   };
 }
