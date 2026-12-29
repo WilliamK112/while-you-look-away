@@ -128,20 +128,22 @@ body.flat #reticle { opacity: 0 !important; }
 
 /* The signs, and a picture on its way to your scroll */
 .sign { display: inline-block; width: 1.35em; height: 1.35em; vertical-align: -0.32em; } .ic { display: block; width: 100%; height: 100%; } .ask .sign, .chip .sign { margin-inline-end: 0.42em; } .ask .sign { width: 1.5em; height: 1.5em; vertical-align: -0.38em; }
-.shot { position: fixed; z-index: 5; left: 50%; top: 50%; pointer-events: none; filter: drop-shadow(0 0.5vh 1.4vh rgba(20, 16, 24, 0.4)); } .shot canvas { display: block; width: 100%; height: 100%; } .shot .seal { position: absolute; right: 13%; bottom: 13%; font-size: 4.6vh; animation: stamp 0.34s cubic-bezier(0.5, 0, 0.9, 0.4) 1.7s both; }
+.shot { position: fixed; z-index: 5; left: 50%; top: 50%; pointer-events: none; will-change: transform; } .shot canvas { display: block; width: 100%; height: 100%; } .shot .seal { position: absolute; right: 20.4%; bottom: 20.4%; font-size: 4.6vh; animation: stamp 0.34s cubic-bezier(0.5, 0, 0.9, 0.4) 1.7s both; }
 
 /* Notes on the scroll */
+/* What was seen last, over the scroll that already moves behind it. */
+.veil { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; transition: opacity 1.15s cubic-bezier(0.45, 0, 0.55, 1); } .veil.off { opacity: 0; }
 #notes { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; opacity: 0; transition: opacity 0.8s; }
-body.scroll #notes { opacity: 1; }
+body.scroll #notes { opacity: 1; } .veil ~ #notes { transition-delay: 0.45s; }
 .note { position: absolute; left: 0; font-size: 1.24em; line-height: 1.22; width: max-content; max-width: 15.5em; text-wrap: balance; padding-left: 0.6em; border-left: 1.5px solid rgba(44, 42, 45, 0.55); opacity: 0; }
 body[data-lang="zh"] .note { font-size: 1.06em; line-height: 1.5; }
-.note.up { bottom: calc(100vh - var(--top) - 1.2vh); padding-bottom: 2.6vh; } .note.up2 { bottom: calc(100vh - var(--top) - 1.2vh); padding-bottom: 9.5vh; }
-.note.down { top: calc(100vh - var(--bot) - 1.2vh); padding-top: 6.4vh; }
+.note.up { bottom: calc(100vh - var(--top) - 1.2vh); padding-bottom: 2.6vh; } .note.up2 { bottom: calc(100vh - var(--top) - 1.2vh); padding-bottom: calc(3.4vh + 1.6em + var(--keep)); }
+.note.down { top: calc(100vh - var(--bot) - 1.2vh); padding-top: max(6.4vh, calc(1.8vh + 2.3em)); }
 .note.person { color: var(--red); border-color: var(--red); } .note.dream { color: var(--gold); border-color: var(--gold); } .note.phone { color: #54728f; border-color: #54728f; }
 .note.child { color: #c4601a; border-color: #ee7a2b; } .note .sign { margin-right: 0.35em; }
-.note canvas { display: block; width: 9.4vh; height: 9.4vh; margin: 0 0 0.3vh -0.15em; } .note canvas[hidden] { display: none; } .note.down.pic { display: flex; flex-direction: column-reverse; } .note.down.pic canvas { margin: 0.3vh 0 0 -0.15em; } .note.pic.mark::before { display: none; }
-.note.legend.pic { display: flex; align-items: center; gap: 0.5em; border: 0; padding: 0; } .note.legend canvas { width: 2.5em; height: 2.5em; margin: 0; }
-.note.mark::before { content: "见"; font: 400 0.76em/1.3 var(--brush); display: inline-block; width: 1.3em; height: 1.3em; text-align: center; background: var(--red); color: #fbf1de; border-radius: 0.14em; margin-right: 0.45em; vertical-align: 0.06em; }
+#notes { --keep: min(9.4vh, 16vw); } .note .keep { position: relative; display: block; width: var(--keep); height: var(--keep); margin: 0 0 0.3vh -0.15em; } .note .keep canvas { display: block; width: 100%; height: 100%; } .note .keep .seal { position: absolute; right: 0; bottom: 0; font-size: calc(var(--keep) / 4); transform: rotate(-5deg); }
+.note.down.pic { display: flex; flex-direction: column-reverse; } .note.down.pic .keep { margin: 0.3vh 0 0 -0.15em; }
+.note.legend.pic { display: flex; align-items: center; gap: 0.5em; border: 0; padding: 0; } .note.legend .keep { width: 2.5em; height: 2.5em; margin: 0; flex: none; } .note.legend .keep .seal { font-size: 0.78em; } .note > .seal { font-size: 0.8em; margin-inline-end: 0.45em; vertical-align: 0.06em; }
 .note.legend { transition: opacity 1s; max-width: 17em; }
 .note.age { top: calc(100vh - var(--bot) + 0.4vh); border: 0; padding: 0; font-weight: 600; font-size: 1.3em; white-space: nowrap; } .note.age b { font: 400 1.5em/1 var(--brush); margin-right: 0.24em; } .note.age .ln { display: inline-flex; gap: 0.16em; margin-inline-start: 0.7em; vertical-align: 0.02em; } .ln .seal { font-size: 0.82em; } body.ended .note .ln { display: none; }
 

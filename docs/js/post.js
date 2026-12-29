@@ -32,8 +32,11 @@ void main(){
   #include <colorspace_fragment>
 }`;
 
+// 16 x 16 looks into the depth of the picture, each packed into two bytes.
+const DEEP = 'varying vec2 vUv; uniform sampler2D tDep; uniform vec2 uNF; uniform vec4 uAt; void main(){ float d = texture(tDep, clamp(uAt.xy + (vUv - 0.5) * uAt.zw, 0.002, 0.998)).r, z = uNF.x * uNF.y / (uNF.y - d * (uNF.y - uNF.x)), v = clamp(log2(z + 1.0) / 11.0, 0.0, 0.9999) * 255.0; gl_FragColor = vec4(floor(v) / 255.0, fract(v), 0.0, 1.0); }';
+
 export function createPost(renderer) {
-  let rt = null;
+  let rt = null, peep = null;
   const uni = { ...U, tCol: { value: null }, tDep: { value: null }, uPx: { value: new THREE.Vector2() }, uNF: { value: new THREE.Vector2(0.1, 1500) }, uAspect: { value: 1 }, uMargin: { value: 1 }, uThin: { value: 0.45 }, uLines: { value: 1 }, uRush: { value: 0 }, uDim: { value: 0 }, uZ0: { value: 0 }, uZ1: { value: 0.2 }, uSoft: { value: 0 }, uVeil: { value: new THREE.Vector3(-1, -0.5, 1) }, uFrame: { value: new THREE.Vector4(0, 0, 1, 1) } };
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ uniforms: uni, vertexShader: VS, fragmentShader: FS, depthTest: false, depthWrite: false }));
   quad.frustumCulled = false;
@@ -46,6 +49,13 @@ export function createPost(renderer) {
   return {
     uni, resize, scene, cam,
     get target() { return rt; },
+    // x, y: where in the picture (0..1). w, h: how much of it. Gives distances along the line of sight.
+    depths(x, y, w, h) {
+      peep ??= { rt: new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }), at: { value: new THREE.Vector4() }, quad: null };
+      peep.quad ??= new THREE.Mesh(quad.geometry, new THREE.ShaderMaterial({ uniforms: { tDep: uni.tDep, uNF: uni.uNF, uAt: peep.at }, vertexShader: VS, fragmentShader: DEEP, depthTest: false, depthWrite: false })); peep.quad.frustumCulled = false; peep.at.value.set(x, y, w, h);
+      const px = new Uint8Array(1024); renderer.setRenderTarget(peep.rt); renderer.render(peep.quad, cam); const got = renderer.readRenderTargetPixelsAsync(peep.rt, 0, 0, 16, 16, px); renderer.setRenderTarget(null);
+      return got.then(() => Array.from({ length: 256 }, (_, i) => 2 ** (((px[i * 4] + px[i * 4 + 1] / 255) / 255) * 11) - 1));
+    },
     render(world, camera) {
       uni.uNF.value.set(camera.near, camera.far);
       renderer.setRenderTarget(rt); renderer.clear(); renderer.render(world, camera);

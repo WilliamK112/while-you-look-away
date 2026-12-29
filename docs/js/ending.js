@@ -74,11 +74,13 @@ export function createEnding(G, { save, leave, wallOpen }) {
   }
   // However long the wish is, it has to fit on its slip.
   const snug = (box) => box.querySelectorAll('.slip').forEach((b) => { const t = b.firstChild; t.style.fontSize = ''; if (!box.classList.contains('tall')) return; for (let k = b.classList.contains('long') ? 0.86 : 1; k > 0.42 && t.getBoundingClientRect().width > b.clientWidth * 0.95; k -= 0.05) t.style.fontSize = `${k}em`; });
+  // Whatever the language and the window, the whole page is there to be read.
+  const whole = (box) => { box.style.fontSize = ''; if (getComputedStyle(box).gridTemplateColumns.split(' ').length < 2) return; const em = parseFloat(getComputedStyle(box).fontSize); for (let k = 0.98; k > 0.78 && box.scrollHeight > box.clientHeight + 1; k -= 0.02) box.style.fontSize = `${em * k}px`; };
   return () => {
     const box = document.getElementById('end'), n = G.finds.count, m = G.finds.total, A = el('div', 'half'), B = el('div', 'mid'), C = el('div', 'half'), tall = ['zh', 'ja', 'ko'].includes(lang.now); box.textContent = ''; box.classList.toggle('tall', tall); box.append(A, B, C); const N = hundred(), mountains = range(N);
     A.append(el('h2', '', T('head')), mountains, thought(N));
     const w = btn('', () => wallOpen(), 'toWall'); w.append(G.wall.poem(), el('span', 'cap', say(LINES.found, { n, m })), el('span', 'go', T('openWall'))); B.append(w);
     const foot = el('div', 'actions'); foot.append(btn(say(END.save), save, 'primary'), btn(say(END.again), leave), btn(say(END.free), () => { sessionStorage.setItem('wylw-free', '1'); leave(); })); C.append(el('p', 'alive', T('alive')), el('p', 'q', T('ask')), choose(), foot, el('p', 'fine', `${T('final')} ${T('done')}`));
-    return () => { mountains.draw(); snug(box); box.querySelector('.choose').draw(); };
+    return () => { whole(box); mountains.draw(); snug(box); box.querySelector('.choose').draw(); };
   };
 }

@@ -13,7 +13,7 @@ import { figure, sleeve } from './people.js';
 import { glow } from './brush.js';
 import { circle, stroke } from './stroke.js';
 import { mid, half, heading, onBank, pathD, groundAt } from './land.js';
-import { FINDS, say } from './text.js';
+import { FINDS, WORDS, say } from './text.js';
 import { clamp, damp, deg, lerp, mulberry32, rad, smooth, angleDiff } from './util.js';
 
 const TAU = Math.PI * 2, NEED = 0.95, q0 = v3();
@@ -25,7 +25,7 @@ export function createFinds(G) {
   const spot = (s, d, side, y = 0) => { const g = new THREE.Group(), p = onBank(s, d, side); g.position.set(p.x, p.y + y, p.z); g.rotation.y = (side > 0 ? -Math.PI / 2 : Math.PI / 2) - heading(s); (side > 0 ? land.near : land.far).add(g); land.bins.push([g, s - 6, s + 6]); return g; };
   const kid = (o) => (B) => B.at(0, 0, 0, 0, () => figure(B, { bun: false, ...o }), 0.68);
   const steam = (parent, x, y, z) => { const s = [0, 1, 2].map(() => { const q = glow('#ffffff', 0.3, 0.25); parent.add(q); return q; }); return (t, k) => s.forEach((q, i) => { const u = (t * 0.35 + i / 3) % 1; q.position.set(x + Math.sin(t + i * 2) * 0.05, y + u * 0.7, z); q.scale.setScalar(0.12 + u * 0.4); q.material.opacity = (1 - u) * u * (0.5 + k * 1.4); }); };
-  const add = (id, o) => { const f = { id, size: 1, range: 30, found: false, t: 99, k: 0, at: v3(), dwell: 0, ...o }; list.push(f); return f; };
+  const add = (id, o) => { const f = { id, size: 1, range: 30, found: false, t: 99, k: 0, at: v3(), dwell: 0, clear: 0, life: 0, ...o }; list.push(f); return f; };
   const local = (g, x, y, z) => (v) => g.localToWorld(v.set(x, y, z));
 
   // ---- spring ----
@@ -86,15 +86,15 @@ export function createFinds(G) {
     add('rabbit', { s: 345, root: g, size: 0.8, range: 20, focus: local(g, 0, 0.5, 0.1), update(dt, t, k) { h.position.y = Math.abs(Math.sin(t * 5)) * 0.3 * k; h.rotation.y = Math.sin(t * 2.5) * 0.4 * k; } }); }
   { const p = onBank(362, 1.6, -1); add('plum', { s: 362, size: 2.6, range: 22, focus: (v) => v.set(p.x, p.y + 3, p.z), on() { G.gust = 1; } }); town.plumAt = p; }
   { const st = new THREE.Mesh(new THREE.PlaneGeometry(1, 0.05).translate(-0.5, 0, 0), new THREE.MeshBasicMaterial({ color: '#fff4d0', transparent: true, opacity: 0, depthWrite: false, fog: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor })); scene.add(st); st.frustumCulled = false; st.visible = false; let u = 9, dir = v3();
-    add('star', { s: 372, span: 60, size: 30, range: 900, quiet: true, focus: (v) => v.copy(walk.me).setY(300), ready: () => G.pitch > 20 && G.age > 2.6, need: 0.9, on() { u = 0; const y = rad(G.yaw - 16); dir.set(Math.sin(y), 0, -Math.cos(y)); st.visible = true; sound.star(); }, update(dt) { if (u > 2) { st.visible = false; return; } u += dt * 0.9; const e = smooth(clamp(u)), y = rad(G.yaw0 ?? G.yaw), c = G.camera; st.position.set(walk.me.x + dir.x * 260 + -dir.z * lerp(-60, 90, e), 190 - e * 70, walk.me.z + dir.z * 260 + dir.x * lerp(-60, 90, e)); st.scale.set(60, 12, 1); st.lookAt(walk.me.x, 0, walk.me.z); st.rotateZ(0.42); st.material.opacity = Math.sin(Math.PI * clamp(u)) * 0.95; } }); }
+    add('star', { s: 372, span: 60, size: 30, range: 900, quiet: true, shot: () => st.position, focus: (v) => v.copy(walk.me).setY(300), ready: () => G.pitch > 20 && G.age > 2.6, need: 0.9, on() { u = 0; const y = rad(G.yaw - 16); dir.set(Math.sin(y), 0, -Math.cos(y)); st.visible = true; sound.star(); }, update(dt) { if (u > 2) { st.visible = false; return; } u += dt * 0.9; const e = smooth(clamp(u)), y = rad(G.yaw0 ?? G.yaw), c = G.camera; st.position.set(walk.me.x + dir.x * 260 + -dir.z * lerp(-60, 90, e), 190 - e * 70, walk.me.z + dir.z * 260 + dir.x * lerp(-60, 90, e)); st.scale.set(60, 12, 1); st.lookAt(walk.me.x, 0, walk.me.z); st.rotateZ(0.42); st.material.opacity = Math.sin(Math.PI * clamp(u)) * 0.95; } }); }
 
   addWild({ G, add, mesh, spot, steam, local, kid, mat }); list.sort((a, b) => a.s - b.s);
   // ---- the red dots, and noticing ----
   const dotT = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'); x.fillStyle = 'rgba(197,48,31,0.22)'; x.beginPath(); x.arc(32, 32, 30, 0, TAU); x.fill(); x.fillStyle = '#c5301f'; x.beginPath(); x.arc(32, 32, 13, 0, TAU); x.fill(); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const dots = list.map((f) => { if (f.quiet) return null; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: dotT, transparent: true, opacity: 0, depthTest: false, depthWrite: false, fog: false, sizeAttenuation: false })); s.renderOrder = 900; scene.add(G.engine.layerOf(s, 3)); s.visible = false; return s; });
   const hide = () => dots.forEach((d) => { if (d) { d.visible = false; d.material.opacity = 0; } });
-  const F = { list, get count() { return list.filter((f) => f.found).length; }, get hot() { return hot; }, total: list.length, on: false, hide, all: () => list.forEach((f) => { f.fine = null; if (f.root && f.root !== town.fisher) f.root.children.forEach((o) => { o.visible = true; }); }) };
-  F.reset = () => { hot = null; F.rest(); list.forEach((f) => { f.found = false; f.k = 0; f.t = 99; f.dwell = 0; f.pic = f.asked = null; f.reset?.(); }); };
+  const F = { list, torn: (c, seed) => torn(c, seed), get count() { return list.filter((f) => f.found).length; }, get hot() { return hot; }, total: list.length, on: false, hide, all: () => list.forEach((f) => { f.fine = null; if (f.root && f.root !== town.fisher) f.root.children.forEach((o) => { o.visible = true; }); }) };
+  F.reset = () => { hot = null; F.rest(); list.forEach((f) => { f.found = false; f.k = 0; f.t = 99; f.dwell = 0; f.pic = f.asked = null; f.clear = 0; f.life = (f.life || 0) + 1; f.reset?.(); }); };
 
   // ---- noticing ----
   const ring = circle(), wind = stroke('#e0602a', 5, 0.8), e = v3(), q = v3(), AIR = ['#ef7f9a', '#2f9a63', '#e0602a', '#e8eeff']; scene.add(engine.layerOf(ring.mesh, 3), engine.layerOf(wind.mesh, 4));
@@ -104,9 +104,17 @@ export function createFinds(G) {
   F.rest = () => { lean = 1; page = 0; G.page = 0; G.camera.userData.fovMul = 1; ring.set(0, 0, 1); wind.set(0, 0, 0); };
   // The nearest thing ahead that you haven't noticed: what a child would point at.
   F.next = () => { let best = null, bd = 1e9; const me = walk.me; for (const f of list) { if (f.quiet || f.found || f.id === 'geese' || f.s > G.front - 10 || f.s < G.edge + 6 || f.s < me.s - 5) continue; const d = Math.hypot(f.at.x - me.x, f.at.z - me.z); if (d < Math.min(46, f.range + 14) && d < bd) { bd = d; best = f; } } return best; };
-  // A small square of the picture as it was when you saw it. It goes on your scroll.
+  // A small square of the picture as it was when you saw it. It goes on your wall and on your scroll. One is taken at once; and a better one when you
+  // stay with it. If a branch or somebody's back was in the way, there is a painting of the thing ready, in the same colours.
   const torn = (c, seed) => { const m = document.createElement('canvas'), x = m.getContext('2d'), n = 72; m.width = m.height = 256; x.filter = 'blur(1.6px)'; x.beginPath(); for (let i = 0; i < n; i++) { const a = (i / n) * TAU, c1 = Math.cos(a), s1 = Math.sin(a), sq = 1 / Math.max(Math.abs(c1), Math.abs(s1)), r = Math.min(sq, 1.27) * (112 + 7 * Math.sin(i * 12.9 + seed) + 5 * Math.sin(i * 5.3 + seed * 2)); x.lineTo(128 + c1 * r, 128 + s1 * r); } x.fill(); const g = c.getContext('2d'); g.globalCompositeOperation = 'destination-in'; g.drawImage(m, 0, 0); return c; };
-  const keep = (f) => engine.snapshot((cv) => { q.copy(f.at).project(G.camera); const h = cv.height * 0.6, x = (0.5 + 0.5 * q.x) * cv.width, y = (0.5 - 0.5 * q.y) * cv.height, c = document.createElement('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(cv, clamp(x - h / 2, cv.width * 0.05, cv.width * 0.95 - h), clamp(y - h / 2, cv.height * 0.06, cv.height * 0.94 - h), h, h, 0, 0, 256, 256); f.pic = torn(c, f.s); G.ui.collect(f); });
+  const keep = (f, then) => engine.snapshot((cv) => {
+    const cam = G.camera; q.copy(f.shot ? f.shot() : f.at); const far = -e.copy(q).applyMatrix4(cam.matrixWorldInverse).z; q.project(cam); const u = 0.5 + 0.5 * q.x, v = 0.5 + 0.5 * q.y, h = Math.min(cv.height * 0.6, cv.width * 0.86), x = u * cv.width, y = (1 - v) * cv.height, c = document.createElement('canvas'), life = f.life;
+    c.width = c.height = 256; c.getContext('2d').drawImage(cv, clamp(x - h / 2, cv.width * 0.05, cv.width * 0.95 - h), clamp(y - h / 2, cv.height * 0.06, cv.height * 0.94 - h), h, h, 0, 0, 256, 256);
+    // Is there anything between it and you?
+    const r = clamp((f.size * 0.9) / (far * Math.tan(rad(cam.fov / 2))), 0.04, 0.6), out = Math.abs(q.x) > 0.98 || Math.abs(q.y) > 0.98 || far < 0.3, near = far - f.size * 1.5 - 0.3;
+    (out ? Promise.resolve([]) : post.depths(u, v, r / cam.aspect, r)).then((z) => z.filter((d) => d > near).length / 256, () => 0).then((clear) => { if (f.life !== life) return; if (clear >= f.clear) { f.clear = clear; f.pic = torn(c, f.s); } then?.(f); });
+  });
+  const settle = (f) => { if (f.clear < 0.62) f.pic = G.wall.painting(f.id) || f.pic; if (f.pic) G.ui.collect(f); };
 
   F.update = (dt, t) => {
     const me = walk.me, xr = engine.inXR(); F.looking = null; let eye = null;
@@ -117,7 +125,7 @@ export function createFinds(G) {
       if (dot) { const show = can && f.dwell < 0.06 ? smooth((f.range - d) / 6) * (0.75 + 0.25 * Math.sin(t * 2.6 + i)) : 0; dot.material.opacity = damp(dot.material.opacity, show, 6, dt); dot.visible = dot.material.opacity > 0.02; if (dot.visible) { dot.position.copy(f.at); dot.position.y += f.size * 0.55 + 0.42 + 0.06 * Math.sin(t * 2 + i); dot.scale.setScalar((xr ? 0.018 : 0.03) * (0.4 + 0.6 * lean)); } }
       if (!can || G.phoneUp) { f.dwell = 0; return; }
       const a = f.quiet ? 0 : G.gazeAngle(f.at); f.dwell = a < Math.max(4.5, deg(Math.atan(f.size / Math.max(d, 0.5)))) ? f.dwell + dt : Math.max(0, f.dwell - dt * 2.5); if (f.dwell > 0.04 && !f.quiet && (!eye || f.dwell > eye.dwell)) eye = f;
-      if (f.dwell > (f.need || NEED)) { f.found = true; f.t = 0; f.years = G.years(); if (!f.quiet) hot = f; sound.find(f.at); f.on?.(); captions.near(() => f.at, say(FINDS[f.id], G.vars), 4, { kind: 'find', up: f.quiet ? -14 : -5 }); G.onFind(f); }
+      if (f.dwell > (f.need || NEED)) { f.found = true; f.t = 0; f.years = G.years(); if (!f.quiet) hot = f; sound.find(f.at); f.on?.(); captions.near(() => f.at, say(FINDS[f.id], G.vars), 4, { kind: 'find', mark: WORDS[f.id].ch, up: f.quiet ? -14 : -5 }); if (!f.quiet) keep(f); G.onFind(f); }
     });
     if (eye && eye.dwell > 0.1) F.looking = eye; if (!F.on) return;
     // The ring, and leaning in: what you look at grows, and the page closes round it.
@@ -125,7 +133,7 @@ export function createFinds(G) {
     if (r) { ring.mesh.position.copy(r.at); ring.u.uSeed.value = r.s * 0.13; ring.set(r.found ? 1.1 : (r.dwell / NEED) * 1.05, r.found ? 1 - smooth((r.t - 0.4) / 0.8) : clamp(r.dwell * 6), Math.max(r.size * 1.05 + 0.2, far(r) * 0.045) * (r.found ? 1 + 0.25 * smooth(r.t) : 1)); } else ring.set(0, 0, 1);
     let want = 1; if (open && !G.calm && who && (who.found || who.dwell > 0.2)) want = clamp(deg(2 * Math.atan((who.size * 1.9) / far(who))) / engine.naturalFov(), 0.42, 1);
     lean = damp(lean, want, want < lean ? 2.8 : 3.4, dt); page = damp(page, open && held ? 1 : 0, held ? 4 : 3, dt); G.page = page; const u = G.camera.userData; if (Math.abs(u.fovMul - lean) > 0.0005) { u.fovMul = lean; engine.fitFov(); } if (!xr) frame(page);
-    if (held && held.t > 1.6 && !held.asked) { held.asked = true; keep(held); }
+    for (const f of list) if (f.found && !f.asked && f.t > (f.quiet ? 0.55 : 1.6) && f.t < 9) { f.asked = true; if (f === held || f.quiet) keep(f, settle); else settle(f); }
     // Nobody small beside you? Then now and then the wind shows you something. And everything makes a little noise.
     blow += dt; calm = eye || held || G.phoneUp || G.child?.leads || captions.busy ? Math.min(calm, 4) : calm + dt; hum -= dt;
     if (blow < 2.4) wind.set(smooth((blow - 0.7) / 1.5) * 0.98, smooth(blow / 1.5), Math.min(1, blow * 5) * 0.85 * (1 - smooth((blow - 1.6) / 0.8))); else { wind.set(0, 0, 0); if (calm > 6.5) { const f = F.next(); calm = f ? 0 : 5; if (f && G.gazeAngle(f.at) > 7) { blow = 0; G.camera.getWorldPosition(e); const y = rad(G.yaw), L = f.at.distanceTo(e), s = angleDiff(deg(Math.atan2(f.at.x - e.x, e.z - f.at.z)), G.yaw) > 0 ? -1 : 1, P = wind.p; P[0].set(e.x + Math.sin(y) * 3.6 + Math.cos(y) * 1.5 * s, e.y - 0.75, e.z - Math.cos(y) * 3.6 + Math.sin(y) * 1.5 * s); P[3].copy(f.at); P[1].set(P[0].x + Math.sin(y) * L * 0.3, P[0].y + 0.4 + L * 0.1, P[0].z - Math.cos(y) * L * 0.3); P[2].lerpVectors(P[0], P[3], 0.72); P[2].y += 1 + L * 0.16; wind.u.uCol.value.set(AIR[clamp(Math.round(G.age), 0, 3)]); wind.u.uSeed.value = Math.random(); sound.breeze(P[1]); } } }

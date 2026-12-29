@@ -22,7 +22,7 @@ export function createCaptions(G) {
   // Leaning in narrows the view; the words shrink with it, so they stay the same size on the screen.
   const zoom = () => (engine.inXR() ? 1 : Math.tan(rad(camera.fov / 2)) / Math.tan(rad(engine.naturalFov() / 2)));
 
-  function draw(text, st, han, dark, num) {
+  function draw(text, st, han, dark, num, mark = '见') {
     const c = document.createElement('canvas'), ctx = c.getContext('2d'), F = faces(), rtl = lang.rtl, px = Math.round(st.px * F.k), night = dark ?? U.uNight.value > 0.5;
     const font = F.text(px, st.italic), max = engine.inXR() ? st.max : Math.min(st.max, 1000 * reach() / 24);
     ctx.font = font; ctx.direction = rtl ? 'rtl' : 'ltr'; const lines = balance(ctx, text, max), lh = px * F.line, w = Math.max(...lines.map((l) => ctx.measureText(l).width)), pad = px * 0.95, nf = `${Math.round(px * 2.1)}px ${FONTS.brush}`, nw = num ? ((ctx.font = nf), ctx.measureText(num).width) : 0, hx = (han ? px * 3.1 : 0) + (num ? nw + px * 0.7 : 0), sx = st.seal ? px * 1.25 : 0;
@@ -33,12 +33,12 @@ export function createCaptions(G) {
     const y0 = c.height / 2 - ((lines.length - 1) * lh) / 2;
     put(() => { ctx.font = font; lines.forEach((l, i) => ctx.fillText(l, han ? pad + hx : (c.width + (rtl ? sx : -sx)) / 2, y0 + lh * i)); });
     if (han) { put(() => { ctx.font = `${px * 2.7}px ${FONTS.brush}`; ctx.fillText(han, pad * 0.6, c.height / 2 + px * 0.1); if (num) { ctx.font = nf; ctx.fillText(num, pad * 0.6 + px * 3.0, c.height / 2 + px * 0.12); } }); }
-    if (st.seal) { const s = px * 0.86, x = rtl ? pad - s * 0.1 : c.width - pad - s * 0.9, y = c.height / 2 - s / 2; ctx.fillStyle = '#c5301f'; ctx.beginPath(); ctx.roundRect?.(x, y, s, s, s * 0.16); if (!ctx.roundRect) ctx.rect(x, y, s, s); ctx.fill(); ctx.fillStyle = '#fbf1de'; ctx.textAlign = 'center'; ctx.font = `${s * 0.78}px ${FONTS.brush}`; ctx.fillText('见', x + s / 2, y + s * 0.54); }
+    if (st.seal) { const s = px * 0.86, x = rtl ? pad - s * 0.1 : c.width - pad - s * 0.9, y = c.height / 2 - s / 2; ctx.fillStyle = '#c5301f'; ctx.beginPath(); ctx.roundRect?.(x, y, s, s, s * 0.16); if (!ctx.roundRect) ctx.rect(x, y, s, s); ctx.fill(); ctx.fillStyle = '#fbf1de'; ctx.textAlign = 'center'; ctx.font = `${s * 0.78}px ${FONTS.brush}`; ctx.fillText(mark, x + s / 2, y + s * 0.54); }
     return c;
   }
   function spawn(text, kind, place, hold, o = {}) {
     if (!text) return null;
-    const g = gaze(), st = STYLE[kind] || STYLE.caption, c = draw(text, st, o.han, o.dark, o.num), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+    const g = gaze(), st = STYLE[kind] || STYLE.caption, c = draw(text, st, o.han, o.dark, o.num, o.mark), tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
     const k = ((st.dist / 1000) * 0.92) * (engine.inXR() ? 0.85 : Math.min(1, reach() / 38)), mesh = new THREE.Mesh(new THREE.PlaneGeometry(c.width * k, c.height * k), cardMat(tex)); mesh.renderOrder = 1000 + panels.length;
     scene.add(engine.layerOf(mesh, 3));
     const P = { mesh, kind, st, t: 0, hold, yaw: g.yaw, pitch: g.pitch, off: [0, 0], at: null, hw: deg(Math.atan((c.width * k) / 2 / st.dist)), hh: deg(Math.atan((c.height * k) / 2 / st.dist)), th: deg(Math.atan((c.height * k) / 2 / st.dist)) * (1 - (st.px * faces().k * 1.1) / c.height), lift: 0, key: o.key, ...place };

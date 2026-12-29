@@ -168,7 +168,7 @@ export const VIEWS = {
 
 // The same small things, as a name on a lamp or a note on the scroll.
 export const NAMES = {
-  dandelion: T('Dandelion seeds', '风里蒲公英'), butterfly: T('Two butterflies', '一双蝴蝶'), nest: T('A swallow’s nest', '檐下燕巢'), frog: T('A frog in the pond', '池中青蛙'), lotus: T('A lotus, opening', '初开的荷'), dragonfly: T('A dragonfly at rest', '荷上蜻蜓'),
+  dandelion: T('Dandelion seeds', '风里蒲公英'), butterfly: T('Two butterflies', '一双蝴蝶'), nest: T('A swallow’s nest', '花间燕巢'), frog: T('A frog in the pond', '池中青蛙'), lotus: T('A lotus, opening', '初开的荷'), dragonfly: T('A dragonfly at rest', '荷上蜻蜓'),
   fireflies: T('Fireflies', '点点流萤'), buffalo: T('A boy on a buffalo', '牛背牧童'), deer: T('A deer in the trees', '林间小鹿'), fox: T('A fox in the snow', '雪中赤狐'), stove: T('A little clay stove', '红泥小火炉'), ducks: T('A pair of ducks', '一双鸳鸯'),
   kite: T('A kite on its string', '一线纸鸢'), swing: T('A swing', '一架秋千'), tea: T('Two cups of tea', '两盏清茶'), cat: T('A cat on a wall', '墙头闲猫'), dog: T('A dog for company', '同行的狗'), noodles: T('Hot noodles', '一碗热汤面'),
   music: T('A street musician', '街边琴声'), window: T('A wave from a tower', '楼上招手人'), wheel: T('The old water wheel', '咿呀水车'), bell: T('The pagoda bell', '塔上古钟'), elders: T('One orange, two people', '分橘的老人'), geese: T('Geese going home', '南飞的雁'),

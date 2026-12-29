@@ -33,10 +33,12 @@ function paint(c, W, H) {
 
 export function createWall(G) {
   const row = $('#verse'), wall = $('#wall'), back = $('#plaster'), tell = $('#tell'); let hide = 0, size = '';
-  const find = (id) => G.finds.list.find((f) => f.id === id), W = {};
+  const find = (id) => G.finds.list.find((f) => f.id === id), sheet = new Image(), load = () => { if (!sheet.src) sheet.src = './seen.jpg'; }, W = { load };
+  // A painting of a thing, for when you have no picture of your own: something was in the way, or you wear a headset, where none is taken.
+  W.painting = (id) => { if (!sheet.naturalWidth) return null; const n = ORDER.indexOf(id), w = sheet.naturalWidth / 7, h = sheet.naturalHeight / 4, c = el('canvas'); c.width = c.height = 256; c.getContext('2d').drawImage(sheet, (n % 7) * w, Math.floor(n / 7) * h, w, h, 0, 0, 256, 256); return G.finds.torn(c, find(id).s); };
   // ---- under your eyes for a moment: the line you are on, with the word you just found ----
   W.verse = (i, id, all) => {
-    if (G.engine.inXR()) return; clearTimeout(hide); row.textContent = ''; const P = POEM[i]; row.className = all ? 'on all' : 'on';
+    load(); if (G.engine.inXR()) return; clearTimeout(hide); row.textContent = ''; const P = POEM[i]; row.className = all ? 'on all' : 'on';
     P.ids.forEach((d, k) => { const f = find(d), s = seal(P.line[k], f.found ? (d === id ? 'new' : '') : 'miss'); s.style.setProperty('--k', k); if (d === id) W.cell = s; row.append(s); }); hide = setTimeout(() => row.classList.remove('on'), all ? 9500 : 6600);
   };
   W.clear = () => { clearTimeout(hide); row.classList.remove('on'); };
@@ -47,7 +49,7 @@ export function createWall(G) {
   const words = (id, how) => { tell.textContent = ''; tell.append(el('b', '', how === 'next' ? '？' : say(NAMES[id])), el('span', '', how === 'got' ? say(FINDS[id], G.vars) : how === 'miss' ? say(UI.wasThere) : say(UI.ahead))); };
   function badge(id, ended) {
     const f = find(id), w = WORDS[id], how = f.found ? 'got' : ended || (!G.free && f.s < G.walk.me.s - 6) ? 'miss' : 'next', b = el('button', `badge ${how}`), d = el('span', 'disc'); b.type = 'button'; b.setAttribute('aria-label', how === 'next' ? say(UI.ahead) : `${say(NAMES[id])}${how === 'miss' ? ` · ${say(UI.walkedPast)}` : ''}`);
-    if (how === 'got' && f.pic) { const c = el('canvas'); c.width = c.height = 200; c.getContext('2d').drawImage(f.pic, 22, 22, 212, 212, 0, 0, 200, 200); d.append(c); } else if (how !== 'next') { const n = ORDER.indexOf(id), i = el('i'); i.style.backgroundPosition = `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / 3) * 100}%`; if (how === 'got') i.className = 'seen'; d.append(i); } else d.append(el('em', '', '？'));
+    const pic = how === 'got' && (f.pic || W.painting(id)); if (pic) { const c = el('canvas'); c.width = c.height = 200; c.getContext('2d').drawImage(pic, 22, 22, 212, 212, 0, 0, 200, 200); d.append(c); } else if (how !== 'next') { const n = ORDER.indexOf(id), i = el('i'); i.style.backgroundPosition = `${((n % 7) / 6) * 100}% ${(Math.floor(n / 7) / 3) * 100}%`; if (how === 'got') i.className = 'seen'; d.append(i); } else d.append(el('em', '', '？'));
     if (how === 'got') d.append(seal(w.ch, G.verse.has(w.i) === 7 ? 'gold' : '')); const t = el('span', 'nm', how === 'next' ? '' : say(NAMES[id])); if (how === 'miss') t.append(el('small', '', say(UI.walkedPast))); b.append(d, t); b.onclick = b.onfocus = b.onmouseenter = () => { wall.querySelectorAll('.at').forEach((e) => e.classList.remove('at')); b.classList.add('at'); words(id, how); }; return b;
   }
   W.open = (ended = false) => {
