@@ -17,6 +17,19 @@ export const heading = (s) => Math.atan((mid(s + 0.5) - mid(s - 0.5)));
 // At the two bridges you can climb, it goes round the foot of the steps.
 const round = (s, g) => Math.exp(-Math.pow((s - g) / 10, 2));
 export const pathD = (s) => lerp(lerp(6.4 + 1.8 * Math.sin(s * 0.071) + 0.9 * Math.sin(s * 0.19 + 2), 13, round(s, 105)), 16.6, round(s, 325));
+// How far back from the water you can go: a fence runs there, bending round behind the houses. Past
+// the last bridge it comes down to the shore, and out on the lake the reeds stand in a wide half circle.
+export const LAKE = { s: 428, r: 46 };
+const FROM = -30, YARD = { '-1': [], 1: [] };
+{ for (const side of [-1, 1]) for (let s = FROM; s <= LAKE.s + 2; s++) YARD[side].push(lerp(23.2 + 1.3 * Math.sin(s * 0.083 + side * 2) + 0.7 * Math.sin(s * 0.21 + side), LAKE.r - half(LAKE.s), smooth((s - 392) / (LAKE.s - 392)))); }
+export const fenceD = (s, side) => { const L = YARD[side], k = clamp(s - FROM, 0, L.length - 1.001), i = Math.floor(k); return lerp(L[i], L[i + 1], k - i); };
+// Something stands here that is part of the walk: the fence goes behind it. r: how much room it takes.
+export function yard(x, z, r) { const s0 = -z, o = x - mid(s0), side = o < 0 ? -1 : 1, d = Math.abs(o) - half(s0) + r, L = YARD[side]; for (let i = Math.max(0, Math.floor(s0 - r * 3 - FROM)); i < Math.min(L.length, s0 + r * 3 - FROM); i++) { const u = Math.abs(i + FROM - s0) / (r * 3), w = u < 0.36 ? 1 : 1 - smooth((u - 0.36) / 0.64); if (d > L[i]) L[i] = lerp(L[i], d, w); } }
+// Keeps somebody on this side of it.
+export function inside(x, z, gap = 0.42) {
+  const s = -z; if (s > LAKE.s) { const cx = mid(LAKE.s), dx = x - cx, dz = -z - LAKE.s, r = Math.hypot(dx, dz), R = LAKE.r - gap; return r > R ? [cx + (dx / r) * R, -(LAKE.s + (dz / r) * R)] : [x, z]; }
+  const o = x - mid(s), side = o < 0 ? -1 : 1, lim = half(s) + fenceD(s, side) - gap - 0.15; return Math.abs(o) > lim ? [mid(s) + side * lim, z] : [x, z];
+}
 // A wall: [x, z, half its width, half its depth, turn, height]. Where you end up if you walk into it.
 export function inWall([cx, cz, hw, hd, ry], x, z, gap = 0.42) {
   const c = Math.cos(ry), n = Math.sin(ry), dx = x - cx, dz = z - cz; let u = dx * c - dz * n, w = dx * n + dz * c; const a = hw + gap - Math.abs(u), b = hd + gap - Math.abs(w);
@@ -70,11 +83,12 @@ function peakGeometry(seed) {
   const pow = 1.5 + rng() * 0.7;
   // Height over the plan, one summit at a time; crevices run down between them.
   const height = (x, z) => {
-    let h = 0;
+    let h = -9;
     for (const [cx, cz, k, r] of tops) {
       const dx = x - cx, dz = z - cz, a = Math.atan2(dz, dx), n = noise2(Math.cos(a) * 1.9 + o + k * 9, Math.sin(a) * 1.9 + o), m = Math.abs(noise2(Math.cos(a) * 4.6 + o, Math.sin(a) * 4.6 + k * 7 + 30) * 2 - 1);
       const d = Math.hypot(dx, dz) / (r * (0.72 + 0.42 * n + 0.2 * m));
-      if (d < 1) h = Math.max(h, k * Math.pow(1 - Math.pow(d, pow), 0.92) * (1 + 0.08 * (n - 0.5)));
+      // Past its foot each one goes on sloping, under the ground, so the rock meets the grass in a clean line.
+      h = Math.max(h, d < 1 ? k * Math.pow(1 - Math.pow(d, pow), 0.92) * (1 + 0.08 * (n - 0.5)) : Math.max(-0.35, k * pow * (1 - d) * 0.8));
     }
     return h * (0.93 + 0.14 * noise2(x * 5 + o, z * 5 + o)) + 0.02 * noise2(x * 13 + o, z * 13);
   };
@@ -135,10 +149,12 @@ export function createLand() {
     line = smoothstep(0.78, 0.99, rim + (cr - 0.5) * 0.35) * 0.9;
     line = max(line, smoothstep(0.6, 0.8, cr) * 0.5 * smoothstep(0.05, 0.4, h));
     line = max(line, smoothstep(0.7, 0.8, s2.b) * 0.5 * smoothstep(0.62, 0.72, s2.g));   // dots of moss
+    // scree and grass at the foot
+    float gy = smoothstep(9.0, 2.2, vW.y + (s2.r - 0.5) * 9.0 + (cr - 0.5) * 4.0); col = mix(col, pal(uGrass, g) * (0.82 + 0.3 * tx.g), gy * 0.92); line *= 1.0 - 0.75 * gy;
     lit = 0.9;`,
   });
   const shapes = Array.from({ length: 6 }, (_, i) => peakGeometry(31 + i * 17)), spots = { '-1': shapes.map(() => []), 1: shapes.map(() => []) }, rng = mulberry32(77);
-  const put = (side, s, d, r, h) => spots[side][Math.floor(rng() * shapes.length)].push([mid(s) + side * (half(Math.min(s, 392)) + d), -1.5 - r * 0.04, -s, r, h, rng() * TAU, rng()]);
+  const put = (side, s, d, r, h) => { if (side > 0 && Math.abs(s - 272) < r + 12) d = Math.max(d, 44 + r); return spots[side][Math.floor(rng() * shapes.length)].push([mid(s) + side * (half(Math.min(s, 392)) + d), -1.5 - r * 0.04, -s, r, h, rng() * TAU, rng()]); };
   for (const side of [-1, 1]) {
     for (let s = -150; s < 760; s += 12 + rng() * 9) {
       const city = s > 128 && s < 226, lake = s > 408;
@@ -158,7 +174,7 @@ export function createLand() {
   function show(from, to) { for (const [m, a, b] of bins) m.visible = b > from && a < to; }
   // Things you can't walk through: [x, z, radius].
   const solids = [], walls = [];
-  return { root, near, far, bins, show, solids, walls };
+  return { root, near, far, bins, show, solids, walls, inside, fenceD };
 }
 
 export { mergeGeometries };

@@ -2,7 +2,8 @@
 // foot of the mountains. Leaves are clusters painted once with a brush and pressed on many times.
 import * as THREE from 'three';
 import { painter, U } from './paint.js';
-import { mid, half, bankY, onBank, pathD, inWall } from './land.js';
+import { LAKE, mid, half, bankY, fenceD, onBank, pathD, inWall } from './land.js';
+import { hides } from './places.js';
 import { canvasTex } from './brush.js';
 import { Build, tube, v3, UP } from './shape.js';
 import { clamp, lerp, mulberry32, smooth } from './util.js';
@@ -119,24 +120,25 @@ export function createFlora(land) {
     for (const it of list) { const k = `${Math.floor(-it[2] / 70)}:${it[0] - mid(-it[2]) > 0 ? 1 : -1}`; if (!bins.has(k)) bins.set(k, []); bins.get(k).push(it); }
     for (const [k, items] of bins) {
       const m = new THREE.InstancedMesh(geo, mat, items.length); m.name = name;
-      items.forEach(([x, y, z, a, s, t], i) => { m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, a), K.setScalar(s))); const f = t ?? lerp(0.9, 1.08, rng()); m.setColorAt(i, typeof f === 'number' ? c.setRGB(f, f, f) : c.set(f)); });
+      items.forEach(([x, y, z, a, s, t], i) => { m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromAxisAngle(UP, a), Array.isArray(s) ? K.set(...s) : K.setScalar(s))); const f = t ?? lerp(0.9, 1.08, rng()); m.setColorAt(i, typeof f === 'number' ? c.setRGB(f, f, f) : c.set(f)); });
       m.computeBoundingSphere(); m.boundingSphere.radius += 9; (k.endsWith(':1') ? land.near : land.far).add(m); land.bins.push([m, +k.split(':')[0] * 70, +k.split(':')[0] * 70 + 70]);
     }
   };
-  // The small things, and where along the river you would first see them. What would stand in between goes behind them.
-  const SMALL = [[40, 8.6, 1], [80, 4.2, 1], [127, pathD(127) - 1.5, -1], [147, pathD(147) + 3.9, -1], [190, pathD(190) + 1.9, 1], [266, 11, 1], [287, pathD(287) + 1.7, -1], [345, 4.4, 1], [362, 1.6, -1]];
-  const hides = (s, d, side) => SMALL.find(([fs, fd, on]) => on === side && Math.abs(s - fs) < 18 && d < fd + 2 && [17, 12, 8, 4, 0].some((u) => { const b = half(fs) + fd, k = clamp(((s - fs + u) * u + (half(s) + d) * b) / (u * u + b * b)); return Math.hypot(s - fs + u - k * u, half(s) + d - k * b) < 2.7; }));
   // Nothing is planted on the footpath, in a wall, or on the steps of a bridge.
-  const room = (s, d, side) => {
+  const room = (s, d, side, big = 0.7) => {
     const f = hides(s, d, side); if (f) d = f[1] + 3.4 + 2.5 * Math.abs(Math.sin(s));
-    const near = d - pathD(s); if (Math.abs(near) < 1.25) d = pathD(s) + (near < 0 && pathD(s) > 3.4 ? -1.3 : 1.6);
-    for (const [g, r, far] of [[105, 4.2, 14], [325, 4.6, 18]]) if (Math.abs(s - g) < r && d < far) s = g + (s < g ? -r : r);
+    // The way to the pagoda stays open, and so does the view of its bell.
+    if (big > 0.5 && side > 0 && Math.abs(s - 270) < 13 && d > 1) s = 270 + (s < 270 ? -1 : 1) * (13 + 4 * Math.abs(Math.sin(s * 7)));
+    const near = d - pathD(s), off = big > 1 ? 2.2 : 1.25; if (Math.abs(near) < off) d = pathD(s) + (near < 0 && pathD(s) > off + 2.1 ? -off - 0.05 : off + 0.35);
+    for (const [g, r, far] of big > 0.5 ? [[105, 7.6, 15], [325, 8.4, 19]] : [[105, 4.2, 14], [325, 4.6, 18]]) if (Math.abs(s - g) < r && d < far) s = g + (s < g ? -r : r);
     const p = onBank(s, d, side, v3());
     for (let i = 0; i < 3; i++) for (const w of land.walls) { const q = inWall(w, p.x, p.z, 0.9); if (q) onBank(-q[1], Math.abs(q[0] - mid(-q[1])) - half(-q[1]), side, p); }
+    // Taken already? Then a little further along.
+    for (let k = 1; k < 24 && (!land.free(p.x, p.z, big) || Math.abs(d - pathD(s)) < off || land.walls.some((w) => inWall(w, p.x, p.z, 0.9))); k++) { s += (k % 2 ? 1 : -1) * k * 0.9; if (k % 4 === 0) d = Math.min(d + 1.1, Math.max(d, fenceD(s, side) - 1.6)); onBank(s, d, side, p); }
     return p;
   };
-  const row = (n, s0, s1, d0, d1, sc0, sc1) => Array.from({ length: n }, (_, i) => { const side = rng() < 0.5 ? -1 : 1, s = s0 + ((i + rng() * 0.8) / n) * (s1 - s0), d = d0 + (d1 - d0) * Math.pow(rng(), 1.3), p = room(s, d, side); return [p.x, p.y, p.z, rng() * TAU, lerp(sc0, sc1, rng())]; });
-  const plant = (shapes, wood, leaf, list, name) => { for (const it of list) land.solids.push([it[0], it[2], (name === 'bamboo' ? 0.9 : 0.34) * it[4]]); const per = shapes.map(() => []); list.forEach((it, i) => per[i % shapes.length].push(it)); shapes.forEach((t, i) => { add(t.wood, wood, per[i], name); add(t.leaf, leaf, per[i], name); }); };
+  const row = (n, s0, s1, d0, d1, sc0, sc1, big = 0.7) => Array.from({ length: n }, (_, i) => { const side = rng() < 0.5 ? -1 : 1, s = s0 + ((i + rng() * 0.8) / n) * (s1 - s0), d = d0 + (d1 - d0) * Math.pow(rng(), 1.3), p = d < fenceD(s, side) - 1.4 ? room(s, d, side, big) : room(Math.min(s, 402), Math.min(d, 9), side, big); return [p.x, p.y, p.z, rng() * TAU, lerp(sc0, sc1, rng())]; });
+  const plant = (shapes, wood, leaf, list, name) => { for (const it of list) land.take(it[0], it[2], (name === 'bamboo' ? 1.1 : 0.5) * it[4]), land.solids.push([it[0], it[2], (name === 'bamboo' ? 0.9 : 0.34) * it[4]]); const per = shapes.map(() => []); list.forEach((it, i) => per[i % shapes.length].push(it)); shapes.forEach((t, i) => { add(t.wood, wood, per[i], name); add(t.leaf, leaf, per[i], name); }); };
 
   const dark = bark('#4a3a36'), grey = bark('#6b6259'), green = bark('#6f9a5b');
   const blossom = [5, 12].map((s) => tree(s, { h: 5.4, r: 0.2, levels: 3, kids: [2, 3], angle: [0.45, 1.0], gnarl: 0.55, up: 0.1, leaf: LEAF.blossom, size: 1.25, per: 6, spread: 0.7, lean: 0.8 }));
@@ -151,21 +153,24 @@ export function createFlora(land) {
   plant(blossom, dark, foliage(null), row(26, -40, 98, 1.2, 15, 0.8, 1.35), 'blossom');
   plant(willow, grey, foliage('#9cc46a'), [...row(13, -30, 100, 0.8, 5, 0.85, 1.25), ...row(5, 112, 200, 0.8, 4, 0.9, 1.2)], 'willow');
   plant(broad, grey, foliage(null), row(16, 108, 208, 3, 20, 0.8, 1.35), 'broad');
-  plant(cane, green, foliage('#6fae5e'), [...row(13, 112, 212, 1.5, 9, 0.8, 1.2), ...row(5, 30, 96, 5, 12, 0.8, 1.1)], 'bamboo');
+  plant(cane, green, foliage('#6fae5e'), [...row(13, 112, 212, 1.5, 9, 0.8, 1.2, 1.3), ...row(5, 30, 96, 5, 12, 0.8, 1.1, 1.3)], 'bamboo');
   plant(maple, dark, foliage(null), row(28, 218, 322, 1.2, 16, 0.8, 1.35), 'maple');
   plant(broad, dark, foliage('#f2b632'), row(9, 222, 320, 3, 13, 0.7, 1.05), 'ginkgo');
   plant(pine, dark, foliage('#2f6a57'), [...row(6, 40, 104, 8, 20, 0.7, 1.1), ...row(8, 222, 322, 6, 20, 0.8, 1.2)], 'pine');
   plant(pine, dark, foliage('#5d7fa6'), row(12, 328, 410, 3, 18, 0.8, 1.25), 'pine');
   plant(bare, dark, foliage('#f4f8ff'), row(12, 326, 412, 1.5, 12, 0.8, 1.3), 'bare');
+  // Bamboo behind the fence, so that you look into green and not at the foot of a hill.
+  const behind = (n, s0, s1) => Array.from({ length: n }, (_, i) => { const side = i % 2 ? 1 : -1, s = s0 + ((i + rng() * 0.9) / n) * (s1 - s0), p = onBank(s, fenceD(s, side) + 1.9 + rng() * 2.6, side, v3()); return [p.x, p.y, p.z, rng() * TAU, 0.8 + rng() * 0.5]; });
+  plant(cane, green, foliage('#6fae5e'), behind(34, -24, 212), 'bamboo'); plant(cane, green, foliage('#a9b25a'), behind(12, 218, 322), 'bamboo');
   const q = onBank(362, 1.6, -1, v3()); plant(plum, dark, foliage('#e23c55'), [...row(12, 326, 414, 1.0, 9, 0.8, 1.3), [q.x, q.y, q.z, 0.6, 1.25]], 'plum');
 
   // Rows of small trees far back, one touch of the brush each.
   const dab = new THREE.BufferGeometry(); { const B = new Build(), r2 = mulberry32(9); for (let i = 0; i < 17; i++) { const a = r2() * TAU, d = Math.sqrt(r2()) * 0.95, y = 1.25 + r2() * 1.35 * (1 - d * 0.45), t = 0.72 + 0.2 * (y - 1.2) + r2() * 0.16, c = v3(Math.cos(a) * d, y, Math.sin(a) * d); card(B, c, 0.95 + r2() * 0.45, LEAF.broad, v3(c.x, (y - 1.5) * 0.9, c.z).normalize(), [t, t, t * 0.94], 0.4, r2); } dab.copy(B.geo()); }
   const wood = new Build(); tube(wood, v3(0, -0.4, 0), v3(0.07, 0.95, 0.03), 0.085, 0.06, 0, 0.2, 5); for (const [x, y, z] of [[0.45, 1.9, 0.1], [-0.38, 1.8, 0.28], [0.0, 2.1, -0.4]]) tube(wood, v3(0.06, 0.85, 0.03), v3(x, y, z), 0.05, 0.02, 0.15, 0.35, 4);
-  const rowFar = Array.from({ length: 620 }, () => { const side = rng() < 0.5 ? -1 : 1; let s = -80 + rng() * 500; const city = s > 130 && s < 224, d = (city ? 14 : 19) + Math.pow(rng(), 1.6) * (city ? 14 : 34), p = room(s, d, side); return [p.x, p.y, p.z, rng() * TAU, 0.8 + rng() * 1.5]; });
+  const rowFar = Array.from({ length: 620 }, () => { const side = rng() < 0.5 ? -1 : 1, s = -80 + rng() * 500, d = fenceD(s, side) + 1.7 + Math.pow(rng(), 1.7) * 30, p = room(s, Math.max(s > 400 ? 14 : 0, d), side, 0.3); return [p.x, p.y, p.z, rng() * TAU, 0.8 + rng() * 1.5]; });
   const farLeaf = painter({
-    side: THREE.DoubleSide, alphaToCoverage: true, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, fhead: 'uniform sampler2D uLeafs;',
-    frag: `vec4 t = texture(uLeafs, vUv); float cov = clamp((t.a - 0.42) / max(fwidth(t.a), 0.001) + 0.5, 0.0, 1.0); if (cov < 0.05) discard; N = normalize(vN); float g = ageAt(vW.z); col = vC * t.rgb * mix(pal(uLeaf, g), pal(uHi, g), 0.45 * step(g, 0.5) + 0.25); lit = 0.75;`, end: 'gl_FragColor.a = cov;',
+    side: THREE.DoubleSide, alphaToCoverage: true, vhead: SWAY, vert: WIND + '\n  vK = fract(sin(dot(floor(ro.xz * 3.0), vec2(12.9898, 78.233))) * 43758.5453);', world: windWorld, uniforms: uni, fhead: 'uniform sampler2D uLeafs;',
+    frag: `vec4 t = texture(uLeafs, vUv); float cov = clamp((t.a - 0.42) / max(fwidth(t.a), 0.001) + 0.5, 0.0, 1.0); if (cov < 0.05) discard; N = normalize(vN); float g = ageAt(vW.z); vec3 sp = mix(mix(vec3(0.53, 0.74, 0.42), vec3(0.72, 0.84, 0.46), fract(vK * 7.0)), vec3(0.98, 0.7, 0.76), step(0.6, vK)); col = vC * t.rgb * mix(sp, mix(pal(uLeaf, g), pal(uHi, g), 0.22), smoothstep(0.15, 0.85, g)); lit = 0.75;`, end: 'gl_FragColor.a = cov;',
   });
   add(dab, farLeaf, rowFar, 'fartrees'); add(wood.geo(), dark, rowFar, 'fartrees');
 
@@ -182,12 +187,22 @@ export function createFlora(land) {
   const plume = (() => { const B = new Build(), r2 = mulberry32(16); for (let k = 0; k < 5; k++) { const a = r2() * TAU, h = 1.15 + r2() * 0.7, top = v3(Math.cos(a) * 0.35, h, Math.sin(a) * 0.35); tube(B, v3(Math.cos(a) * 0.1, 0, Math.sin(a) * 0.1), top, 0.007, 0.005, 0, 1.2, 3); tube(B, top, top.clone().add(v3(Math.cos(a) * 0.09, 0.24, Math.sin(a) * 0.09)), 0.022, 0.006, 1.2, 1.7, 5); } return B.geo(); })();
   const blade = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'col = vC * mix(pal(uGrass, ageAt(vW.z)), pal(uMid, ageAt(vW.z)), 0.3); lit = 0.7;' });
   const reedM = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'float g = ageAt(vW.z); col = mix(vec3(0.62, 0.42, 0.24), vec3(0.86, 0.9, 0.97), smoothstep(2.3, 2.9, g)); lit = 0.7;' });
-  const shore = (n, d0, d1, s0 = -40, s1 = 440) => Array.from({ length: n }, () => { const side = rng() < 0.5 ? -1 : 1, clump = rng(), s = s0 + rng() * (s1 - s0), d = d0 + (d1 - d0) * clump * clump, p = onBank(s, d, side, v3()); return [p.x, Math.max(-0.12, p.y - 0.02), p.z, rng() * TAU, 0.7 + rng() * 0.8]; });
+  // No reeds through a boat, a landing stage, a wall or a flight of steps.
+  const clash = (x, z) => !land.free(x, z, -0.25) || land.walls.some((w) => inWall(w, x, z, 0.2));
+  const shore = (n, d0, d1, s0 = -40, s1 = 440) => Array.from({ length: n }, () => { const side = rng() < 0.5 ? -1 : 1, clump = rng(), s = s0 + rng() * (s1 - s0), d = d0 + (d1 - d0) * clump * clump, p = onBank(s, d, side, v3()), sc = 0.7 + rng() * 0.8; return clash(p.x, p.z) ? null : [p.x, Math.max(-0.12, p.y - 0.02), p.z, rng() * TAU, sc]; }).filter(Boolean);
   add(tuft, blade, shore(2600, -0.7, 9), 'grass'); add(plume, reedM, shore(420, -0.8, 1.4), 'reeds');
+  // The lake has no fence: tall reeds stand round it, three and four deep, white with frost.
+  const ring = []; for (let i = 0; i < 640; i++) { const a = -Math.PI / 2 + rng() * Math.PI, r = LAKE.r + 0.2 + Math.pow(rng(), 1.4) * 3.4; ring.push([mid(LAKE.s) + Math.sin(a) * r, -0.25, -(LAKE.s + Math.cos(a) * r), rng() * TAU, 1.35 + rng() * 0.75]); }
+  for (let i = 0; i < 150; i++) { const side = i % 2 ? 1 : -1, s = 411 + rng() * 18, d = fenceD(s, side) + rng() * 2.4, p = onBank(s, d, side, v3()); ring.push([p.x, Math.max(-0.25, p.y - 0.05), p.z, rng() * TAU, 1.3 + rng() * 0.7]); }
+  add(tuft, reedM, ring, 'reeds'); add(plume, reedM, ring.filter((_, i) => i % 2), 'reeds');
 
-  // Lotus: a summer's worth, thick along both edges, a few beside your feet.
-  const pad = (() => { const B = new Build(), n = 22, w = [1, 1, 1]; B.vert(v3(0, 0.02, 0), v3(0, 1, 0), 0, 0, [0.8, 0.85, 0.8], 0.3); for (let i = 0; i <= n; i++) { const a = 0.18 + (i / n) * (TAU - 0.36), r = 1 + 0.05 * Math.sin(a * 5); B.vert(v3(Math.cos(a) * r, 0.05 + 0.09 * Math.sin(a * 3 + 1), Math.sin(a) * r), v3(Math.cos(a) * 0.3, 1, Math.sin(a) * 0.3).normalize(), 1, i / n, w, 0.3); } for (let i = 1; i <= n; i++) B.i.push(0, i + 1, i); return B.geo(); })();
-  const stem = (() => { const B = new Build(); tube(B, v3(0, -1, 0), v3(0, 0.03, 0), 0.022, 0.018, 0, 0.3, 5); return B.geo(); })();
+  // Lotus: a summer's worth, thick along both edges, a few beside your feet. The leaf is a shallow dish
+  // with a wavy rim; those that lie on the water have a notch, those that stand have a stem that reaches it.
+  const dish = (notch, rows, wave) => { const B = new Build(), n = 24, a0 = notch ? 0.16 : 0, full = TAU - a0 * 2, H = rows.map(([r, y]) => (a) => v3(Math.cos(a) * r * (1 + wave * 0.35 * Math.sin(a * 5 + 1)), y + wave * r * r * (0.62 * Math.sin(a * 3 + 1) + 0.38 * Math.sin(a * 7)), Math.sin(a) * r * (1 + wave * 0.35 * Math.sin(a * 5 + 1)))), c = B.vert(v3(0, rows[0][1] - 0.012, 0), UP, 0, 0, [1.12, 1.12, 0.96], 0.3); rows.forEach(([r], k) => { for (let i = 0; i <= n; i++) { const a = a0 + (i / n) * full, p = H[k](a), q = H[k](a + 0.05), o = k ? H[k - 1](a) : v3(0, rows[0][1] - 0.012, 0), N = v3().subVectors(q, p).cross(v3().subVectors(o, p)); if (N.y < 0) N.negate(); B.vert(p, N.normalize(), r, i / n, [1, 1, 1], 0.3); } }); for (let i = 1; i <= n; i++) B.i.push(c, c + i + 1, c + i); for (let k = 1; k < rows.length; k++) for (let i = 1; i <= n; i++) { const a = c + (k - 1) * (n + 1) + i, b = a + n + 1; B.i.push(a, a + 1, b, a + 1, b + 1, b); } return B.geo(); };
+  const pad = dish(true, [[0.4, 0.012], [0.93, 0.016], [1, 0.05]], 0.012), leafUp = dish(false, [[0.3, 0.05], [0.68, 0.13], [0.9, 0.13], [1, 0.05]], 0.1);
+  const stem = (() => { const B = new Build(); tube(B, v3(0, -1, 0), v3(0, 0, 0), 0.02, 0.016, 0, 0.3, 6); return B.geo(); })();
+  // a bud, still closed, and the pod that is left when the petals have fallen
+  const bud = new Build().use('#f2a7b8').lathe([[0.02, 0], [0.06, 0.03], [0.085, 0.09], [0.07, 0.17], [0.03, 0.24], [0.002, 0.27]], 9).geo(), podG = new Build().use('#8fae55').lathe([[0.012, -0.02], [0.03, 0.02], [0.1, 0.1], [0.105, 0.115], [0.09, 0.122], [0.001, 0.12]], 11).use('#4d5a30'); for (let i = 0; i < 7; i++) { const a = i * 2.4, r = i ? 0.058 : 0; podG.ball(Math.cos(a) * r, 0.124, Math.sin(a) * r, 0.014, { seg: 4 }); }
   const bloom = (() => {
     const B = new Build();
     for (const [n, tilt, len, t] of [[8, 1.12, 0.3, 0.92], [8, 0.72, 0.29, 1], [5, 0.3, 0.25, 1.05]]) for (let k = 0; k < n; k++) {
@@ -197,16 +212,19 @@ export function createFlora(land) {
     }
     return B.geo();
   })();
-  const padM = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'float ve = abs(fract(vUv.y * 11.0) - 0.5); col = vC * mix(vec3(0.16, 0.42, 0.27), vec3(0.4, 0.66, 0.38), vUv.x * 0.8 + tx.r * 0.3); line = smoothstep(0.07, 0.0, ve) * 0.4 * smoothstep(0.1, 0.4, vUv.x); line = max(line, smoothstep(0.93, 0.99, vUv.x) * 0.6);' });
+  const padM = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: `float ve = abs(fract(vUv.y * 13.0) - 0.5), fork = abs(fract(vUv.y * 26.0) - 0.5); vec4 b = nz(vec2(vUv.y * 2.6, vUv.x * 0.5) + vC.r); col = vC * mix(vec3(0.17, 0.44, 0.29), vec3(0.42, 0.68, 0.37), vUv.x * 0.7 + b.g * 0.45 - 0.1); col = mix(col, vec3(0.66, 0.78, 0.46), smoothstep(0.16, 0.05, vUv.x) * 0.8);
+    float vein = smoothstep(0.05 / (0.25 + vUv.x), 0.0, ve) * smoothstep(0.06, 0.2, vUv.x); col = mix(col, vec3(0.62, 0.79, 0.5), vein * 0.5); line = max(vein * 0.28, smoothstep(0.06, 0.0, fork) * 0.22 * smoothstep(0.6, 0.75, vUv.x)); if (!gl_FrontFacing) col = mix(col, vec3(0.6, 0.69, 0.5), 0.45); col = mix(col, vec3(0.62, 0.5, 0.25), smoothstep(0.9, 1.0, vUv.x + (b.a - 0.5) * 0.12) * 0.35); line = max(line, smoothstep(0.955, 0.99, vUv.x) * 0.55);` });
   const bloomM = painter({ side: THREE.DoubleSide, vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'col = mix(vec3(1.0, 0.93, 0.9), vec3(0.93, 0.32, 0.47), smoothstep(0.3, 1.0, vUv.x)) * vC; line = smoothstep(0.86, 1.0, abs(vUv.y)) * 0.35; lit = 0.6;' });
-  const pads = [], raised = [], blooms = [];
-  for (let i = 0; i < 520; i++) {
+  const pads = [], raised = [], blooms = [], buds = [], pods = [], stems = [], under = (x, y, z, k = 1) => stems.push([x, y, z, 0, [k, y + 0.45, k]]);
+  for (let i = 0; i < 560; i++) {
     const side = rng() < 0.5 ? -1 : 1, s = 106 + rng() * 100, thick = smooth((s - 106) / 14) * smooth((206 - s) / 14); if (rng() > thick) continue;
-    const off = side * (3.4 + Math.pow(rng(), 0.75) * (half(s) - 3.6)), x = mid(s) + off, z = -s, sc = 0.32 + rng() * 0.5;
-    if (rng() < 0.55) pads.push([x, 0.012 + rng() * 0.02, z, rng() * TAU, sc]);
-    else { const h = 0.25 + rng() * 0.85; raised.push([x, h, z, rng() * TAU, sc * 1.05]); }
-    if (rng() < 0.17) blooms.push([x + (rng() - 0.5), 0.3 + rng() * 0.75, z + (rng() - 0.5), rng() * TAU, 0.85 + rng() * 0.5, lerp(0.95, 1.05, rng())]);
+    const off = side * (3.6 + Math.pow(rng(), 0.75) * (half(s) - 3.9)), x = mid(s) + off, z = -s, sc = 0.3 + rng() * 0.42, up = rng() < 0.5; if (!land.free(x, z, sc + 0.15)) continue;
+    // No leaf through another: those on the water keep apart, those above stand higher than the ones beside them.
+    if (!up) { if (pads.some((q) => Math.hypot(q[0] - x, q[2] - z) < (q[4] + sc) * 0.86)) continue; pads.push([x, 0.012 + rng() * 0.012, z, rng() * TAU, sc]); }
+    else { const h = 0.2 + rng() * 0.42; if (raised.some((q) => Math.hypot(q[0] - x, q[2] - z) < (q[4] + sc) * 0.8 && Math.abs(q[1] - h) < 0.2)) continue; raised.push([x, h, z, rng() * TAU, sc]); under(x, h + 0.045 * sc, z); }
+    const k = rng(); if (k < 0.34) { const bx = x + (rng() - 0.5) * 1.1, bz = z + (rng() - 0.5) * 1.1, h = 0.42 + rng() * 0.42; if (!land.free(bx, bz, 0.3)) continue; (k < 0.18 ? blooms : k < 0.27 ? buds : pods).push([bx, h, bz, rng() * TAU, k < 0.18 ? 0.85 + rng() * 0.45 : 0.9 + rng() * 0.4, lerp(0.95, 1.05, rng())]); under(bx, h + 0.02, bz, 0.8); }
   }
-  add(pad, padM, [...pads, ...raised], 'lotus'); add(bloom, bloomM, blooms, 'bloom'); add(stem, green, [...raised, ...blooms], 'stems');
+  const podM = painter({ vhead: SWAY, vert: WIND, world: windWorld, uniforms: uni, frag: 'line = smoothstep(0.7, 0.95, 1.0 - abs(dot(N, V))) * 0.5;' });
+  add(pad, padM, pads, 'lotus'); add(leafUp, padM, raised, 'lotus'); add(bloom, bloomM, blooms, 'bloom'); add(bud, podM, buds, 'bloom'); add(podG.geo(), podM, pods, 'bloom'); add(stem, green, stems, 'stems');
   return { root, wind, sheet, tree, LEAF, foliage, bark, tufts: tuft };
 }

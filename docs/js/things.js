@@ -6,7 +6,7 @@ import { RIVER, WALK } from './config.js';
 import { Build, v3 } from './shape.js';
 import { built, PART } from './town.js';
 import { painter, U } from './paint.js';
-import { paperCrane } from './fauna.js';
+import { WING, paperCrane } from './fauna.js';
 import { canvasTex, glow, glowMat } from './brush.js';
 import { mid, half, onBank, groundAt, inWall } from './land.js';
 import { LEAF } from './flora.js';
@@ -17,11 +17,12 @@ const TAU = Math.PI * 2;
 
 // ---- the dream: a gold paper crane that only waits while you look at it ----
 export function createDream(G) {
-  const { scene, walk, sound, captions, fauna } = G, beat = { value: 1 }, C = { state: 'off', at: v3(0, 2, -40), to: v3(), from: v3(), t: 0, k: 0, held: 0, lapse: 0, look: 0, years: null, told: {}, n: 0, yaw: 0 };
-  const mat = painter({ pop: 0, keep: true, side: THREE.DoubleSide, vhead: 'attribute float sway; uniform float uBeat;', vert: 'float fl = sin(uTime * 5.2); p.y += sway * abs(p.x) * (0.25 + fl) * uBeat; p.x *= 1.0 - sway * 0.12 * fl * fl;', uniforms: { uBeat: beat }, frag: 'own = 1.0; lit = 0.45; col = mix(vec3(0.93, 0.66, 0.2), vec3(1.0, 0.88, 0.5), smoothstep(-0.3, 0.9, N.y)); glow = vec3(0.3, 0.19, 0.04); air *= 0.45;' });
-  const m = new THREE.Mesh(paperCrane(1.15), mat), halo = glow('#ffc24a', 2.6, 0.4), g = new THREE.Group(); m.frustumCulled = false; halo.material.depthTest = false; halo.renderOrder = 8; g.add(m, halo); g.visible = false; scene.add(g);
+  const { scene, walk, sound, captions, fauna } = G, beat = { value: 1 }, wing = { value: 0 }, rest = { value: 1 }, C = { state: 'off', at: v3(0, 2, -40), to: v3(), from: v3(), t: 0, k: 0, held: 0, lapse: 0, look: 0, years: null, told: {}, n: 0, yaw: 0 };
+  const mat = painter({ pop: 0, keep: true, side: THREE.DoubleSide, vhead: 'attribute float sway; uniform float uBeat, uWing, uGlide;' + WING, vert: 'flap(p, n, sway, uWing, uBeat, uGlide, 0.69);', uniforms: { uBeat: beat, uWing: wing, uGlide: rest }, frag: 'own = 1.0; lit = 0.45; col = mix(vec3(0.93, 0.66, 0.2), vec3(1.0, 0.88, 0.5), smoothstep(-0.3, 0.9, N.y)); glow = vec3(0.3, 0.19, 0.04); air *= 0.45;' });
+  const m = new THREE.Mesh(paperCrane(1.15, '#e9b23c', 9), mat), halo = glow('#ffc24a', 2.6, 0.4), g = new THREE.Group(); m.frustumCulled = false; halo.material.depthTest = false; halo.renderOrder = 8; g.add(m, halo); g.visible = false; scene.add(g);
   C.group = g;
   // It never waits in the middle of the road. It waits up the bank, or on top of a bridge, so you have to turn off and climb.
+  let pace = 3; const damp0 = (v) => (pace += (v - pace) * 0.08);
   function perch(ahead = 26) {
     const side = C.n++ % 2 ? -1 : 1, r = C.n * 0.618 % 1; let s = Math.min(walk.me.s + ahead, 458), d = lerp(2.5, 12, r); const top = [[G.town.moon, G.town.moonTop(0)], [G.town.covered, G.town.deckY]].find(([o]) => -o.position.z > walk.me.s + 13 && -o.position.z < walk.me.s + 44);
     if (!top && s < 408) {                              // somewhere open, where it can be seen from the river
@@ -51,7 +52,9 @@ export function createDream(G) {
       }
       C.k = damp(C.k, lookd ? 1 : 0.3, 4, dt);
     }
-    g.position.copy(C.at); m.rotation.y = rad(-C.yaw); beat.value = damp(beat.value, C.state === 'wait' ? 0.28 : 0.85, 3, dt); m.scale.setScalar(C.state === 'done' ? 1.7 : 1); halo.material.opacity = (0.22 + 0.4 * C.k) * (0.85 + 0.15 * Math.sin(t * 3)); halo.scale.setScalar(2.2 + 1.2 * C.k);
+    g.position.copy(C.at); { // it leans into its turns, and lifts its head as it climbs
+      const v = C.at.clone().sub(C.was || C.at), sp = v.length() / Math.max(dt, 0.001), climb = sp > 0.6 ? Math.atan2(v.y, Math.hypot(v.x, v.z)) : 0, turn = angleDiff(C.yaw, C.yawWas ?? C.yaw) / Math.max(dt, 0.001); C.was = C.at.clone(); C.yawWas = C.yaw; m.rotation.order = 'YXZ'; m.rotation.y = rad(-C.yaw); m.rotation.x = damp(m.rotation.x, clamp(climb, -0.5, 0.7) * 0.7, 4, dt); m.rotation.z = damp(m.rotation.z, clamp(-turn * 0.006, -0.55, 0.55), 3, dt);
+      const fly = C.state !== 'wait', up = climb > 0.15; wing.value += dt * damp0(fly ? (up ? 9.5 : 6.6) : 2.7); beat.value = damp(beat.value, fly ? 1 : 0.42, 3, dt); rest.value = damp(rest.value, !fly || up ? 1 : smooth(Math.sin(t * 1.15) * 1.6 + 0.6), 4, dt); } m.scale.setScalar(C.state === 'done' ? 1.7 : 1); halo.material.opacity = (0.22 + 0.4 * C.k) * (0.85 + 0.15 * Math.sin(t * 3)); halo.scale.setScalar(2.2 + 1.2 * C.k);
   };
   return C;
 }

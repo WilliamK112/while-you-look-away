@@ -49,7 +49,7 @@ export function createJourney(G) {
   // ---- in ----
   J.begin = (o = {}) => {
     G.free = !!o.free; J.state = 'enter'; J.t = 0; engine.setIdle(false); J.xr = engine.inXR(); sound.init(); sound.setAge(0); sound.setMusic(0.0); setTimeout(() => sound.enter(), 60);
-    walk.setPos(0, 0, 0); walk.look(0, 3); me.yawBody = 0; me.pitchBody = 0; walk.setOn(false); walk.setBob(!G.calm); walk.setEdge(G.free ? -24 : -60); walk.setLimit(474);
+    walk.setPos(0, 0, 0); walk.look(0, 3); me.yawBody = 0; me.pitchBody = 0; walk.setOn(false); walk.setBob(!G.calm); walk.setEdge(-60); walk.setLimit(474);
     J.edge = -9999; J.share = { person: 0, child: 0, dream: 0, worry: 0, phone: 0, small: 0, world: 0 }; J.done.clear(); J.buzzes = BUZZ.slice(); J.marks = []; J.walkT = 0; J.late = 0; J.night = false;
     G.gather.reset(); J.t2 = J.back = 0; G.lights.reset(); G.finds.reset(); G.child.reset(); G.dream.reset(); G.worry.reset(); G.phone.reset(); G.tree.reset(); G.clock = 0; G.lost = false; G.phoneUp = false; G.edge = -9999; captions.clear();
     if (J.xr) { firstPerson(); U.uFront.value = 24; U.uPool.value = 0; }
@@ -193,10 +193,9 @@ export function createJourney(G) {
     }
     if (J.state === 'landing' || J.state === 'enter') { rig.updateMatrixWorld(true); eye.copy(U.uEye.value); G.finds.update(dt, t); }
     if (J.state === 'walk') { const r = water.uni.uRain.value; post.uni.uDim.value = Math.max(post.uni.uDim.value, 0.09 * r); }
-    for (const b of town.boards) if (-b.position.z > G.front - 42) b.visible = false;
     const s = me.s; town.update(dt, t); people(dt, t, s); fauna.update(dt, t, U.uEye.value, me.water, s - 70, s + 170);
   };
-  const people = (dt, t, s) => (J.state === 'paint' ? G.people.update(dt, t, -30, 400) : G.people.update(dt, t, s - 70, Math.min(s + 170, G.front - 8)));
+  const people = (dt, t, s) => (J.state === 'paint' ? G.people.update(dt, t, -30, 400) : G.people.update(dt, t, s - 70, Math.min(s + 170, G.front - 8), [me, ...(G.companion.state === 'with' ? [G.companion] : []), ...G.child.bodies()]));
   walk.onStep((type, x, z, sp) => { sound.step(type, v(x, 0, z)); if (type === 'water') water.ring(x, z, clamp(0.55 + sp * 0.1, 0.5, 1.2)); });
   walk.onClick(() => { if (G.phoneUp) G.phone.putDown(); }); engine.onSelect(() => { if (G.phoneUp) G.phone.putDown(); });
   return J;

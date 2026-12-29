@@ -4,6 +4,7 @@
 import * as THREE from 'three';
 import { Build, v3 } from './shape.js';
 import { built, PART, sampan } from './town.js';
+import { sleeve } from './people.js';
 import { painter } from './paint.js';
 import { canvasTex, glow } from './brush.js';
 import { blot, stroke } from './stroke.js';
@@ -24,9 +25,10 @@ export function person(G, { robe = ROBE, sash = '#2f6690', hair = '#26232a', ski
   const make = (parent, fn) => { const B = new Build(); B.fine = 1.7; fn(B); const m = new THREE.Mesh(B.geo(), mat); m.frustumCulled = false; m.name = 'small'; parent.add(m); return m; };
   const root = new THREE.Group(), tilt = new THREE.Group(), head = new THREE.Group(), arms = [1, -1].map((s) => { const g = new THREE.Group(); g.position.set(s * 0.155, 1.29, 0); return g; }); root.add(tilt); tilt.add(head, ...arms); head.position.y = 1.42; root.visible = false;
   make(tilt, (B) => B.use(robe, PART.robe).lathe([[0.25, 0.05], [0.27, 0.09], [0.232, 0.4], [0.182, 0.72], [0.15, 0.95]], 20, { flat: 0.82 }).use(robe).lathe([[0.15, 0.94], [0.168, 1.08], [0.185, 1.2], [0.168, 1.31], [0.1, 1.375], [0.05, 1.4]], 18, { flat: 0.76 }).use(sash).lathe([[0.158, 0.93], [0.166, 0.98], [0.16, 1.04]], 18, { flat: 0.84 }).use('#f6efe0').lathe([[0.062, 1.36], [0.07, 1.4], [0.056, 1.42]], 14));
+  make(tilt, (B) => { const lap = (s, o) => B.use('#f6efe0').sweep([v3(s * 0.05, 1.402, 0.03), v3(s * 0.075, 1.345, -0.07 - o), v3(s * 0.03, 1.225, -0.137 - o), v3(-s * 0.055, 1.09, -0.131 - o)], [0.013, 0.017, 0.018, 0.016], 6, { sub: 3, wide: 1.5 }); lap(1, 0); lap(-1, 0.012); B.use(sash).ball(0.05, 0.985, -0.142, 0.03, { sx: 1.4, seg: 8 }); for (const [x, y, z] of [[0.02, 0.62, -0.2], [0.09, 0.55, -0.195]]) B.sweep([v3(0.05, 0.975, -0.142), v3((x + 0.05) / 2, 0.8, -0.178), v3(x, y, z)], [0.014, 0.02, 0.012], 5, { sub: 2, wide: 1.5 }); });
   make(head, (B) => B.use(skin).ball(0, 0.08, -0.004, 0.096, { sy: 1.16 }).tube(v3(0, -0.05, 0), v3(0, 0.04, 0), 0.042).use(hair, HAIR).ball(0, 0.115, 0.024, 0.108, { sy: 1.02 }));
   const two = make(head, (B) => { B.use(hair, HAIR); for (const s of [-1, 1]) B.ball(s * 0.085, 0.205, 0.02, 0.046); B.use('#d8301f').ball(-0.085, 0.175, 0.012, 0.03).ball(0.085, 0.175, 0.012, 0.03); }), one = make(head, (B) => B.use(hair, HAIR).ball(0, 0.242, 0.03, 0.05, { sy: 0.85 }));
-  arms.forEach((g, i) => { const s = i ? -1 : 1; make(g, (B) => B.use(robe).tube(v3(0, 0, 0), v3(s * 0.07, -0.26, 0.015), 0.058, 0.07, 9).tube(v3(s * 0.07, -0.26, 0.015), v3(s * 0.05, -0.47, -0.06), 0.07, 0.1, 9).use(skin).ball(s * 0.05, -0.51, -0.075, 0.042)); });
+  arms.forEach((g, i) => { const s = i ? -1 : 1; make(g, (B) => sleeve(B, v3(-s * 0.012, 0, 0), v3(s * 0.07, -0.26, 0.015), v3(s * 0.05, -0.48, -0.062), { robe, skin, trim: sash })); });
   const feet = [0, 1].map(() => make(root, (B) => B.use('#3a2b2b').ball(0, 0.035, -0.03, 0.055, { sz: 1.9, sy: 0.7 })));
   const phone = new THREE.Group(), pg = glow('#8fd0ff', 0.85, 0.75); { const B = new Build(); B.use('#bfe6ff').box(0, 0, 0, 0.1, 0.17, 0.014); phone.add(new THREE.Mesh(B.geo(), built('own = 1.0; lit = 0.0; glow = vec3(0.2, 0.42, 0.6);', { pop: 0 })), pg); phone.position.set(0, 1.1, -0.36); phone.rotation.x = -0.5; tilt.add(phone); phone.visible = false; }
   if (lantern) { const g = new THREE.Group(), l = glow('#ffb35c', 2.6, 0.6); make(g, (B) => B.use('#6d4a32').tube(v3(0, 0, 0), v3(0, 0.12, -0.62), 0.014, 0.012).tube(v3(0, 0.12, -0.62), v3(0, -0.16, -0.62), 0.005)); const B = new Build(); B.use('#ff8a34', PART.lamp).at(0, -0.36, -0.62, 0, () => B.lathe([[0.06, -0.17], [0.15, -0.1], [0.19, 0], [0.15, 0.1], [0.06, 0.17]], 14)); g.add(new THREE.Mesh(B.geo(), built('own = 1.0;', { pop: 0 })), l); l.position.set(0, -0.36, -0.62); g.position.set(-0.23, 1.02, -0.36); tilt.add(g); }
@@ -65,9 +67,12 @@ export function createChild(G) {
     tape.update(); ruleT = 0;
   }
 
+  const bodies = [];
   const actor = (fig) => ({ fig, x: 0, y: 0, z: 0, yaw: 180, vx: 0, vz: 0, v: 0, pt: 0, skip: null, f: null, side: 1, ph: Math.random() * 9 }), K = actor(big), S = actor(tiny);
   const C = { state: 'off', t: 0, age: 1, seen: 1, marks: [], look: 0, bye: 0, looked: false, leads: false, dist: 0, at: v3(), over: v3(), told: {}, idle: 0, away: 0, hello: 99, k: K, s: S };
-  C.reset = () => { Object.assign(C, { state: 'off', t: 0, age: 1, seen: 1, marks: [], look: 0, bye: 0, looked: false, leads: false, told: {}, idle: 0, away: 0, hello: 99 }); for (const q of [K, S]) Object.assign(q, { pt: 0, skip: null, f: null, vx: 0, vz: 0, v: 0, goal: null }); big.root.visible = tiny.root.visible = boat.visible = drop.visible = rule.visible = false; line.set(0, 0, 0); pool.set(0, 0); ruleT = 99; };
+  // Who is walking here now, so that the others can step aside.
+  C.bodies = () => { bodies.length = 0; if (big.root.visible && !K.aboard && ['first', 'with', 'home'].includes(C.state)) bodies.push(K); if (tiny.root.visible && !S.aboard && C.state === 'home') bodies.push(S); return bodies; };
+  C.reset = () => { K.way = S.way = null; Object.assign(C, { state: 'off', t: 0, age: 1, seen: 1, marks: [], look: 0, bye: 0, looked: false, leads: false, told: {}, idle: 0, away: 0, hello: 99 }); for (const q of [K, S]) Object.assign(q, { pt: 0, skip: null, f: null, vx: 0, vz: 0, v: 0, goal: null }); big.root.visible = tiny.root.visible = boat.visible = drop.visible = rule.visible = false; line.set(0, 0, 0); pool.set(0, 0); ruleT = 99; };
   C.hide = () => { big.root.visible = tiny.root.visible = boat.visible = drop.visible = rule.visible = false; line.set(0, 0, 0); pool.set(0, 0); };
 
   // On the last evening they are under the tree before you turn round.
@@ -75,14 +80,16 @@ export function createChild(G) {
 
   // ---- getting about ----
   function go(q, tx, tz, vmax, dt, near = 0.25) {
-    const ex = tx - q.x, ez = tz - q.z, d = Math.hypot(ex, ez) || 0.001, want = d < near ? 0 : Math.min(vmax, d * 2.4); q.vx = damp(q.vx, (ex / d) * want, 5, dt); q.vz = damp(q.vz, (ez / d) * want, 5, dt); q.x += q.vx * dt; q.z += q.vz * dt; q.v = Math.hypot(q.vx, q.vz);
-    const gap = Math.hypot(q.x - me.x, q.z - me.z); if (gap < 0.85) { q.x += ((q.x - me.x) / (gap || 1)) * (0.85 - gap); q.z += ((q.z - me.z) / (gap || 1)) * (0.85 - gap); }
-    if (q.v > 0.35) q.yaw += angleDiff(deg(Math.atan2(q.vx, -q.vz)), q.yaw) * (1 - Math.exp(-7 * dt)); return d;
+    const far = Math.hypot(tx - q.x, tz - q.z), free = q.goal || C.state === 'board'; if (!free) { [tx, tz] = walk.fit(tx, tz, q.y, 0.4); [tx, tz] = walk.guide(q, tx, tz); }
+    const ex = tx - q.x, ez = tz - q.z, d = Math.hypot(ex, ez) || 0.001, want = far < near ? 0 : Math.min(vmax, (free || q.way?.ok ? d : Math.max(d, 1.5)) * 2.4), x0 = q.x, z0 = q.z; q.vx = damp(q.vx, (ex / d) * want, 5, dt); q.vz = damp(q.vz, (ez / d) * want, 5, dt); const move = (x, z) => { if (free) { q.x = x; q.z = z; } else walk.stepTo(q, x, z, 0.32); }; move(q.x + q.vx * dt, q.z + q.vz * dt);
+    const away = (o, r) => { const ox = q.x - o.x, oz = q.z - o.z, gap = Math.hypot(ox, oz); if (gap < r) move(q.x + (ox / (gap || 1)) * (r - gap), q.z + (oz / (gap || 1)) * (r - gap)); }; away(me, 0.85); if (['with', 'left'].includes(G.companion.state) && Math.abs(G.companion.y - q.y) < 1) away(G.companion, 0.78); if (q === S) away(K, 0.6); if (!free) walk.room(q, [me, ...(['with', 'left'].includes(G.companion.state) ? [G.companion] : []), ...C.bodies()], 0.55, 0.3, dt);
+    q.v = Math.min(Math.hypot(q.vx, q.vz), Math.hypot(q.x - x0, q.z - z0) / Math.max(dt, 0.001) + 0.05);
+    if (q.v > 0.35) q.yaw += angleDiff(deg(Math.atan2(q.vx, -q.vz)), q.yaw) * (1 - Math.exp(-7 * dt)); return far;
   }
   const to = (q, x, z) => deg(Math.atan2(x - q.x, q.z - z)), face = (q, x, z, dt, k = 6) => { q.yaw += angleDiff(to(q, x, z), q.yaw) * (1 - Math.exp(-k * dt)); }, atMe = (q) => [-rad(angleDiff(to(q, me.x, me.z), q.yaw)), clamp(Math.atan2(me.y + 1.6 - q.y - 1.5 * q.fig.h, Math.max(1, Math.hypot(me.x - q.x, me.z - q.z))), -0.3, 0.6)];
-  const put = (q, x, z) => { q.x = x; q.z = z; q.vx = q.vz = q.v = 0; q.y = walk.floorAt(x, z, me.y)[0]; }, beside = (q, yaw, d) => put(q, me.x + Math.sin(rad(yaw)) * d, me.z - Math.cos(rad(yaw)) * d), hopping = (g, n = 2, h = 0.2) => (g < n * 0.36 ? Math.abs(Math.sin((g / 0.36) * Math.PI)) * h : 0);
+  const put = (q, x, z) => { const p = walk.fit(x, z, me.y, 0.4), ok = walk.clear(me.x, me.z, p[0], p[1], me.y) && walk.floorAt(p[0], p[1], me.y)[0] > me.y - 1.2, b = ok ? p : walk.behind(2.5); q.x = b[0]; q.z = b[1]; q.way = null; q.vx = q.vz = q.v = 0; q.y = walk.floorAt(q.x, q.z, me.y)[0]; }, beside = (q, yaw, d) => put(q, me.x + Math.sin(rad(yaw)) * d, me.z - Math.cos(rad(yaw)) * d), hopping = (g, n = 2, h = 0.2) => (g < n * 0.36 ? Math.abs(Math.sin((g / 0.36) * Math.PI)) * h : 0);
   function draw(q, dt, t, o) {
-    const f = q.fig; if (!q.aboard) q.y = damp(q.y, walk.floorAt(q.x, q.z, Math.hypot(q.x - me.x, q.z - me.z) < 7 ? Math.max(q.y, me.y) : q.y)[0], 11, dt); f.pose(dt, t, { v: q.v, ...o }); f.root.position.set(q.x, q.y, q.z); f.root.rotation.y = rad(-q.yaw); f.root.visible = true; if (f.beat && q.v > 0.4 && q.y < 0.03) water.ring(q.x, q.z, 0.25 + 0.3 * f.h);
+    const f = q.fig; if (!q.aboard) q.y = damp(q.y, walk.floorAt(q.x, q.z, q.y)[0], 12, dt); f.pose(dt, t, { v: q.v, ...o }); f.root.position.set(q.x, q.y, q.z); f.root.rotation.y = rad(-q.yaw); f.root.visible = true; if (f.beat && q.v > 0.4 && q.y < 0.03) water.ring(q.x, q.z, 0.25 + 0.3 * f.h);
   }
   // Running ahead, and pointing. A child sees the small things first.
   function play(q, dt, t, lamp, side, lead) {

@@ -2,7 +2,7 @@
 // the village, over the bridges, into the pavilion. Mouse and keys, touch, or a headset's sticks.
 import * as THREE from 'three';
 import { WALK, RIVER } from './config.js';
-import { mid, half, heading, groundAt, inWall } from './land.js';
+import { mid, half, groundAt, inWall } from './land.js';
 import { steady } from './mouse.js';
 import { clamp, rad, deg, damp, angleDiff, lerp, TOUCH } from './util.js';
 
@@ -60,15 +60,42 @@ export function createWalk(engine, land, town) {
     for (const f of town.floors) if (Math.abs(s - f.s) < f.r) { const h = f.fn(x, z); if (h !== null && h <= y + 0.85 && h > best) { best = h; deck = f; } }
     return [best, deck];
   }
-  let edge = -20, limit = 474;
-  function place(x, z) {
-    const s0 = clamp(-z, edge, limit), o = x - mid(s0), lim = half(s0) + 27; z = -s0; if (Math.abs(o) > lim) x = mid(s0) + Math.sign(o) * lim;
-    const key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL), list = cells.get(key), near = plots.get(key);
-    if (near) for (let i = 0; i < 2; i++) for (const w of near) { if (w[5] !== undefined && me.y > w[5]) continue; const p = inWall(w, x, z); if (p) [x, z] = p; }
-    if (list) for (const [cx, cz, r, h] of list) { if (h !== undefined && me.y > h) continue; const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + 0.42; if (d < R && d > 0.001) { x = cx + (dx / d) * R; z = cz + (dz / d) * R; } }
+  let edge = -20, limit = 474; const BACK = -20.1;    // the weir at the beginning
+  // Nobody goes through a wall, a trunk, a boat or the fence: not you, and not the ones who walk with you.
+  // gap: how much room somebody needs, more under an umbrella.
+  function fit(x, z, y, gap = 0.42) {
+    for (let i = 0; i < 2; i++) {
+      [x, z] = land.inside(x, z, gap); const key = Math.floor(x / CELL) + ':' + Math.floor(z / CELL), list = cells.get(key), near = plots.get(key);
+      if (near) for (const w of near) { if (w[5] !== undefined && y > w[5]) continue; const p = inWall(w, x, z, gap); if (p) [x, z] = p; }
+      if (list) for (const [cx, cz, r, h] of list) { if (h !== undefined && y > h) continue; const dx = x - cx, dz = z - cz, d = Math.hypot(dx, dz), R = r + gap; if (d < R && d > 0.001) { x = cx + (dx / d) * R; z = cz + (dz / d) * R; } }
+      if (y < 0.9) for (const b of town.hulls) { if (!b.o.visible) continue; const q = b.o.position, dx = x - q.x, dz = z - q.z; if (dx * dx + dz * dz > (b.l + 2) ** 2) continue; const p = inWall([q.x, q.z, b.l, b.w, b.o.rotation.y], x, z, gap); if (p) [x, z] = p; }
+    }
     return [x, z];
   }
-  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; }
+  // Is there room to walk straight from one place to another?
+  const clear = (x0, z0, x1, z1, y, gap = 0.36) => { const n = Math.max(2, Math.ceil(Math.hypot(x1 - x0, z1 - z0) / 0.7)); for (let i = 1; i <= n; i++) { const x = lerp(x0, x1, i / n), z = lerp(z0, z1, i / n), p = fit(x, z, y, gap); if (Math.hypot(p[0] - x, p[1] - z) > 0.12) return false; } return true; };
+  // Somebody else takes a step: not through things, and not over an edge.
+  function stepTo(q, x, z, gap = 0.45) {
+    [x, z] = fit(x, z, q.y, gap); const ok = (a, b) => floorAt(a, b, q.y)[0] > q.y - 1.2;
+    if (!ok(x, z)) { const a = fit(x, q.z, q.y, gap), b = fit(q.x, z, q.y, gap); if (ok(...a)) [x, z] = a; else if (ok(...b)) [x, z] = b; else return false; } q.x = x; q.z = z; return true;
+  }
+  // Squeezed between others and a wall? Then sideways, to the nearest place with room.
+  function room(q, others, r, gap, dt) {
+    const near = (x, z) => others.some((o) => o !== q && Math.hypot(o.x - x, o.z - z) < r); if (!near(q.x, q.z)) return; const h = q.y;
+    for (const k of [0.25, 0.5, 0.8, 1.1, 1.5]) for (let i = 0; i < 14; i++) { const a = i * 2.4, x = q.x + Math.cos(a) * k, z = q.z + Math.sin(a) * k, p = fit(x, z, h, gap); if (Math.hypot(p[0] - x, p[1] - z) > 0.03 || near(x, z) || Math.abs(floorAt(x, z, h)[0] - h) > 0.6) continue; const m = Math.min(1, (6 * dt) / k); q.x += (x - q.x) * m; q.z += (z - q.z) * m; return; }
+  }
+  // Where to go next on the way to (x, z): straight there if nothing stands between, else along the way you came yourself.
+  const trail = [];
+  function guide(q, x, z) {
+    const g = q.way || (q.way = { n: 0, ok: true, x, z }); if (g.n-- > 0) return g.ok ? [x, z] : [g.x, g.z]; g.n = 8; if ((g.ok = clear(q.x, q.z, x, z, q.y))) return [x, z]; Object.assign(g, { x, z });
+    for (let i = trail.length - 1; i >= 0; i--) { const p = trail[i]; if (clear(q.x, q.z, p[0], p[1], q.y)) { g.x = p[0]; g.z = p[1]; break; } } return [g.x, g.z];
+  }
+  // A free place on the way you came, so many metres back.
+  const behind = (d) => { let k = trail.length - 1, x = me.x, z = me.z; for (; k > 0 && d > 0; k--) { d -= Math.hypot(trail[k][0] - x, trail[k][1] - z); [x, z] = trail[k]; } return trail[Math.max(0, k)] || [me.x, me.z, me.y]; };
+  const place = (x, z) => fit(x, -clamp(-z, Math.max(edge, BACK), limit), me.y);
+  function setPos(x, z, y = null) { [me.x, me.z] = [x, z]; me.s = -z; const f = floorAt(x, z, y ?? 0.3); me.y = f[0]; me.deck = f[1]; me.vx = me.vz = 0; trail.length = 0; }
+  // On a stair you climb: slower, one step and then the next.
+  const onSteps = () => { const s = me.deck && me.deck.steps; return !!s && (s === true || s(me.x, me.z)); }; let lastH = 0, risers = 0;
 
   const f = new THREE.Vector3(), l = new THREE.Vector3();
   function update(dt) {
@@ -85,7 +112,7 @@ export function createWalk(engine, land, town) {
       if (xr) { const q = engine.sticks(dt); mx += q.x; my += q.y; }
     }
     const n = Math.hypot(mx, my); if (n > 1) { mx /= n; my /= n; }
-    const v = (xr ? WALK.walkXR : WALK.walk) * run * (my < 0 ? 0.75 : 1), c = Math.cos(head), sn = Math.sin(head);
+    const stair = onSteps(), v = (xr ? WALK.walkXR : WALK.walk) * run * (my < 0 ? 0.75 : 1) * (stair ? 0.74 : 1), c = Math.cos(head), sn = Math.sin(head);
     const tx = (sn * my + c * mx) * v, tz = (-c * my + sn * mx) * v, k = 1 - Math.exp(-7 * dt);
     me.vx += (tx - me.vx) * k; me.vz += (tz - me.vz) * k;
     let x = me.x + me.vx * dt, z = me.z + me.vz * dt;
@@ -96,9 +123,11 @@ export function createWalk(engine, land, town) {
     [x, z] = place(x, z);
     const [h, deck] = floorAt(x, z, me.y);
     if (h < me.y - 1.3 && !ride) { me.vx *= 0.2; me.vz *= 0.2; } else {
-      const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); me.x = x; me.z = z; me.s = -z; me.deck = deck; me.y = damp(me.y, h, h > me.y ? 14 : 9, dt); me.speed = damp(me.speed, d / Math.max(dt, 0.001), 8, dt);
+      const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); me.x = x; me.z = z; me.s = -z; me.deck = deck; me.y = damp(me.y, h, stair ? 19 : h > me.y ? 14 : 9, dt); me.speed = damp(me.speed, d / Math.max(dt, 0.001), 8, dt);
       me.water = h < 0.03 && !deck; me.step += d; if (!ride) me.walked += d;
-      if (me.step > (me.speed > 5 ? 1.15 : 0.78)) { me.step = 0; lift = -lift || 1; const side = 0.13 * Math.sign(lift); steps.forEach((fn) => fn(me.water ? 'water' : deck ? 'stone' : me.s > 330 ? 'snow' : 'grass', me.x + Math.cos(head) * side, me.z + Math.sin(head) * side, me.speed)); }
+      if (!trail.length || Math.hypot(trail[trail.length - 1][0] - x, trail[trail.length - 1][1] - z) > 0.6) { trail.push([x, z, me.y]); if (trail.length > 70) trail.shift(); }
+      if (Math.abs(h - lastH) > 0.05) { if (stair && Math.abs(h - lastH) < 0.45) risers++; lastH = h; }
+      if (stair ? risers >= (me.speed > 3.4 ? 3 : 2) || me.step > 1.1 : me.step > (me.speed > 5 ? 1.15 : 0.78)) { risers = 0; me.step = 0; lift = -lift || 1; const side = 0.13 * Math.sign(lift); steps.forEach((fn) => fn(me.water ? 'water' : deck ? 'stone' : me.s > 330 ? 'snow' : 'grass', me.x + Math.cos(head) * side, me.z + Math.sin(head) * side, me.speed)); }
     }
     apply(xr);
   }
@@ -114,7 +143,7 @@ export function createWalk(engine, land, town) {
     camera.rotation.set(rad(me.pitch), rad(-me.yaw), 0, 'YXZ');
   }
   return {
-    me, update, apply, lock, unlock, setPos, floorAt, keys,
+    me, update, apply, lock, unlock, setPos, floorAt, fit, clear, stepTo, room, guide, behind, keys,
     get locked() { return locked; }, get on() { return on; }, get riding() { return !!ride; },
     setOn: (v) => { on = v; if (!v) { keys.clear(); drag = stick = null; me.vx = me.vz = 0; } },
     setEdge: (v) => { edge = v; }, setLimit: (v) => { limit = v; },

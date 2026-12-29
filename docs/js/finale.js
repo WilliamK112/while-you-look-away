@@ -22,7 +22,7 @@ export function createFinale(G) {
     F.sc = sc; F.W = W;
   }
   function scene(on) {
-    sky.mesh.visible = !on; G.roll.root.visible = false; engine.renderer.setClearColor(U.uPaper.value, 0); land.near.children.forEach((o) => { if (['peaks', 'city', 'screen'].includes(o.name)) o.layers.set(on ? 9 : 0); }); for (const k of ['petals', 'leaves', 'snow', 'rain', 'fireflies']) G.air[k].set(0);
+    sky.mesh.visible = !on; G.roll.root.visible = false; engine.renderer.setClearColor(U.uPaper.value, 0); land.near.children.forEach((o) => { if (['peaks', 'city'].includes(o.name)) o.layers.set(on ? 9 : 0); }); for (const k of ['petals', 'leaves', 'snow', 'rain', 'fireflies']) G.air[k].set(0);
     for (const o of [G.companion.root, G.dream.group, G.phone.root]) o.visible = false; G.child.hide(); G.finds.hide(); G.tree.plant(); G.lights.reset(); G.fauna.crows.set(0); G.fauna.cranes.set(0); water.setMirror(!on); post.uni.uZ0.value = FAR - 40; post.uni.uZ1.value = 66; post.uni.uSoft.value = 0; post.uni.uMargin.value = 1; post.uni.uRush.value = post.uni.uDim.value = 0;
   }
   const wide = () => innerWidth / innerHeight > 1.15, PAN = () => (wide() ? [0.2, 0.83] : [0.3, 0.72]), LAST = () => (wide() ? [0.665, 0.945] : [0.8, 0.95]), across = () => clamp((innerWidth / innerHeight) * 71, 46, 165);
