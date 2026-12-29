@@ -13,18 +13,18 @@ The river is a life: a spring village at twenty, an old walled city in summer ra
 - **Someone you love** walks beside you under a red umbrella. If you never look at them, they fall behind.
 - **The thing you keep putting off** is a golden paper crane. It waits up a bank or on top of a bridge, so you have to leave the road to reach it.
 - **A worry** is a crow. The longer you look at it, the more of them there are.
-- **Four things steal your years:** your phone, a gold coin that rolls away, a rider who calls that everybody else is ahead, and a game of Go that never ends. Keep watching and the years go by. While you look down at the phone, a modern city grows on the far bank. The phone and that city are the only modern things in this world, on purpose.
+- **Four things steal your years:** your phone, three gold coins that roll away, a rider who calls that everybody else is ahead, and a game of Go that never ends. Keep watching and the years go by. While you look down at the phone, a modern city grows on the far bank. The phone and that city are the only modern things in this world, on purpose.
 - **A small child** joins you, runs ahead to show you things, and is taller every time you look back. One day there is a boat.
 - **A tree** you planted at twenty grows only while you aren't watching.
 - **Twenty-eight small things** are waiting along the way: a frog, a fox in the snow, two old people sharing an orange. A red ring closes round what you notice. You keep it as a small painting, with a seal that carries one character of a poem: *Spring has its hundred flowers, and autumn has its moon. Summer has its cool wind, and winter has its snow. If no idle worry hangs upon your heart, every season is the best season of your life.* (Wumen, Song dynasty)
 - **A white wall** shows what you found, and pale sketches of what you walked past.
 - **Time** rolls the painting up behind you, and the river runs one way. You can look back for as long as you like. If you walk back, every step is harder than the last, until the current carries you to where you turned round.
 
-At the end the tree comes into flower in one night, and everyone and everything you really looked at stands up out of the paper to see you off. You walk on towards the reeds. The view drifts out behind you, and for the first time you see yourself, already turning to gold, a little more with every step. Then you fly home over your whole life. Where it began, the world goes flat again and becomes a painting with one blank in it, in the shape of you. Last, the walk unrolls as one long scroll, coloured only where you looked. Under it, your walk is counted as a hundred steps: so many for the scenery, so many for the person you love. It asks what you would paint differently if these were your next ten years. Draw a bamboo slip, and it gives you one small thing to do today. You can keep your scroll as a picture.
+At the end the tree comes into flower in one night, and everyone and everything you really looked at stands up out of the paper to see you off. You walk on towards the reeds. The view drifts out behind you, and for the first time you see yourself, already turning to gold, a little more with every step. From then on there is no way back. When nothing of you is left, the view rises from the place where you went, the great roll opens by itself, and your whole life stands up again behind it. Among the people who came there is one blank, in the shape of you. Last, the walk is laid out as one long scroll, coloured only where you looked. Under it, your walk is counted as a hundred steps: so many for the scenery, so many for the person you love. It asks what you would paint differently if these were your next ten years. Draw a bamboo slip, and it gives you one small thing to do today. You can keep your scroll as a picture.
 
 The story is told in pictures first, so it can be followed without reading: a red umbrella, a golden crane, a crow, a child who grows up. The words come in English, 中文, Español, Français, Português, Deutsch, 日本語, 한국어, العربية and हिन्दी. Each line was rewritten for its language by an AI rather than translated word for word. Native speakers have not checked them yet; corrections are welcome in `docs/js/lang/`.
 
-"Wander at leisure" leaves out the clock, everything that steals time, the worry and the ending, so you can explore all four seasons and look for the small things.
+There is one seal to press on the first page. On the way you can ask time to let go of you (F, the slip in the corner, or the button on the wall). That leaves out the clock, everything that steals time, the worry and the ending, so you can explore all four seasons and look for the small things. Ask again, and time runs on.
 
 ## Controls
 
@@ -34,7 +34,7 @@ The story is told in pictures first, so it can be followed without reading: a re
 | Phone or tablet | left thumb | right thumb | tap |
 | VR headset | left stick, or hold the trigger | turn your head, right stick to turn further | trigger |
 
-Tab or Esc pauses and shows your wall. M turns the sound off and on. The headset mode is built in but has not been tested on a real headset yet.
+On a computer your feet follow the river and not your eyes: W leads on, S leads back, A and D go to either side, wherever you look. In a headset you walk where you face. F lets time go, or takes its hand again. V puts a headset on, also in the middle of the walk. Tab or Esc pauses and shows your wall. M turns the sound off and on. The headset mode is built in but has not been tested on a real headset yet.
 
 ## Your answers
 
