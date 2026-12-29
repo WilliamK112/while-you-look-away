@@ -113,7 +113,7 @@ export function createJourney(G) {
     if (free) sound.setAge(Math.round(W.a));
     // Words, only when they are needed.
     const calm = !captions.busy && !G.phoneUp;
-    once('look', T > 5.6, () => captions.center(say(LINES.look), 4)); once('walk', T > 10.4, () => { if (me.walked < 9) captions.hint(say(xr ? LINES.walkXR : TOUCH ? LINES.walkTouch : LINES.walk), 5.5); });
+    once('look', T > 5.6, () => captions.center(say(LINES.look), 4)); once('walk', T > 10.4, () => { if (me.walked < 9) captions.hint(say(xr ? (engine.pads() ? LINES.walkXR : LINES.walkHand) : TOUCH ? LINES.walkTouch : LINES.walk), 5.5); });
     once('person', T > 13 && calm && G.companion.dist < 14, () => captions.near(() => G.companion.over, say(G.gone ? LINES.absent : LINES.person, G.vars), 5.4, { key: 'person', up: 3 }));
     once('roll', !free && T > 20 && calm && (back || s - J.edge < 26 || T > 46), () => captions.center(say(LINES.roll), 5));
     once('rain', W.rain > 0.5 && G.companion.state === 'with' && G.companion.dist < 9 && calm, () => captions.near(() => G.companion.over, say(LINES.rain, G.vars), 4, { key: 'person', up: 3 }));

@@ -25,12 +25,12 @@ export function createUI(G) {
   const cards = ['landing', 'crisis', 'paused', 'end'], body = document.body, inputs = { name: $('#inName'), dream: $('#inDream'), worry: $('#inWorry') };
   G.wall = createWall(G); const show = (id) => cards.forEach((c) => $('#' + c).classList.toggle('show', c === id));
   const ink = (G.ink = createInscription()), root = document.documentElement; root.style.setProperty('--fleck', letterPaper());
-  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => chop(c, c.dataset.seal, 'open' in c.dataset)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游').then(stamps).catch(() => 0);
+  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => chop(c, c.dataset.seal, 'open' in c.dataset, c.closest('#btnBegin') ? 2 : 1)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游').then(stamps).catch(() => 0);
   let tall = false;                                // upright verses on a painting carry no stops
   addEventListener('resize', () => { if (tall !== upright() && $('#landing').classList.contains('show')) words(); });
   function words() {
     document.querySelectorAll('[data-t]').forEach((e) => { e.textContent = say(UI[e.dataset.t]); }); tall = upright(); if (tall) $('#landing').querySelectorAll('.eyebrow, .sub, .ln span[data-t], .chop small').forEach((e) => { e.textContent = e.textContent.replace(/[。？；]/g, '').replace(/[，、]/g, '\u2002'); }); document.querySelectorAll('[data-i]').forEach((e) => { e.innerHTML = icon(e.dataset.i); }); document.querySelectorAll('[data-ph]').forEach((e) => { e.placeholder = say(UI[e.dataset.ph]); });
-    $('#selLang').value = lang.now; $('#lines').innerHTML = [...new Set([CALL[lang.now], '988'])].filter(Boolean).map((n) => `<a href="tel:${n.replace(/\D/g, '')}" dir="ltr">${n}</a> · `).join('') + '<a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>'; $('#keys').textContent = say(TOUCH ? UI.keysTouch : UI.keys); document.title = say(UI.title); body.dataset.lang = lang.now; root.style.setProperty('--hand', `"${lang.now === 'ko' ? 'Noto Serif KR' : hand(lang.now)[1]}"`); if ($('#landing').classList.contains('show')) ink.write(); mute(G.sound.muted);
+    $('#selLang').value = lang.now; $('#lines').innerHTML = [...new Set([CALL[lang.now], '988'])].filter(Boolean).map((n) => `<a href="tel:${n.replace(/\D/g, '')}" dir="ltr">${n}</a> · `).join('') + '<a href="https://findahelpline.com" target="_blank" rel="noopener">findahelpline.com</a>'; $('#keys').textContent = say(vr && worn ? UI.keysXR : TOUCH ? UI.keysTouch : UI.keys); document.title = say(UI.title); body.dataset.lang = lang.now; root.style.setProperty('--hand', `"${lang.now === 'ko' ? 'Noto Serif KR' : hand(lang.now)[1]}"`); if ($('#landing').classList.contains('show')) ink.write(); mute(G.sound.muted);
   }
   // Each script brings its own letters, and only when it is wanted.
   const SCRIPT = { zh: ['Noto Serif SC', 'noto-serif-sc', [400, 500]], ja: ['Noto Serif JP', 'noto-serif-jp', [400, 600]], ko: ['Noto Serif KR', 'noto-serif-kr', [400, 600]], ar: ['Amiri', 'amiri', [400, 700]], hi: ['Noto Serif Devanagari', 'noto-serif-devanagari', [400, 600]] }, got = new Set(['zh']);
@@ -49,10 +49,10 @@ export function createUI(G) {
     const raw = Object.fromEntries(Object.entries(inputs).map(([k, e]) => [k, e.value.trim().slice(0, 60)])), bad = (t) => CRISIS.some((re) => re.test(t)), flag = Object.values(raw).some(bad), def = { name: UI.whoDef, dream: UI.dreamDef, worry: UI.worryDef };
     G.typed = {}; for (const k of Object.keys(raw)) { const t = bad(raw[k]) ? '' : raw[k]; G.typed[k] = !!t; G.vars[k] = t ? (k === 'name' ? t : t[0].toUpperCase() + t.slice(1)) : say(def[k]); } G.gone = $('#inGone').checked && G.typed.name; G.calm = $('#optCalm').checked; for (const e of Object.values(inputs)) e.value = ''; return flag;
   }
-  // In a headset's own browser the one seal leads straight into the headset.
-  const WORN = /OculusBrowser|Quest|PicoBrowser|Pico |Wolvic|VIVE/i.test(navigator.userAgent); let vr = false;
+  // In a headset's own browser the one seal leads straight into the headset. (Safari knows immersive-vr only on a headset; Chrome says so itself.)
+  let vr = false, worn = /OculusBrowser|Quest|Pico|Wolvic|VIVE/i.test(navigator.userAgent) || /Apple/.test(navigator.vendor); const shape = navigator.userAgentData?.getHighEntropyValues?.(['formFactors']).then((v) => { if (v.formFactors?.includes('XR')) worn = true; }).catch(() => 0);
   function go(o) {
-    how = o.free === undefined ? { ...o, free: roaming, vr: vr && WORN } : o; G.overture.cut(); const flag = (G.gentle = answers()); G.sound.init(); if (flag) { show('crisis'); return; } start();
+    how = o.free === undefined ? { ...o, free: roaming, vr: vr && worn } : o; G.overture.cut(); const flag = (G.gentle = answers()); G.sound.init(); if (flag) { show('crisis'); return; } start();
   }
   function start() {
     ink.leave(); show(null); body.classList.remove('menu'); body.classList.add('playing'); document.activeElement?.blur?.();
@@ -63,7 +63,7 @@ export function createUI(G) {
   // From the last page straight to a walk without a clock: then the seal says so.
   let roaming = !!sessionStorage.getItem('wylw-free'); sessionStorage.removeItem('wylw-free'); if (roaming) { const b = $('#btnBegin'), s = b.querySelector('canvas'); s.dataset.seal = '漫游'; b.querySelector('b').dataset.t = 'free'; b.querySelector('small').dataset.t = 'nolimit'; }
   for (const e of Object.values(inputs)) e.addEventListener('keydown', (k) => { if (k.key === 'Enter' && !k.isComposing) go({}); });
-  G.engine.supports('immersive-vr').then((v) => { vr = v; $('#btnVR').hidden = $('#offVR').hidden = !v; });
+  Promise.all([G.engine.supports('immersive-vr'), shape]).then(([v]) => { vr = v; $('#btnVR').hidden = $('#offVR').hidden = !v; if (v && worn) words(); });
   // ---- on the way: to go without a clock, or to put the headset on ----
   let slip = 0; const offer = (on) => { clearTimeout(slip); $('#offer').classList.toggle('on', !!on && !G.engine.inXR() && G.journey.state === 'walk'); if (on) slip = setTimeout(() => offer(false), typeof on === 'number' ? on : 22000); };
   const label = () => { for (const q of ['#btnFree b', '#offFree b']) { $(q).dataset.t = G.free ? 'timed' : 'free'; $(q).textContent = say(G.free ? UI.timed : UI.free); } $('#offFree small').hidden = G.free; };

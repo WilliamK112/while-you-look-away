@@ -115,6 +115,8 @@ export function createEngine(canvas) {
     return out;
   }
 
+  // Has anybody a stick to push? Bare hands, and eyes that choose, have none.
+  const pads = () => !!session && [...session.inputSources].some((s) => !s.hand && s.gamepad?.axes.length >= 2);
   async function supports(m) {
     try { return !!(navigator.xr && (await navigator.xr.isSessionSupported(m))); } catch { return false; }
   }
@@ -247,7 +249,7 @@ export function createEngine(canvas) {
     onReset: (fn) => resetHandlers.push(fn),
     onResize: (fn) => resizeFns.push(fn),
     get preparing() { return queue ? queue.length + asked.length + built.length : warm ? 0 : -1; },
-    refit: fit, sticks, enterXR, exitXR, supports, haptic, snapTurn, fitFov, naturalFov, step, prewarm,
+    refit: fit, sticks, pads, enterXR, exitXR, supports, haptic, snapTurn, fitFov, naturalFov, step, prewarm,
     setManual: (on) => { manual = on; },
     setIdle: (on) => { idle = on; },
     snapshot: (fn) => { if (!session) shots.push(fn); },

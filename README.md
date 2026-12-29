@@ -24,7 +24,7 @@ At the end the tree comes into flower in one night, and everyone and everything 
 
 The story is told in pictures first, so it can be followed without reading: a red umbrella, a golden crane, a crow, a child who grows up. The words come in English, 中文, Español, Français, Português, Deutsch, 日本語, 한국어, العربية and हिन्दी. Each line was rewritten for its language by an AI rather than translated word for word. Native speakers have not checked them yet; corrections are welcome in `docs/js/lang/`.
 
-There is one seal to press on the first page. On the way you can ask time to let go of you (F, the slip in the corner, or the button on the wall). That leaves out the clock, everything that steals time, the worry and the ending, so you can explore all four seasons and look for the small things. Ask again, and time runs on.
+There is one large red seal to press on the first page. On the way you can ask time to let go of you (F, the slip in the corner, or the button on the wall). That leaves out the clock, everything that steals time, the worry and the ending, so you can explore all four seasons and look for the small things. Ask again, and time runs on.
 
 ## Controls
 
@@ -32,9 +32,11 @@ There is one seal to press on the first page. On the way you can ask time to let
 |---|---|---|---|
 | Computer | W A S D, Shift to run | mouse | click, or space |
 | Phone or tablet | left thumb | right thumb | tap |
-| VR headset | left stick, or hold the trigger | turn your head, right stick to turn further | trigger |
+| VR headset | left stick, or hold the trigger; with bare hands, hold a pinch | turn your head, right stick to turn further | trigger, or pinch |
 
-On a computer your feet follow the river and not your eyes: W leads on, S leads back, A and D go to either side, wherever you look. In a headset you walk where you face. F lets time go, or takes its hand again. V puts a headset on, also in the middle of the walk. Tab or Esc pauses and shows your wall. M turns the sound off and on. The headset mode is built in but has not been tested on a real headset yet.
+You walk where you look. Only at the very end, once you see yourself from behind, does the view let go of your feet: W leads on and S leads back, whichever way you turn it. F lets time go, or takes its hand again. V puts a headset on, also in the middle of the walk. Tab or Esc pauses and shows your wall. M turns the sound off and on.
+
+In a headset, open the page in its own browser, point at the red seal, and pull the trigger or pinch: the painting opens around you, and you walk where you face. The headset mode is built in but has not been tested on a real headset yet.
 
 ## Your answers
 

@@ -36,7 +36,7 @@ export const UI = {
   wall: T('What you saw, and what you walked past', '看见的，与错过的'), walkedPast: T('you walked past', '擦肩而过'), ahead: T('Still somewhere ahead of you.', '尚在前路。'), wasThere: T('It was there all along, a little to one side.', '它一直都在，只是你没有侧过头。'),
   wallHint: T('Every blank was something, while you looked elsewhere.', '空白之处，皆是你未曾看见的。'), wallAll: T('You walked past nothing at all.', '一花一木，你都不曾错过。'), backToScroll: T('Back to my scroll', '回到我的长卷'),
   keys: T('W A S D to walk · mouse to look · Shift to hurry · click to let go · Tab for your wall', 'W A S D 行走 · 鼠标顾盼 · Shift 疾行 · 轻点放手 · Tab 看那面墙'),
-  keysTouch: T('Left thumb walks · right thumb looks · a tap lets go', '左手拇指行走 · 右手拇指顾盼 · 轻点放手'),
+  keysTouch: T('Left thumb walks · right thumb looks · a tap lets go', '左手拇指行走 · 右手拇指顾盼 · 轻点放手'), keysXR: T('Point at the seal and pull the trigger, or pinch · left stick walks · right stick turns', '指向朱印，扣下扳机，或捏合两指，便可入画 · 左摇杆行走 · 右摇杆转身'),
   paused: T('Time has stopped here, and waits for you.', '光阴暂驻，等你回来。'), resume: T('Keep walking', '继续前行'), unroll: T('Unroll my scroll', '展开我的长卷'), pause: T('Pause', '驻足'),
   crisis: T('If you’re having thoughts of hurting yourself, you don’t have to carry it alone.', '如果你有伤害自己的念头，请不要一个人扛着。'),
   crisisSub: T('In the US, call or text 988. Elsewhere: findahelpline.com', '中国大陆可拨打 12356，其他地区见 findahelpline.com'), cont: T('Continue', '继续'),
@@ -51,7 +51,7 @@ export const TITLES = [
 
 export const LINES = {
   look: T('Look about you. Colour comes wherever your eyes come to rest.', '环顾四周。目光落处，便有颜色。'),
-  walk: T('W A S D to walk. The whole country is open to you.', '按 W A S D 行走。山高水阔，随处可去。'), walkTouch: T('Drag on the left to walk, on the right to look about you.', '左边轻拖，便是行走；右边轻拖，便是顾盼。'), walkXR: T('The left stick walks. The right stick turns.', '左摇杆行走，右摇杆转身。'),
+  walk: T('W A S D to walk. The whole country is open to you.', '按 W A S D 行走。山高水阔，随处可去。'), walkTouch: T('Drag on the left to walk, on the right to look about you.', '左边轻拖，便是行走；右边轻拖，便是顾盼。'), walkXR: T('The left stick walks. The right stick turns.', '左摇杆行走，右摇杆转身。'), walkHand: T('Pinch, and hold: you walk the way you face.', '两指轻捏不放，便朝你面对的方向走去。'),
   person: T('{name} walks with you. Look over now and then, or they will fall behind.', '{name}与你同行。记得时时相望，莫要走散。'),
   absent: T('{name} is no longer here. You may look, all the same.', '{name}已经远行。你仍可以，多看几眼。'),
   behind: T('{name} is falling behind.', '{name}渐渐落在了身后。'), taken: T('{name} belongs to the years behind you now.', '{name}留在了旧时光里。'),
