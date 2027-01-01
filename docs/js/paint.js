@@ -129,7 +129,7 @@ vec3 skyCol(vec3 d){
 float wet(vec3 p){
   if (uScroll > 0.5) {
     float m = texture(uMap, (vec2(-p.z, p.x) - uMapRect.xy) * uMapRect.zw).r, n = nz(p.xz * 0.021 + p.y * 0.017).r;
-    return smoothstep(0.2, 0.55, m + (n - 0.5) * 0.7 * smoothstep(0.0, 0.2, m));
+    return max(uAll, smoothstep(0.2, 0.55, m + (n - 0.5) * 0.7 * smoothstep(0.0, 0.2, m)));
   }
   vec3 d = normalize(p - uEye);
   float m = texture(uGaze, vec2(atan(d.x, -d.z) * 0.15915494 + 0.5, asin(clamp(d.y, -1.0, 1.0)) * 0.31830989 + 0.5)).r;

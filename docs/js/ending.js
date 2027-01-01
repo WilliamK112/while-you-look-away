@@ -6,6 +6,7 @@ import { icon } from './icons.js';
 import { seal } from './wall.js';
 import { bind } from './slips.js';
 import { clamp, mulberry32 } from './util.js';
+import { attentionPanel } from './attention.js';
 
 const TAU = Math.PI * 2, STONE = { person: '#b8352a', child: '#d9762c', dream: '#c08a1e', small: '#4b8a63', world: '#1f7086', worry: '#3a3a40', phone: '#6f87a0', coin: '#a97f28', rider: '#8f4436', game: '#6d675f' }, LURES = ['phone', 'coin', 'rider', 'game'];
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
@@ -48,7 +49,7 @@ export function createEnding(G, { save, leave, wallOpen }) {
   const brief = (t) => { const m = /[\u3000-\u9fff\uac00-\ud7a3]/.test(t) ? 10 : 24; return t.length > m ? `${t.slice(0, m - 1).trimEnd()}…` : t; };
   const steps = (n) => T(n === 1 ? 'step' : lang.now === 'ar' && n === 2 ? 'steps_two' : lang.now === 'ar' && n % 100 > 2 && n % 100 < 11 ? 'steps_few' : 'steps', { n: lang.now === 'en' ? n : num(n) });
   function hundred() {
-    const S = G.journey.share, sum = Object.values(S).reduce((q, v) => q + v, 0) || 1, R = Object.entries(S).map(([k, v]) => [k, Math.floor((v / sum) * 100), ((v / sum) * 100) % 1]); let left = 100 - R.reduce((q, v) => q + v[1], 0); for (const q of [...R].sort((p, o) => o[2] - p[2])) if (left-- > 0) q[1]++; return Object.fromEntries(R.map(([k, v]) => [k, v]));
+    const S = G.journey.share, sum = Object.values(S).reduce((q, v) => q + v, 0); if (!sum) return Object.fromEntries(Object.keys(S).map(k => [k, 0])); const R = Object.entries(S).map(([k, v]) => [k, Math.floor((v / sum) * 100), ((v / sum) * 100) % 1]); let left = 100 - R.reduce((q, v) => q + v[1], 0); for (const q of [...R].sort((p, o) => o[2] - p[2])) if (left-- > 0) q[1]++; return Object.fromEntries(R.map(([k, v]) => [k, v]));
   }
   function range(N) {
     const R = Object.entries(N).filter(([k, v]) => k !== 'world' && (v > 0 || k === 'person')).sort((p, q) => q[1] - p[1]), keep = R.slice(0, 6); if (!keep.some(([k]) => k === 'person')) keep[5] = R.find(([k]) => k === 'person');
@@ -78,7 +79,7 @@ export function createEnding(G, { save, leave, wallOpen }) {
   const whole = (box) => { box.style.fontSize = ''; if (getComputedStyle(box).gridTemplateColumns.split(' ').length < 2) return; const em = parseFloat(getComputedStyle(box).fontSize); for (let k = 0.98; k > 0.78 && box.scrollHeight > box.clientHeight + 1; k -= 0.02) box.style.fontSize = `${em * k}px`; };
   return () => {
     const box = document.getElementById('end'), n = G.finds.count, m = G.finds.total, A = el('div', 'half'), B = el('div', 'mid'), C = el('div', 'half'), tall = ['zh', 'ja', 'ko'].includes(lang.now); box.textContent = ''; box.classList.toggle('tall', tall); box.append(A, B, C); const N = hundred(), mountains = range(N);
-    A.append(el('h2', '', T('head')), mountains, thought(N));
+    A.append(el('h2', '', T('head')), mountains, thought(N), attentionPanel(G));
     const w = btn('', () => wallOpen(), 'toWall'); w.append(G.wall.poem(), el('span', 'cap', say(LINES.found, { n, m })), el('span', 'go', T('openWall'))); B.append(w);
     const foot = el('div', 'actions'); foot.append(btn(say(END.save), save, 'primary'), btn(say(END.again), leave), btn(say(END.free), () => { sessionStorage.setItem('wylw-free', '1'); leave(); })); C.append(el('p', 'alive', T('alive')), el('p', 'q', T('ask')), choose(), foot, el('p', 'fine', `${T('final')} ${T('done')}`));
     return () => { whole(box); mountains.draw(); snug(box); box.querySelector('.choose').draw(); };

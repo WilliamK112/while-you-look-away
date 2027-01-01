@@ -4,7 +4,7 @@ import { painter, U } from './paint.js';
 import { Build, v3, UP } from './shape.js';
 import { MIX } from './air.js';
 import { mid, half, onBank, heading } from './land.js';
-import { mulberry32, lerp, clamp, rad } from './util.js';
+import { mulberry32, lerp, clamp, smooth, rad } from './util.js';
 
 const TAU = Math.PI * 2, angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 // ---- how a wing beats ----
@@ -134,7 +134,7 @@ export function createFauna(land, water) {
   small(60, (() => { const B = new Build().use('#fff', 0).tube(v3(0, 0, -0.03), v3(0, 0, 0.12), 0.007, 0.004, 5); B.use('#eafcff', 1); for (const s of [-1, 1]) for (const z of [-0.02, 0.012]) { const q = [v3(0, 0.004, z - 0.008), v3(0, 0.004, z + 0.01), v3(s * 0.085, 0.004, z + 0.016), v3(s * 0.085, 0.004, z - 0.012)]; if (s < 0) q.reverse(); B.quad(...q); } return B.geo(); })(), 108, 210, -6, 1, [0.4, 1.5], ['#d8402c', '#2f8f86', '#3b6fa8'], 0.5);
 
   // Koi: they come to whoever is walking on the water.
-  const NK = 22, fish = (() => {
+  const NK = 22, FIRST_KOI = 4, fish = (() => {
     const B = new Build(), N = 12, w = (u) => 0.085 * Math.pow(Math.sin(Math.PI * Math.min(1, u * 0.93 + 0.05)), 0.75) * (1 - 0.45 * u);
     const V = (x, z, u, e, part) => B.vert(v3(x, 0, z), UP, u, e, [1, 1, 1], part);
     for (let i = 0; i < N; i++) { const u0 = i / N, u1 = (i + 1) / N, z0 = -0.3 + u0 * 0.6, z1 = -0.3 + u1 * 0.6, a = V(-w(u0), z0, u0, 0, u0), b = V(w(u0), z0, u0, 1, u0), c = V(-w(u1), z1, u1, 0, u1), d = V(w(u1), z1, u1, 1, u1); B.i.push(a, c, b, b, c, d); }
@@ -145,14 +145,19 @@ export function createFauna(land, water) {
   const koiM = painter({ pop: 0, side: THREE.DoubleSide, vhead: 'attribute float sway; attribute vec2 aPh; varying vec2 vF; varying float vPh;', fhead: 'varying vec2 vF; varying float vPh;', vert: 'p.x += sin(uTime * aPh.y + aPh.x + p.z * 7.0) * 0.05 * sway * sway; vF = uv; vPh = aPh.x;',
     frag: `float k = nl(vF * vec2(0.55, 0.35) + vPh).r, d2 = nl(vF * vec2(0.8, 0.5) + vPh * 1.7).g; vec3 red = mix(vec3(0.93, 0.28, 0.12), vec3(0.98, 0.62, 0.15), step(4.6, vPh)); col = mix(vec3(1.0, 0.98, 0.94), red, smoothstep(0.47, 0.53, k)); col = mix(col, vec3(0.12, 0.12, 0.16), smoothstep(0.66, 0.7, d2) * step(vPh, 2.4)); lit = 0.3; dens = 0.5 * smoothstep(0.47, 0.53, k) + 0.12; alpha = 0.86 * smoothstep(1.55, 1.2, vF.x);`,
     end: 'gl_FragColor.a = alpha * (1.0 - air);', ...MIX });
-  const koi = new THREE.InstancedMesh(fish, koiM, NK); koi.frustumCulled = false; koi.name = 'koi'; koi.renderOrder = 2; root.add(koi);
+  const koi = new THREE.InstancedMesh(fish, koiM, NK); koi.frustumCulled = false; koi.name = 'koi'; koi.renderOrder = 2; koi.count = FIRST_KOI; root.add(koi);
   const F = Array.from({ length: NK }, (_, i) => ({ x: 0, z: 0, a: rng() * TAU, r: 1.1 + (i / NK) * 4.6, w: (rng() < 0.5 ? -1 : 1) * (0.25 + rng() * 0.3), o: rng() * TAU, v: 0, sz: 0.75 + rng() * 0.7, jump: 0 }));
-  let placed = false;
+  let placed = false, koiTime = 0, koiPopulation = FIRST_KOI, koiDistance = 0;
 
   const fauna = { root, crows, cranes, geese: V, egrets, koi: F, beat };
   fauna.flush = (group) => { for (const e of egrets) if (e.s === group && !e.up) { e.up = true; e.t = -rng() * 0.7; } };
-  fauna.jump = () => { const f = F[Math.floor(rng() * NK)]; if (f.jump <= 0) f.jump = 1; return f; };
-  fauna.update = (dt, t, me, onWater, from, to) => {
+  // Begin each life with a little school. Only visible, fully emerged fish can jump.
+  fauna.resetKoi = () => {
+    koiTime = koiDistance = 0; koiPopulation = FIRST_KOI; koi.count = FIRST_KOI; placed = false;
+    for (const f of F) { f.jump = 0; f.wet = false; f.v = 0; }
+  };
+  fauna.jump = () => { const f = F[Math.floor(rng() * Math.floor(koiPopulation))]; if (f.jump <= 0) f.jump = 1; return f; };
+  fauna.update = (dt, t, me, onWater, from, to, exploring = false) => {
     // egrets
     egrets.forEach((e, i) => {
       const here = e.s > from - 10 && e.s < to; let a = here && !e.up ? e.sz : 0, b = 0;
@@ -167,6 +172,14 @@ export function createFauna(land, water) {
     if (geese.visible) { for (let i = 0; i < 26; i++) { const g = i < 15 ? 0 : 1, k = g ? i - 15 : i, side = k % 2 ? 1 : -1, n = Math.ceil(k / 2); P.set(V.x - n * 2.3 - g * 46, 44 + g * 11 + n * 0.25 + 0.7 * Math.sin(t * 0.8 + i), -(V.s + 118) + side * n * 1.9 - g * 24); geese.setMatrixAt(i, M.compose(P, Q.setFromEuler(E.set(0, -Math.PI / 2, 0.06 * Math.sin(t + i))), K.setScalar(1.7))); } geese.instanceMatrix.needsUpdate = true; }
     // koi
     const s = -me.z;
+    // Time spent in the painting and the farthest point reached both grow the school.
+    // Hold the opening sparse, then ease in at most one new fish every three seconds.
+    if (exploring) {
+      koiTime += dt; koiDistance = Math.max(koiDistance, s);
+      const target = Math.min(NK, FIRST_KOI + Math.max(0, (koiTime - 5) / 7, (koiDistance - 12) / 11));
+      koiPopulation = Math.min(target, koiPopulation + dt / 3);
+    }
+    koi.count = Math.ceil(koiPopulation);
     F.forEach((f, i) => {
       f.o += f.w * dt * 0.8; const home = onWater ? me : null, r = f.r * (1 + 0.2 * Math.sin(t * 0.4 + i));
       let tx, tz; if (home) { tx = me.x + Math.cos(f.o) * r; tz = me.z + Math.sin(f.o) * r - 1.2; } else { const q = s + Math.sin(f.o * 0.5 + i) * 14; tx = mid(q) + Math.sin(i * 2.4 + t * 0.1) * (half(q) - 3); tz = -q; }
@@ -175,7 +188,7 @@ export function createFauna(land, water) {
       const dx = tx - f.x, dz = tz - f.z, d = Math.hypot(dx, dz), want = Math.atan2(dx, -dz); let da = ((want - f.a + Math.PI * 3) % TAU) - Math.PI; f.a += clamp(da, -2.6 * dt, 2.6 * dt); f.v += (clamp(d * 1.3, 0.35, 4.2) - f.v) * Math.min(1, dt * 2);
       f.x += Math.sin(f.a) * f.v * dt; f.z -= Math.cos(f.a) * f.v * dt;
       let y = 0.014, tilt = 0; if (f.jump > 0) { f.jump -= dt * 0.95; const u = 1 - f.jump; y += Math.sin(Math.PI * clamp(u)) * 0.85; tilt = Math.cos(Math.PI * clamp(u)) * 1.1; if (f.jump <= 0 || (u > 0.02 && !f.wet)) { water.ring(f.x, f.z, 0.9); f.wet = f.jump > 0; } if (f.jump <= 0) f.wet = false; }
-      koi.setMatrixAt(i, M.compose(P.set(f.x, y, f.z), Q.setFromEuler(E.set(tilt, -f.a, 0)), K.setScalar(f.sz)));
+      koi.setMatrixAt(i, M.compose(P.set(f.x, y, f.z), Q.setFromEuler(E.set(tilt, -f.a, 0)), K.setScalar(f.sz * smooth(koiPopulation - i))));
     });
     placed = true; koi.instanceMatrix.needsUpdate = true;
   };

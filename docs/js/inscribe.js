@@ -37,6 +37,61 @@ export function chop(c, text, open = false, q = 1) {
   x.font = `${em * 0.94}px "Ma Shan Zheng", STXingkai, KaiTi, cursive`; x.textAlign = 'center'; x.textBaseline = 'middle'; [...text].forEach((ch, i) => { x.fillText(ch, w / 2, em * (0.68 + i * 0.93)); if (open) { x.lineWidth = 1.5 * q; x.strokeText(ch, w / 2, em * (0.68 + i * 0.93)); } }); x.globalCompositeOperation = 'source-over';
   const I = x.getImageData(0, 0, w, h), D = I.data, s = text.charCodeAt(0) % 50; for (let y = 0, i = 0; y < h; y++) for (let a = 0; a < w; a++, i += 4) { const f = vn((a / q) * 0.34 + s, (y / q) * 0.34), m = vn((a / q) * 0.07 + s, (y / q) * 0.07 + 3), e = Math.min(a, y, w - a, h - y) / em, worn = step(0.2, 0.36, f * 0.45 + m * 0.62 - 0.1 * step(0.12, 0, e)); D[i] = 190 + 18 * m; D[i + 1] = 40 + 16 * f; D[i + 2] = 28 + 10 * f; D[i + 3] *= worn * (0.86 + 0.14 * m); } x.putImageData(I, 0, 0);
 }
+
+// Entrance seal only: pigment travels outward through paper fibres, never moving the canvas.
+const sealWashes = new WeakMap();
+export function wetChop(c, text, open = false, q = 2) {
+  const source = document.createElement('canvas'); chop(source, text, open, q);
+  const w = source.width, h = source.height, pad = Math.round(12 * q);
+  c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  x.drawImage(source, pad, pad, w - 2 * pad, h - 2 * pad);
+  const src = x.getImageData(0, 0, w, h).data, A = new Float32Array(w * h);
+  for (let k = 0; k < A.length; k++) A[k] = src[4*k+3] / 255;
+  const b1 = soft(A, w, h, Math.round(1.5*q)), b2 = soft(A, w, h, 4*q);
+  const b3 = soft(A, w, h, 8*q), b4 = soft(A, w, h, 12*q);
+  const N = 10, frames = Array.from({length:N}, () => x.createImageData(w,h));
+  const seed = text.charCodeAt(0) % 50;
+  for (let y=0,k=0; y<h; y++) for (let a=0; a<w; a++,k++) {
+    if (b4[k]<0.001 && A[k]<0.001) continue;
+    const X=a/q,Y=y/q;
+    const fibre=vn(X*.77+Y*.19+seed,Y*.15), thread=vn(X*.19+seed,Y*.92+X*.16);
+    const grain=vn(X*.53+seed,Y*.57), pool=vn(X*.059+3,Y*.075+seed);
+    const reach=clamp(.68+.52*pool+.34*fibre-.20*thread), paper=.73+.22*fibre+.13*grain;
+    const tone=clamp(pool*.55+grain*.18+fibre*.27), j=k*4;
+    const near=Math.max(0,b1[k]-A[k]*.66), mid=Math.max(0,b2[k]-b1[k]*.57);
+    const far=Math.max(0,b3[k]-b2[k]*.64), trail=Math.max(0,b4[k]-b3[k]*.68);
+    for(let n=0;n<N;n++){
+      const t=n/(N-1), wet=Math.sqrt(t), core=A[k]*(.65+.32*smooth(t*2.2));
+      const feather=(near*.62*smooth(wet*3)+mid*.66*smooth((wet-.16)*2.4)
+        +far*.52*smooth((wet-.36)*2)+trail*.29*smooth((wet-.60)*2.5))*reach*paper;
+      const rim=Math.min(.18,feather*(.26+.42*thread));
+      const alpha=clamp(core+feather*(1-core)+rim*(1-core)), dense=clamp(core+feather*.32);
+      const d=frames[n].data;
+      d[j]=195-39*dense+13*tone; d[j+1]=51-19*dense+12*tone;
+      d[j+2]=39-13*dense+9*tone; d[j+3]=Math.round(255*alpha);
+    }
+  }
+  const old=sealWashes.get(c);
+  if(old?.raf) cancelAnimationFrame(old.raf);
+  if(old?.timer) clearTimeout(old.timer);
+  sealWashes.set(c,{frames,raf:0,timer:0,active:false});
+  x.putImageData(frames[N-1],0,0);
+}
+export function animateWetChop(c,delay=0){
+  const s=sealWashes.get(c); if(!s||s.active) return;
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches||$('#optCalm')?.checked) return;
+  const x=c.getContext('2d'); s.active=true;
+  s.timer=setTimeout(()=>{
+    const start=performance.now(); let last=-1;
+    function tick(now){
+      const t=clamp((now-start)/1180),n=Math.min(s.frames.length-1,Math.floor(t*s.frames.length));
+      if(n!==last){x.putImageData(s.frames[n],0,0);last=n;}
+      if(t<1)s.raf=requestAnimationFrame(tick);else{s.active=false;s.raf=0;}
+    } tick(start);
+  },delay);
+}
+
 // Letter paper with flecks of gold, for the answers.
 export function letterPaper() { const c = document.createElement('canvas'), x = c.getContext('2d'), r = mulberry32(31); c.width = c.height = 240; for (let i = 0; i < 90; i++) { const a = r() * 240, b = r() * 240, q = 0.7 + r() * r() * 3.4; x.fillStyle = `rgba(${200 + r() * 26},${146 + r() * 26},${48 + r() * 22},${0.35 + r() * 0.5})`; x.beginPath(); x.moveTo(a + q, b); for (let k = 1; k < 5; k++) { const t = (k / 5) * TAU; x.lineTo(a + Math.cos(t) * q * (0.6 + r() * 0.7), b + Math.sin(t) * q * (0.6 + r() * 0.7)); } x.fill(); } return `url(${c.toDataURL()})`; }
 

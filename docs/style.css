@@ -38,9 +38,9 @@ body.opening #landing > :not(#ink):not(.heard), body.opening #corner { opacity: 
 .ask .check { position: absolute; inset-block-start: 100%; inset-inline-start: 2.6em; margin: 0.12em 0 0; font-size: 0.68em; white-space: nowrap; opacity: 0; visibility: hidden; transition: opacity 0.6s; } .ask .ln:has(input[type="text"]:not(:placeholder-shown)) .check { opacity: 1; visibility: visible; }
 /* One seal, as at the end of any inscription. It is the one thing to press, so it is large; and every few seconds it sounds again, like a stamp just set down. */
 button.chop { display: inline-flex; align-items: center; gap: 1em; border: 0; border-radius: 0.3em; background: none; padding: 0.1em 0.5em 0.1em 0; text-align: start; } button.chop:hover { background: none; }
-.stamp { position: relative; flex: none; width: 5.4em; } .stamp::after { content: ""; position: absolute; inset: 0.1em; border: 0.14em solid var(--red); border-radius: 0.4em; opacity: 0; pointer-events: none; animation: echo 4.4s cubic-bezier(0.15, 0.6, 0.35, 1) 1.2s infinite; }
-@keyframes echo { 0% { transform: none; opacity: 0; } 5% { opacity: 0.6; } 46%, 100% { transform: scale(1.36, 1.2); opacity: 0; } }
-button.chop canvas { display: block; width: 100%; transition: transform 0.28s cubic-bezier(0.3, 1.5, 0.5, 1), filter 0.28s; filter: drop-shadow(0 0.1em 0.16em rgba(90, 20, 10, 0.2)); } button.chop:hover canvas { transform: translateY(-0.16em) rotate(-2.4deg); filter: drop-shadow(0 0.4em 0.34em rgba(90, 20, 10, 0.36)); } button.chop:active canvas { transform: scale(0.94); }
+/* The entry seal is printed on paper, not raised above it. */
+.stamp { position: relative; flex: none; width: 5.4em; }
+button.chop canvas { display: block; width: 100%; }
 button.chop b { font: italic 400 2.5em/1.1 var(--fell); transition: color 0.28s; } button.chop:hover b { color: var(--red); } button.chop small { font: italic 400 1.42em/1.3 var(--fell); opacity: 0.8; }
 #landing .actions { gap: 0.6em 1.7em; align-items: center; margin: 0 0 2.4vh; } #landing .fine { font-size: 0.98em; opacity: 0.9; margin-top: 0.2em; }
 body[data-lang="ko"] #landing .sub, body[data-lang="ko"] .ask, body[data-lang="ko"] button.chop b, body[data-lang="ko"] button.chop small, body[data-lang="ko"] .eyebrow, body:is([data-lang="zh"], [data-lang="ja"], [data-lang="ar"], [data-lang="hi"]) :is(#landing .sub, .ask, button.chop b, button.chop small, .eyebrow) { font-style: normal; }
@@ -195,3 +195,27 @@ body[data-lang="zh"] .slip { font: 400 1.3em/1.08 var(--brush); width: 1.98em; p
 /* A small phone: everything nearer together, so that the seal is there without a search. */
 @media (max-aspect-ratio: 115/100) and (max-height: 740px) { #landing { max-height: 76vh; } #landing #ink { height: 14.5vh; } #landing .sub { font-size: 1.16em; margin-top: 0; } #landing .ask { font-size: 1.3em; gap: 0.62em; margin: 1vh 0 1.5vh; } .ask input[type="text"] { flex-basis: 4em; } .stamp { width: 3.9em; } button.chop b { font-size: 1.8em; } #landing .fine { font-size: 11.5px; line-height: 1.3; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; } }
+
+/* The optional analytical leaf of the life scroll, separate from its poetic ending. */
+.attention-open { display:block; margin:.65em auto 0; padding:.35em .8em; color:#8e3024; border-color:#a96a53; font-size:.92em; text-align:center; }
+.attention-dialog { margin:auto; box-sizing:border-box; color:#2c2a2d; background:#f4ebda; border:1px solid #ab8b69; border-radius:3px; box-shadow:0 1em 5em #25202155; max-width:min(920px,94vw); width:100%; max-height:92vh; padding:1.25em 1.7em; overflow:auto; }
+.attention-dialog::backdrop { background:#27221d88; backdrop-filter:blur(4px); }
+.attention-header { display:flex; align-items:center; justify-content:space-between; gap:1em; margin-bottom:.8em; }
+.attention-header h2 { margin:0; font-size:1.5em; font-weight:500; }
+body[data-lang="zh"] .attention-header h2 { font-family:var(--brush); font-size:1.9em; }
+.attention-header button { flex-shrink:0; padding:.3em .8em; }
+.attention-paintings { display:grid; gap:.6em; }
+.attention-paintings figure { margin:0; display:grid; gap:.15em; }
+.attention-paintings canvas { display:block; width:100%; height:auto; max-height:22vh; object-fit:contain; border:1px solid #b5a187; background:#f4ebda; }
+.attention-paintings figcaption { font-size:.88em; color:#6d655c; text-align:center; }
+.attention-note { font-size:.8em; color:#6d655c; line-height:1.45; margin:.6em 0; }
+.attention-metrics { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); margin:1em 0; gap:.5em; }
+.attention-metric { border-top:3px solid var(--pigment); padding:.3em .15em; text-align:center; display:grid; gap:.12em; }
+.attention-metric b { font-size:1.5em; font-variant-numeric:tabular-nums; color:var(--pigment); }
+.attention-metric span { font-size:.82em; }
+.attention-seasons h3 { font-size:1em; margin:.3em 0 .6em; font-weight:600; }
+.attention-season { display:grid; grid-template-columns:5em minmax(0,1fr); align-items:center; gap:.5em; margin:.42em 0; font-size:.88em; }
+.attention-bar { display:flex; min-width:0; height:1.02em; gap:0; overflow:hidden; background:#e2d5bd; border-radius:1px; }
+.attention-bar>span { min-width:0; flex-basis:0; }
+.attention-bar .attention-empty { flex:1; text-align:center; font-size:.76em; color:#6d655c; }
+@media(max-width:520px) { .attention-dialog { padding:.9em; } .attention-metric b { font-size:1.18em; } .attention-metric span { font-size:.72em; } }

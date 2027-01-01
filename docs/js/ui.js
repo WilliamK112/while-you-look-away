@@ -7,7 +7,7 @@ import { mid } from './land.js';
 import { icon } from './icons.js';
 import { createWall, seal } from './wall.js';
 import { createEnding } from './ending.js';
-import { chop, createInscription, hand, letterPaper, upright } from './inscribe.js';
+import { chop, wetChop, animateWetChop, createInscription, hand, letterPaper, upright } from './inscribe.js';
 
 const $ = (s) => document.querySelector(s);
 // If someone types this, the piece stops being a piece and gives a number to call.
@@ -25,7 +25,7 @@ export function createUI(G) {
   const cards = ['landing', 'crisis', 'paused', 'end'], body = document.body, inputs = { name: $('#inName'), dream: $('#inDream'), worry: $('#inWorry') };
   G.wall = createWall(G); const show = (id) => cards.forEach((c) => $('#' + c).classList.toggle('show', c === id));
   const ink = (G.ink = createInscription()), root = document.documentElement; root.style.setProperty('--fleck', letterPaper());
-  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => chop(c, c.dataset.seal, 'open' in c.dataset, c.closest('#btnBegin') ? 2 : 1)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游').then(stamps).catch(() => 0);
+  const stamps = () => document.querySelectorAll('canvas[data-seal]').forEach((c) => (c.closest('#btnBegin') ? wetChop : chop)(c, c.dataset.seal, 'open' in c.dataset, c.closest('#btnBegin') ? 2 : 1)); stamps(); document.fonts?.load('90px "Ma Shan Zheng"', '入画漫游').then(stamps).catch(() => 0);
   let tall = false;                                // upright verses on a painting carry no stops
   addEventListener('resize', () => { if (tall !== upright() && $('#landing').classList.contains('show')) words(); });
   function words() {
@@ -59,9 +59,9 @@ export function createUI(G) {
     if (how.vr) { G.engine.enterXR('immersive-vr').then(() => G.journey.begin(how)).catch(() => { G.walk.lock(); G.journey.begin(how); }); return; }
     G.walk.lock(); G.journey.begin(how);
   }
-  $('#btnBegin').onclick = () => go({}); $('#btnCrisis').onclick = start;
+  const begin = $('#btnBegin'); const wetBegin = () => animateWetChop(begin.querySelector('canvas')); begin.addEventListener('pointerenter', wetBegin); begin.addEventListener('focus', wetBegin); begin.onclick = () => go({}); $('#btnCrisis').onclick = start;
   // From the last page straight to a walk without a clock: then the seal says so.
-  let roaming = !!sessionStorage.getItem('wylw-free'); sessionStorage.removeItem('wylw-free'); if (roaming) { const b = $('#btnBegin'), s = b.querySelector('canvas'); s.dataset.seal = '漫游'; b.querySelector('b').dataset.t = 'free'; b.querySelector('small').dataset.t = 'nolimit'; }
+  let roaming = !!sessionStorage.getItem('wylw-free'); sessionStorage.removeItem('wylw-free'); if (roaming) { const b = $('#btnBegin'), s = b.querySelector('canvas'); s.dataset.seal = '漫游'; b.querySelector('b').dataset.t = 'free'; b.querySelector('small').dataset.t = 'nolimit'; stamps(); }
   for (const e of Object.values(inputs)) e.addEventListener('keydown', (k) => { if (k.key === 'Enter' && !k.isComposing) go({}); });
   Promise.all([G.engine.supports('immersive-vr'), shape]).then(([v]) => { vr = v; $('#btnVR').hidden = $('#offVR').hidden = !v; if (v && worn) words(); });
   // ---- on the way: to go without a clock, or to put the headset on ----

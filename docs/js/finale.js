@@ -64,6 +64,18 @@ export function createFinale(G) {
     if (engine.inXR()) { captions.center(say(END.head), 6); U.uDraw.value = 1; F.xr = 7; return; }
     F.on = true; F.t = 0; F.done = false; F.seen = 0; F.cut = null; F.under = !!F.veil; captions.clear(); document.querySelectorAll('.shot').forEach((e) => e.remove()); document.body.classList.add('scroll'); G.walk.unlock(); Paint.mood(0); Paint.sendMap(); U.uScroll.value = 1; U.uRoll.value = -9999; U.uFront.value = 9999; U.uStain.value = 0; U.uNight.value = 0; U.uDraw.value = 0; U.uAll.value = 0; U.uFog.value = 0.0036; U.uMist.value = 1; scene(true); land.show(-1e9, 1e9); label(); sound.setAge(2); sound.setMusic(0.9);
   };
+  // Render the identical scroll twice, without changing the recorded attention map.
+  // The second image is a full-colour reference, not a claim about a second playthrough.
+  F.attentionImages = () => {
+    const old = U.uAll.value, r = engine.renderer, src = r.domElement, frame = post.uni.uFrame.value;
+    const shot = (all) => {
+      U.uAll.value = all; engine.draw();
+      const y = Math.max(0, Math.round((1 - clamp(frame.w)) * src.height)), h = Math.max(1, Math.min(src.height - y, Math.round((clamp(frame.w) - clamp(frame.y)) * src.height)));
+      const c = document.createElement('canvas'); c.width = Math.min(1400, src.width); c.height = Math.round(c.width * h / src.width);
+      c.getContext('2d').drawImage(src, 0, y, src.width, h, 0, 0, c.width, c.height); return c;
+    };
+    try { return [shot(0), shot(1)]; } finally { U.uAll.value = old; engine.draw(); }
+  };
   F.skip = () => { if (F.on && F.cut === null) F.cut = F.t; };
   F.update = (dt, t) => {
     if (F.xr) { F.xr -= dt; G.captions.update(dt); if (F.xr <= 0) { F.xr = 0; engine.exitXR().then(() => setTimeout(F.start, 200)); } return; } if (!F.on) return;

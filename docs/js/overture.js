@@ -2,6 +2,7 @@
 // the middle, draws slowly back to its place, and after it the rest arrives, one thing after another. A click, or any key,
 // and all of it is there.
 import { mid } from './land.js';
+import { animateWetChop } from './inscribe.js';
 import { Paint, U } from './paint.js';
 import { clamp, easeInOut, smooth } from './util.js';
 
@@ -14,7 +15,7 @@ export function createOverture(G) {
   const things = () => [['#landing .eyebrow'], ['#landing .side'], ['#landing .sub'], ['#landing .ln', 1], ['#btnBegin', 1], ['#keys'], ['#landing .fine:not(#keys)'], ['#corner']].flatMap(([q]) => [...document.querySelectorAll(q)]);
   function arrive() {
     if (came) return; came = true; body.classList.remove('opening'); const k = rush > 3 ? 0.45 : 1 / Math.min(rush, 1.6);
-    things().forEach((e, i) => { const seal = e.id === 'btnBegin' && e.querySelector('canvas'), o = { delay: i * 150 * k, duration: 950 * k, fill: 'backwards', easing: 'cubic-bezier(0.2, 0.7, 0.25, 1)' }; e.animate?.([{ opacity: 0, translate: '0 0.5em' }, { opacity: getComputedStyle(e).opacity, translate: '0 0' }], o); seal && seal.animate?.([{ transform: 'scale(2.1) rotate(-8deg)' }, { transform: 'none' }], { ...o, duration: 420 * k, easing: 'cubic-bezier(0.5, 0, 0.9, 0.4)' }); });
+    things().forEach((e, i) => { const seal = e.id === 'btnBegin' && e.querySelector('canvas'), o = { delay: i * 150 * k, duration: 950 * k, fill: 'backwards', easing: 'cubic-bezier(0.2, 0.7, 0.25, 1)' }; e.animate?.([{ opacity: 0, translate: '0 0.5em' }, { opacity: getComputedStyle(e).opacity, translate: '0 0' }], o); if (seal) animateWetChop(seal, o.delay); });
   }
   O.start = () => { O.t = 0; };
   // Straight to the page, whatever was going on.
